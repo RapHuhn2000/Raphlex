@@ -6,7 +6,7 @@
 
 ### IPTV. Neu gedacht.
 
-Kostenloser IPTV-Player für **Xtream-Codes**: Live-TV mit TV-Guide und Catch-up, Filme, Serien, Downloads und Videos vom NAS.<br>
+Kostenloser IPTV-Player für **Xtream-Codes**: Live-TV mit TV-Guide, Catch-up und Aufnahmen, Filme, Serien, Multiview und deine eigene NAS-Mediathek.<br>
 Für **Android TV, Fire TV, Android, Windows und Linux**. Open Source, ohne Werbung, ohne Konto.
 
 [![Neueste Version](https://img.shields.io/github/v/release/RapHuhn2000/Raphlex?style=flat-square&label=Version&color=818CF8)](https://github.com/RapHuhn2000/Raphlex/releases/latest)
@@ -32,15 +32,17 @@ Für **Android TV, Fire TV, Android, Windows und Linux**. Open Source, ohne Werb
 
 | | |
 |---|---|
-| 📺 **Live-TV** | Kategorien, Sender mit laufender Sendung, Vorschau mit Programm. Zappen per Hoch/Runter. |
+| 📺 **Live-TV** | Kategorien, Sender mit laufender Sendung, Vorschau. Fehlende Senderlogos werden ergänzt. |
 | 🗓️ **TV-Guide & Catch-up** | Zeitleiste über alle Sender, verpasste Sendungen nachträglich ansehen. |
-| 🎬 **Filme & Serien** | Cover-Gitter mit Bewertung, Staffeln und Episoden, Auto-Next. |
-| ⬇️ **Downloads** | Filme und Folgen offline speichern, pausieren, fortsetzen. Speicherort frei wählbar. |
-| 🗄️ **NAS & Netzwerk** | Videos vom NAS, Windows-PC oder Samba-Server (SMB) durchsuchen und abspielen. |
-| ⏯️ **Weitersehen** | Dort weiterschauen, wo du aufgehört hast. |
-| ▶️ **Starker Player** | Hardware-Decoding (libmpv), Tonspur, Untertitel, Bildformat. |
-| 🔍 **Suche & Favoriten** | Ein Suchfeld für Sender, Filme und Serien. |
-| 🔒 **Profile & PIN** | Mehrere Xtream-Zugänge, Kategorien ausblenden oder sperren. |
+| 🎬 **Filme & Serien** | Cover-Gitter mit Bewertung, Staffeln, Weitersehen und Auto-Next. |
+| 🗄️ **NAS-Mediathek** | Eigene Filme und Serien vom NAS oder PC (SMB) mit Cover und Beschreibung, nur aus lokalen Infos. |
+| ⏺️ **Aufnahmen** | Sendungen im TV-Guide vormerken und automatisch aufs NAS oder Gerät aufnehmen. |
+| 🔲 **Multiview** | Zwei oder vier Sender gleichzeitig, Ton vom ausgewählten Bild. |
+| 📱 **Handy als Fernbedienung** | Im Handy-Browser mit PIN: Steuerkreuz, OK, Kanal ± und Texteingabe. |
+| ▶️ **Starker Player** | Hardware-Decoding, Tonspur, Untertitel, Bildformat, Sleep-Timer, Tempo, Intro überspringen. |
+| ⬇️ **Downloads** | Filme und Folgen offline speichern, durchsuchen, Speicherort frei wählbar. |
+| ⭐ **Favoriten-Ordner** | Eigene Ordner, Sicherung als Datei, Übertragen auf andere Profile. |
+| 🔒 **Profile, PIN & Suche** | Mehrere Xtream-Zugänge, Kategorien ausblenden oder sperren, globale Suche. |
 | 🔄 **Auto-Updates** | Prüft bei jedem Start auf neue Versionen und installiert sie auf Wunsch. |
 
 ## 🖼️ Einblicke
@@ -51,14 +53,19 @@ Für **Android TV, Fire TV, Android, Windows und Linux**. Open Source, ohne Werb
 <td><img src="docs/assets/screens/tv-guide.webp" alt="TV-Guide"><br><sub><b>TV-Guide</b></sub></td>
 </tr>
 <tr>
+<td><img src="docs/assets/screens/nas-2-filme.webp" alt="NAS-Mediathek"><br><sub><b>NAS-Mediathek</b></sub></td>
+<td><img src="docs/assets/screens/tv-aufnahmen.webp" alt="Aufnahmen"><br><sub><b>Aufnahmen</b></sub></td>
+</tr>
+<tr>
 <td><img src="docs/assets/screens/tv-filme.webp" alt="Filme"><br><sub><b>Filme</b></sub></td>
-<td><img src="docs/assets/screens/tv-downloads.webp" alt="Downloads"><br><sub><b>Downloads</b></sub></td>
+<td><img src="docs/assets/screens/nas-4-film.webp" alt="NAS-Details"><br><sub><b>NAS-Details</b></sub></td>
 </tr>
 </table>
 
 <p align="center">
-<img src="docs/assets/screens/phone-dashboard.webp" width="230" alt="Smartphone: Startbildschirm">&nbsp;&nbsp;
-<img src="docs/assets/screens/phone-login.webp" width="230" alt="Smartphone: Login">
+<img src="docs/assets/screens/phone-dashboard.webp" width="200" alt="Smartphone: Startbildschirm">&nbsp;&nbsp;
+<img src="docs/assets/screens/phone-fernbedienung.webp" width="200" alt="Handy als Fernbedienung">&nbsp;&nbsp;
+<img src="docs/assets/screens/nas-6-phone.webp" width="200" alt="NAS-Mediathek auf dem Smartphone">
 </p>
 
 ## 🚀 In 3 Schritten startklar
