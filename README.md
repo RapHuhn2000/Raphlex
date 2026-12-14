@@ -38,9 +38,9 @@ Für **Fire TV, Android TV, Android und Windows**. Open Source, ohne Werbung, oh
 | ⏺️ **Aufnahmen** | Sendungen im TV-Guide vormerken und automatisch aufs NAS oder Gerät aufnehmen. |
 | 🔲 **Multiview** | Zwei oder vier Sender gleichzeitig, Ton vom ausgewählten Bild. |
 | 📱 **Handy als Fernbedienung** | Im Handy-Browser mit PIN: Steuerkreuz, OK, Kanal ± und Texteingabe. |
-| ▶️ **Starker Player** | Hardware-Decoding, Tonspur, Untertitel, Bildformat, Sleep-Timer, Tempo, Intro überspringen. |
+| ▶️ **Starker Player** | Hardware-Decoding, Tonspur, Untertitel, Bildformat, Helligkeit, Sleep-Timer, Tempo, Intro überspringen. |
 | ⬇️ **Downloads** | Filme und Folgen offline speichern, durchsuchen, Speicherort frei wählbar. |
-| ⭐ **Favoriten überall** | Eigene Ordner, Sender per Antippen hinzufügen, zwischen Geräten teilen (WLAN mit PIN oder automatisch übers NAS). |
+| ⭐ **Favoriten überall** | Eigene Ordner, Sender per Antippen hinzufügen, zwischen Geräten teilen (WLAN mit PIN, automatisch übers NAS oder als Datei bzw. Link). |
 | 🔒 **Profile, PIN & Suche** | Mehrere Xtream-Zugänge, Kategorien ausblenden oder sperren, Suchfeld in Live-TV, Filmen und Serien. |
 | 🔄 **Auto-Updates** | Prüft bei jedem Start auf neue Versionen und installiert sie auf Wunsch. |
 
