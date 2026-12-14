@@ -8,6 +8,11 @@ import 'focusable.dart';
 abstract final class VirtualCategory {
   static const all = '__all__';
   static const favorites = '__fav__';
+
+  /// Eigener Favoriten-Ordner.
+  static String folder(int id) => '__folder__$id';
+  static int? folderId(String categoryId) =>
+      categoryId.startsWith('__folder__') ? int.tryParse(categoryId.substring(10)) : null;
 }
 
 /// Vertikale Kategorienliste (Favoriten, Alle, Server-Kategorien).
@@ -19,7 +24,11 @@ class CategoryPanel extends StatelessWidget {
     required this.onSelected,
     this.autofocusSelected = true,
     this.width = 280,
+    this.folders = const [],
   });
+
+  /// Eigene Favoriten-Ordner, erscheinen eingerückt unter „Favoriten“.
+  final List<(int id, String name)> folders;
 
   final List<CategoryRow> categories;
   final String selected;
@@ -31,6 +40,8 @@ class CategoryPanel extends StatelessWidget {
   Widget build(BuildContext context) {
     final entries = <(String, String, IconData?, CategoryRow?)>[
       (VirtualCategory.favorites, 'Favoriten', Icons.star_rounded, null),
+      for (final (id, name) in folders)
+        (VirtualCategory.folder(id), '   $name', Icons.folder_rounded, null),
       (VirtualCategory.all, 'Alle', Icons.apps_rounded, null),
       for (final c in categories)
         (c.categoryId, c.name, c.locked ? Icons.lock_rounded : null, c),

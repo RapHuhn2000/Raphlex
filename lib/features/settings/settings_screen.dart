@@ -13,6 +13,9 @@ import '../../ui/widgets/common.dart';
 import '../../ui/widgets/focusable.dart';
 import '../../ui/widgets/pin_dialog.dart';
 import '../downloads/download_folder_tile.dart';
+import '../favorites/favorites_screen.dart';
+import '../recordings/recordings_screen.dart';
+import '../remote/remote_settings_tile.dart';
 import '../profiles/profiles_screen.dart';
 import '../update/update_dialog.dart';
 import 'category_manager_screen.dart';
@@ -108,14 +111,39 @@ class SettingsScreen extends ConsumerWidget {
                                 notifier.setAutoNextEpisode(!settings.autoNextEpisode),
                           ),
                           SettingsTile(
+                            icon: Icons.fast_forward_rounded,
+                            title: '„Intro überspringen“ springt',
+                            subtitle: '${settings.introSkipSeconds} Sekunden vor',
+                            onPressed: () {
+                              const steps = [30, 45, 60, 75, 85, 90, 120];
+                              final i = steps.indexOf(settings.introSkipSeconds);
+                              notifier.setIntroSkipSeconds(steps[(i + 1) % steps.length]);
+                            },
+                          ),
+                          SettingsTile(
                             icon: Icons.history_rounded,
                             title: 'Catch-up-Zeitraum im TV-Guide',
                             subtitle: '${settings.epgPastDays} Tag(e) zurück (wirkt beim nächsten EPG-Update)',
                             onPressed: () => notifier
                                 .setEpgPastDays(settings.epgPastDays >= 7 ? 1 : settings.epgPastDays + 1),
                           ),
-                          const _Header('Downloads'),
+                          const _Header('Favoriten'),
+                          SettingsTile(
+                            icon: Icons.star_rounded,
+                            title: 'Favoriten & Ordner',
+                            subtitle: 'Eigene Ordner, sichern, einspielen, auf andere Profile übertragen',
+                            onPressed: () => pushPage(context, const FavoritesScreen()),
+                          ),
+                          const _Header('Downloads & Aufnahmen'),
                           const DownloadFolderTile(),
+                          SettingsTile(
+                            icon: Icons.fiber_manual_record_rounded,
+                            title: 'Aufnahmen',
+                            subtitle: 'Geplante Aufnahmen, Speicherort (Gerät oder NAS)',
+                            onPressed: () => pushPage(context, const RecordingsScreen()),
+                          ),
+                          const _Header('Handy als Fernbedienung'),
+                          const RemoteSettingsTile(),
                           const _Header('Kindersicherung & Kategorien'),
                           SettingsTile(
                             icon: Icons.pin_outlined,

@@ -23,6 +23,7 @@ enum CatalogSort { server, newest, rating, nameAsc }
   SeriesItems,
   EpgPrograms,
   Favorites,
+  FavoriteFolders,
   WatchProgress,
 ])
 class AppDatabase extends _$AppDatabase {
@@ -36,10 +37,16 @@ class AppDatabase extends _$AppDatabase {
       );
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
+        onUpgrade: (m, from, to) async {
+          if (from < 2) {
+            await m.createTable(favoriteFolders);
+            await m.addColumn(favorites, favorites.folderId);
+          }
+        },
         beforeOpen: (details) async {
           await customStatement('PRAGMA foreign_keys = ON');
           await customStatement('PRAGMA journal_mode = WAL');
@@ -152,7 +159,8 @@ class AppDatabase extends _$AppDatabase {
     return q.get();
   }
 
-  Future<List<LiveChannelRow>> favoriteLiveChannels(int profileId) {
+  /// Favoriten-Sender, optional nur aus einem eigenen Ordner.
+  Future<List<LiveChannelRow>> favoriteLiveChannels(int profileId, {int? folderId}) {
     final q = select(liveChannels).join([
       innerJoin(
         favorites,
@@ -161,7 +169,8 @@ class AppDatabase extends _$AppDatabase {
             favorites.itemId.equalsExp(liveChannels.streamId.cast<String>()),
       ),
     ])
-      ..where(liveChannels.profileId.equals(profileId))
+      ..where(liveChannels.profileId.equals(profileId) &
+          (folderId == null ? const Constant(true) : favorites.folderId.equals(folderId)))
       ..orderBy([OrderingTerm.asc(favorites.addedAt)]);
     return q.map((r) => r.readTable(liveChannels)).get();
   }
@@ -407,6 +416,107 @@ class AppDatabase extends _$AppDatabase {
           ));
         }
       });
+
+  // ------------------------------------------------------- Favoriten-Ordner
+
+  Stream<List<FavoriteFolderRow>> watchFavoriteFolders(int profileId, int kind) =>
+      (select(favoriteFolders)
+            ..where((f) => f.profileId.equals(profileId) & f.kind.equals(kind))
+            ..orderBy([(f) => OrderingTerm.asc(f.position), (f) => OrderingTerm.asc(f.name)]))
+          .watch();
+
+  Future<List<FavoriteFolderRow>> favoriteFolders_(int profileId, int kind) =>
+      (select(favoriteFolders)
+            ..where((f) => f.profileId.equals(profileId) & f.kind.equals(kind))
+            ..orderBy([(f) => OrderingTerm.asc(f.position), (f) => OrderingTerm.asc(f.name)]))
+          .get();
+
+  /// Legt einen Ordner an (oder liefert den vorhandenen gleichen Namens).
+  Future<int> ensureFavoriteFolder(int profileId, int kind, String name) async {
+    final existing = await (select(favoriteFolders)
+          ..where((f) =>
+              f.profileId.equals(profileId) & f.kind.equals(kind) & f.name.equals(name)))
+        .getSingleOrNull();
+    if (existing != null) return existing.id;
+    final count = (await favoriteFolders_(profileId, kind)).length;
+    return into(favoriteFolders).insert(FavoriteFoldersCompanion.insert(
+        profileId: profileId, kind: kind, name: name, position: Value(count)));
+  }
+
+  Future<void> renameFavoriteFolder(int id, String name) =>
+      (update(favoriteFolders)..where((f) => f.id.equals(id)))
+          .write(FavoriteFoldersCompanion(name: Value(name)));
+
+  /// Löscht den Ordner; die Favoriten darin bleiben (ohne Ordner) erhalten.
+  Future<void> deleteFavoriteFolder(int id) => transaction(() async {
+        await (update(favorites)..where((f) => f.folderId.equals(id)))
+            .write(const FavoritesCompanion(folderId: Value(null)));
+        await (delete(favoriteFolders)..where((f) => f.id.equals(id))).go();
+      });
+
+  /// Ordner eines Favoriten (`null` = kein Favorit oder ohne Ordner).
+  Future<FavoriteRow?> favorite(int profileId, int kind, String itemId) =>
+      (select(favorites)
+            ..where((f) =>
+                f.profileId.equals(profileId) & f.kind.equals(kind) & f.itemId.equals(itemId)))
+          .getSingleOrNull();
+
+  /// Macht [itemId] zum Favoriten (falls nötig) und legt ihn in [folderId] ab.
+  Future<void> setFavoriteFolder(int profileId, int kind, String itemId, int? folderId) =>
+      into(favorites).insert(
+        FavoritesCompanion.insert(
+            profileId: profileId, kind: kind, itemId: itemId, folderId: Value(folderId)),
+        onConflict: DoUpdate((_) => FavoritesCompanion(folderId: Value(folderId))),
+      );
+
+  /// Alle Favoriten eines Profils mit Anzeigenamen und Ordnernamen – für
+  /// Sicherung und Übertragung (IDs unterscheiden sich zwischen Anbietern).
+  Future<List<({int kind, String itemId, String name, String? folder})>> favoritesForExport(
+      int profileId) async {
+    final folderNames = {
+      for (final f in await (select(favoriteFolders)..where((f) => f.profileId.equals(profileId))).get())
+        f.id: f.name,
+    };
+    final favs = await (select(favorites)
+          ..where((f) => f.profileId.equals(profileId))
+          ..orderBy([(f) => OrderingTerm.asc(f.addedAt)]))
+        .get();
+    final names = <(int, String), String>{};
+    for (final c in await (select(liveChannels)..where((c) => c.profileId.equals(profileId))).get()) {
+      names[(ContentKind.live, '${c.streamId}')] = c.name;
+    }
+    for (final m in await (select(movies)..where((c) => c.profileId.equals(profileId))).get()) {
+      names[(ContentKind.movie, '${m.streamId}')] = m.name;
+    }
+    for (final s in await (select(seriesItems)..where((c) => c.profileId.equals(profileId))).get()) {
+      names[(ContentKind.series, '${s.seriesId}')] = s.name;
+    }
+    return [
+      for (final f in favs)
+        if (names[(f.kind, f.itemId)] case final name?)
+          (kind: f.kind, itemId: f.itemId, name: name, folder: folderNames[f.folderId]),
+    ];
+  }
+
+  /// Name → ID aller Einträge einer Art (für den Abgleich beim Import).
+  Future<Map<String, String>> itemIdsByName(int profileId, int kind) async {
+    final out = <String, String>{};
+    switch (kind) {
+      case ContentKind.live:
+        for (final c in await (select(liveChannels)..where((c) => c.profileId.equals(profileId))).get()) {
+          out.putIfAbsent(c.name, () => '${c.streamId}');
+        }
+      case ContentKind.movie:
+        for (final m in await (select(movies)..where((c) => c.profileId.equals(profileId))).get()) {
+          out.putIfAbsent(m.name, () => '${m.streamId}');
+        }
+      case ContentKind.series:
+        for (final s in await (select(seriesItems)..where((c) => c.profileId.equals(profileId))).get()) {
+          out.putIfAbsent(s.name, () => '${s.seriesId}');
+        }
+    }
+    return out;
+  }
 
   Future<List<MovieRow>> favoriteMovies(int profileId) {
     final q = select(movies).join([

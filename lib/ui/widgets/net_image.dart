@@ -13,6 +13,7 @@ class NetImage extends StatelessWidget {
     this.cacheWidth = 300,
     this.placeholderIcon = Icons.image_outlined,
     this.placeholderLabel,
+    this.fallbackUrl,
   });
 
   final String? url;
@@ -21,21 +22,47 @@ class NetImage extends StatelessWidget {
   final IconData placeholderIcon;
   final String? placeholderLabel;
 
+  /// Wird geladen, wenn [url] fehlt oder nicht lädt.
+  final String? fallbackUrl;
+
+  /// Nur für Tests/Screenshots: ersetzt das Laden aus dem Netz.
+  @visibleForTesting
+  static Widget? Function(String url, BoxFit fit)? debugOverride;
+
+  /// Bilder vom NAS laufen über den lokalen Proxy, dessen Port und Token sich
+  /// bei jedem Start ändern – für den Cache zählt nur der Pfad dahinter.
+  static String? _cacheKey(String url) {
+    if (!url.startsWith('http://127.0.0.1:')) return null;
+    final seg = Uri.parse(url).pathSegments;
+    return seg.length > 1 ? 'nas:${seg.skip(1).join('/')}' : null;
+  }
+
+  static bool _valid(String? u) =>
+      u != null && (u.startsWith('http://') || u.startsWith('https://'));
+
   @override
   Widget build(BuildContext context) {
-    final u = url;
     final placeholder = _Placeholder(icon: placeholderIcon, label: placeholderLabel);
-    if (u == null || u.isEmpty || !(u.startsWith('http://') || u.startsWith('https://'))) {
-      return placeholder;
-    }
+    final fb = _valid(fallbackUrl) && fallbackUrl != url
+        ? NetImage(fallbackUrl,
+            fit: fit,
+            cacheWidth: cacheWidth,
+            placeholderIcon: placeholderIcon,
+            placeholderLabel: placeholderLabel)
+        : null;
+    final u = url;
+    if (!_valid(u)) return fb ?? placeholder;
+    u!;
+    if (debugOverride?.call(u, fit) case final w?) return w;
     final dpr = MediaQuery.devicePixelRatioOf(context);
     return CachedNetworkImage(
       imageUrl: u,
+      cacheKey: _cacheKey(u),
       fit: fit,
       memCacheWidth: (cacheWidth * dpr).round(),
       fadeInDuration: const Duration(milliseconds: 150),
       placeholder: (_, _) => placeholder,
-      errorWidget: (_, _, _) => placeholder,
+      errorWidget: (_, _, _) => fb ?? placeholder,
     );
   }
 }

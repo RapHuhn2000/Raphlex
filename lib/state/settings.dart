@@ -18,6 +18,7 @@ class AppSettings {
     required this.pinHash,
     required this.epgPastDays,
     required this.autoNextEpisode,
+    this.introSkipSeconds = 85,
   });
 
   final bool hardwareDecoding;
@@ -25,6 +26,9 @@ class AppSettings {
   final String? pinHash;
   final int epgPastDays;
   final bool autoNextEpisode;
+
+  /// Sprungweite von „Intro überspringen“.
+  final int introSkipSeconds;
 
   bool get hasPin => pinHash != null;
 
@@ -34,6 +38,7 @@ class AppSettings {
     String? Function()? pinHash,
     int? epgPastDays,
     bool? autoNextEpisode,
+    int? introSkipSeconds,
   }) =>
       AppSettings(
         hardwareDecoding: hardwareDecoding ?? this.hardwareDecoding,
@@ -41,6 +46,7 @@ class AppSettings {
         pinHash: pinHash != null ? pinHash() : this.pinHash,
         epgPastDays: epgPastDays ?? this.epgPastDays,
         autoNextEpisode: autoNextEpisode ?? this.autoNextEpisode,
+        introSkipSeconds: introSkipSeconds ?? this.introSkipSeconds,
       );
 }
 
@@ -50,6 +56,7 @@ class SettingsController extends Notifier<AppSettings> {
   static const _kPin = 'settings.pinHash';
   static const _kEpgPast = 'settings.epgPastDays';
   static const _kAutoNext = 'settings.autoNext';
+  static const _kIntro = 'settings.introSkipSeconds';
 
   SharedPreferences get _prefs => ref.read(sharedPreferencesProvider);
 
@@ -65,6 +72,7 @@ class SettingsController extends Notifier<AppSettings> {
       pinHash: prefs.getString(_kPin),
       epgPastDays: prefs.getInt(_kEpgPast) ?? 2,
       autoNextEpisode: prefs.getBool(_kAutoNext) ?? true,
+      introSkipSeconds: prefs.getInt(_kIntro) ?? 85,
     );
   }
 
@@ -86,6 +94,11 @@ class SettingsController extends Notifier<AppSettings> {
   Future<void> setAutoNextEpisode(bool value) async {
     await _prefs.setBool(_kAutoNext, value);
     state = state.copyWith(autoNextEpisode: value);
+  }
+
+  Future<void> setIntroSkipSeconds(int value) async {
+    await _prefs.setInt(_kIntro, value);
+    state = state.copyWith(introSkipSeconds: value);
   }
 
   Future<void> setPin(String? pin) async {

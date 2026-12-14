@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../favorites/favorites_screen.dart';
 import '../downloads/downloads_screen.dart';
 import '../../core/constants/app_info.dart';
 import '../../data/db/database.dart';
@@ -18,6 +19,8 @@ import '../live/live_tv_screen.dart';
 import '../player/play_item.dart';
 import '../player/player_screen.dart';
 import '../profiles/profiles_screen.dart';
+import '../recordings/recordings.dart';
+import '../remote/remote_control.dart';
 import '../search/search_screen.dart';
 import '../series/series_detail_screen.dart';
 import '../series/series_screen.dart';
@@ -36,6 +39,7 @@ class DashboardScreen extends ConsumerStatefulWidget {
 
 class _DashboardScreenState extends ConsumerState<DashboardScreen> {
   Timer? _clock;
+  Timer? _autoSync;
 
   @override
   void initState() {
@@ -43,9 +47,15 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
     _clock = Timer.periodic(const Duration(seconds: 30), (_) {
       if (mounted) setState(() {});
     });
-    // Automatische Hintergrund-Aktualisierung (Katalog > 12 h, EPG > 12 h).
+    // Automatische Hintergrund-Aktualisierung (Katalog > 12 h, TV-Guide > 3 h),
+    // danach regelmäßige Prüfung, solange die App läuft.
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      ref.read(syncControllerProvider.notifier).syncIfStale(widget.profile);
+      final sync = ref.read(syncControllerProvider.notifier);
+      sync.syncIfStale(widget.profile);
+      _autoSync = sync.startAutoRefresh(widget.profile.id);
+      autoBackupFavorites(ref.read(databaseProvider), widget.profile.id);
+      ref.read(recordingsProvider.notifier).start();
+      ref.read(remoteProvider.notifier).startIfEnabled();
       autoCheckForUpdate(context, ref);
     });
   }
@@ -53,6 +63,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
   @override
   void dispose() {
     _clock?.cancel();
+    _autoSync?.cancel();
     super.dispose();
   }
 

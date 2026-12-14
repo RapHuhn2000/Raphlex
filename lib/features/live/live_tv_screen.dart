@@ -15,12 +15,15 @@ import '../../ui/theme/raphlex_theme.dart';
 import '../../ui/widgets/category_panel.dart';
 import '../../ui/widgets/common.dart';
 import '../../ui/widgets/focusable.dart';
-import '../../ui/widgets/net_image.dart';
 import '../../ui/widgets/pin_dialog.dart';
 import '../epg/epg_guide_screen.dart';
+import '../favorites/favorites_screen.dart';
 import '../player/play_item.dart';
 import '../player/player_screen.dart';
+import '../recordings/recordings_screen.dart';
+import 'channel_logos.dart';
 import 'live_items.dart';
+import 'multiview_screen.dart';
 
 /// Live-TV: Kategorien → Sender (mit aktueller Sendung) → Vorschau & EPG.
 class LiveTvScreen extends ConsumerStatefulWidget {
@@ -72,6 +75,8 @@ class _LiveTvScreenState extends ConsumerState<LiveTvScreen> {
     final channels = switch (_categoryId) {
       VirtualCategory.favorites => await db.favoriteLiveChannels(profileId),
       VirtualCategory.all => await db.liveChannelsIn(profileId, null),
+      final id when VirtualCategory.folderId(id) != null =>
+        await db.favoriteLiveChannels(profileId, folderId: VirtualCategory.folderId(id)),
       _ => await db.liveChannelsIn(profileId, _categoryId),
     };
     if (!mounted) return;
@@ -100,7 +105,7 @@ class _LiveTvScreenState extends ConsumerState<LiveTvScreen> {
     if (row.locked && !await verifyPin(context, ref)) return;
     setState(() {
       _categoryId = row.categoryId;
-      _categoryName = row.name;
+      _categoryName = row.name.trim();
       _narrowShowCategories = false;
     });
     await _load();
@@ -139,6 +144,8 @@ class _LiveTvScreenState extends ConsumerState<LiveTvScreen> {
     if (creds == null || _previewStreamId == channel.streamId) return;
     final format = ref.read(settingsProvider).liveFormat;
     final hw = ref.read(settingsProvider).hardwareDecoding;
+    // Sofort merken, damit ein schneller zweiter Klick schon Vollbild öffnet.
+    _previewStreamId = channel.streamId;
     if (_previewPlayer == null) {
       final player = Player();
       _previewPlayer = player;
@@ -151,12 +158,24 @@ class _LiveTvScreenState extends ConsumerState<LiveTvScreen> {
       );
       await player.setVolume(0);
     }
-    _previewStreamId = channel.streamId;
+    if (_previewStreamId != channel.streamId) return;
     await _previewPlayer!.open(Media(
       creds.liveUrl(channel.streamId, extension: format.name),
       httpHeaders: const {'User-Agent': XtreamClient.userAgent},
     ));
     if (mounted) setState(() {});
+  }
+
+  /// Breites Layout: erster Klick/OK zeigt den Sender rechts in der Vorschau,
+  /// ein weiterer Klick (Doppelklick) auf denselben Sender öffnet Vollbild.
+  /// Schmales Layout ohne Vorschau: sofort Vollbild.
+  Future<void> _onChannelPressed(int index, bool wide) async {
+    if (!wide) return _play(index);
+    final channel = _channels[index];
+    if (_previewStreamId == channel.streamId) return _play(index);
+    _focused = channel;
+    _previewTimer?.cancel();
+    await Future.wait([_loadFocusedEpg(channel), _startPreview(channel)]);
   }
 
   Future<void> _stopPreview() async {
@@ -197,6 +216,10 @@ class _LiveTvScreenState extends ConsumerState<LiveTvScreen> {
       if (idx >= 0) await _play(idx);
       return;
     }
+    if (program.start.isAfter(now)) {
+      await scheduleRecording(context, ref, channel, program);
+      return;
+    }
     if (!isCatchupAvailable(channel, program)) return;
     await _stopPreview();
     if (!mounted) return;
@@ -210,24 +233,22 @@ class _LiveTvScreenState extends ConsumerState<LiveTvScreen> {
   Future<void> _toggleFavorite(LiveChannelRow channel) async {
     final profileId = _profileId;
     if (profileId == null) return;
-    await ref
-        .read(databaseProvider)
-        .toggleFavorite(profileId, ContentKind.live, '${channel.streamId}');
-    final favs = ref.read(favoriteIdsProvider(ContentKind.live)).value ?? {};
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-      content: Text(favs.contains('${channel.streamId}')
-          ? '${channel.name} aus Favoriten entfernt'
-          : '${channel.name} zu Favoriten hinzugefügt'),
-      duration: const Duration(seconds: 2),
-    ));
-    if (_categoryId == VirtualCategory.favorites) await _load();
+    final changed =
+        await showChannelFavoriteMenu(context, ref, profileId, '${channel.streamId}', channel.name);
+    if (!changed || !mounted) return;
+    if (_categoryId == VirtualCategory.favorites || VirtualCategory.folderId(_categoryId) != null) {
+      await _load();
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     final categories = ref.watch(categoriesProvider(ContentKind.live)).value ?? const [];
     final favorites = ref.watch(favoriteIdsProvider(ContentKind.live)).value ?? const {};
+    final folders = [
+      for (final f in ref.watch(favoriteFoldersProvider(ContentKind.live)).value ?? const <FavoriteFolderRow>[])
+        (f.id, f.name),
+    ];
     final width = MediaQuery.sizeOf(context).width;
     final wide = width >= 900;
     final narrow = width < 700;
@@ -240,7 +261,7 @@ class _LiveTvScreenState extends ConsumerState<LiveTvScreen> {
       loading: _loading,
       autofocusFirst: !narrow || !_narrowShowCategories,
       onFocused: (c) => _onChannelFocused(c, wide),
-      onPressed: _play,
+      onPressed: (i) => _onChannelPressed(i, wide),
       onLongPress: _toggleFavorite,
       emptyText: _categoryId == VirtualCategory.favorites
           ? 'Noch keine Favoriten.\nMenü-Taste / langes Drücken auf einem Sender fügt ihn hinzu.'
@@ -260,6 +281,17 @@ class _LiveTvScreenState extends ConsumerState<LiveTvScreen> {
               PageHeader(
                 title: narrow && !_narrowShowCategories ? _categoryName : 'Live-TV',
                 actions: [
+                  IconButton(
+                    tooltip: 'Multiview',
+                    icon: const Icon(Icons.grid_view_rounded),
+                    onPressed: () async {
+                      await _stopPreview();
+                      if (context.mounted) {
+                        await pushPage(context,
+                            MultiviewScreen(candidates: _channels, first: _focused));
+                      }
+                    },
+                  ),
                   IconButton(
                     tooltip: 'TV-Guide',
                     icon: const Icon(Icons.view_timeline_outlined),
@@ -281,6 +313,7 @@ class _LiveTvScreenState extends ConsumerState<LiveTvScreen> {
                         ? CategoryPanel(
                             width: width,
                             categories: categories,
+                            folders: folders,
                             selected: _categoryId,
                             onSelected: _selectCategory,
                           )
@@ -291,6 +324,7 @@ class _LiveTvScreenState extends ConsumerState<LiveTvScreen> {
                           CategoryPanel(
                             width: wide && width < 1300 ? 220 : (tv ? 300 : 260),
                             categories: categories,
+                            folders: folders,
                             selected: _categoryId,
                             onSelected: _selectCategory,
                             autofocusSelected: false,
@@ -404,10 +438,7 @@ class _ChannelList extends StatelessWidget {
                       ),
                       clipBehavior: Clip.antiAlias,
                       padding: const EdgeInsets.all(4),
-                      child: NetImage(c.icon,
-                          fit: BoxFit.contain,
-                          cacheWidth: 96,
-                          placeholderIcon: Icons.tv_rounded),
+                      child: ChannelLogo(name: c.name, icon: c.icon),
                     ),
                     const SizedBox(width: 14),
                     Expanded(
@@ -510,8 +541,7 @@ class _PreviewPanel extends StatelessWidget {
                         child: SizedBox(
                             width: 96,
                             height: 72,
-                            child: NetImage(c.icon,
-                                fit: BoxFit.contain, cacheWidth: 128)))
+                            child: ChannelLogo(name: c.name, icon: c.icon, cacheWidth: 128)))
                     : Video(
                         controller: controller!,
                         controls: null,
@@ -553,7 +583,7 @@ class _PreviewPanel extends StatelessWidget {
                           child: Focusable(
                             focusScale: 1.02,
                             borderRadius: BorderRadius.circular(8),
-                            onPressed: playable ? () => onProgram(p) : null,
+                            onPressed: playable || !past ? () => onProgram(p) : null,
                             child: Container(
                               padding: const EdgeInsets.symmetric(
                                   horizontal: 10, vertical: 8),

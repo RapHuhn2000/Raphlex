@@ -3,6 +3,29 @@
 Alle wichtigen Änderungen an Raphlex. Downloads gibt es unter
 [Releases](https://github.com/RapHuhn2000/Raphlex/releases).
 
+## [1.4.0] – 2026-12-14
+
+### Neu
+- **NAS-Mediathek:** Filme und Serien vom NAS mit Cover, Beschreibung und Staffeln – ganz ohne
+  Internetdienst, nur aus lokalen Infos (`.nfo`, `poster.jpg`/`folder.jpg`, Datei- und Ordnernamen).
+- **Aufnahmen:** Sendungen im TV-Guide vormerken (lange drücken → „Aufnehmen“) und automatisch
+  aufs NAS oder das Gerät aufnehmen. Die App muss zur Sendezeit laufen.
+- **Multiview:** 2 oder 4 Sender gleichzeitig, Ton vom ausgewählten Bild (Live-TV → Raster-Symbol).
+- **Handy als Fernbedienung:** In den Einstellungen einschalten, Adresse im Handy-Browser öffnen,
+  PIN eingeben – Steuerkreuz, OK, Zurück, Play/Pause, Kanal ± und Texteingabe für die Suche.
+- **Favoriten-Ordner:** eigene Unterordner, Sicherung als Datei, Einspielen und Übertragen auf
+  andere Profile (auch nach einem Anbieterwechsel, Zuordnung über den Sendernamen).
+- **Player:** Sleep-Timer (15–90 min), Wiedergabe-Tempo (0,75×–2×) und „Intro überspringen“
+  (Sprungweite in den Einstellungen).
+- **Ersatz-Senderlogos:** Fehlt dem Anbieter ein Logo, wird eines aus einer freien Logo-Sammlung
+  verwendet.
+- **Suchfeld** in Downloads und in der NAS-Mediathek.
+- **Neues App-Icon** im Aurora-Stil.
+
+### Verbessert
+- Live-TV: ein Klick zeigt den Sender rechts in der Vorschau, Doppelklick öffnet Vollbild.
+- TV-Guide wird regelmäßig im Hintergrund aktualisiert, im Player jede Minute.
+
 ## [1.3.0] – 2026-12-14
 
 ### Neu

@@ -3548,6 +3548,350 @@ class EpgProgramsCompanion extends UpdateCompanion<EpgProgramRow> {
   }
 }
 
+class $FavoriteFoldersTable extends FavoriteFolders
+    with TableInfo<$FavoriteFoldersTable, FavoriteFolderRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $FavoriteFoldersTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _profileIdMeta = const VerificationMeta(
+    'profileId',
+  );
+  @override
+  late final GeneratedColumn<int> profileId = GeneratedColumn<int>(
+    'profile_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES profiles (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _kindMeta = const VerificationMeta('kind');
+  @override
+  late final GeneratedColumn<int> kind = GeneratedColumn<int>(
+    'kind',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _positionMeta = const VerificationMeta(
+    'position',
+  );
+  @override
+  late final GeneratedColumn<int> position = GeneratedColumn<int>(
+    'position',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [id, profileId, kind, name, position];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'favorite_folders';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<FavoriteFolderRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('profile_id')) {
+      context.handle(
+        _profileIdMeta,
+        profileId.isAcceptableOrUnknown(data['profile_id']!, _profileIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_profileIdMeta);
+    }
+    if (data.containsKey('kind')) {
+      context.handle(
+        _kindMeta,
+        kind.isAcceptableOrUnknown(data['kind']!, _kindMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_kindMeta);
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('position')) {
+      context.handle(
+        _positionMeta,
+        position.isAcceptableOrUnknown(data['position']!, _positionMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  FavoriteFolderRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return FavoriteFolderRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      profileId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}profile_id'],
+      )!,
+      kind: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}kind'],
+      )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      position: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}position'],
+      )!,
+    );
+  }
+
+  @override
+  $FavoriteFoldersTable createAlias(String alias) {
+    return $FavoriteFoldersTable(attachedDatabase, alias);
+  }
+}
+
+class FavoriteFolderRow extends DataClass
+    implements Insertable<FavoriteFolderRow> {
+  final int id;
+  final int profileId;
+  final int kind;
+  final String name;
+  final int position;
+  const FavoriteFolderRow({
+    required this.id,
+    required this.profileId,
+    required this.kind,
+    required this.name,
+    required this.position,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['profile_id'] = Variable<int>(profileId);
+    map['kind'] = Variable<int>(kind);
+    map['name'] = Variable<String>(name);
+    map['position'] = Variable<int>(position);
+    return map;
+  }
+
+  FavoriteFoldersCompanion toCompanion(bool nullToAbsent) {
+    return FavoriteFoldersCompanion(
+      id: Value(id),
+      profileId: Value(profileId),
+      kind: Value(kind),
+      name: Value(name),
+      position: Value(position),
+    );
+  }
+
+  factory FavoriteFolderRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return FavoriteFolderRow(
+      id: serializer.fromJson<int>(json['id']),
+      profileId: serializer.fromJson<int>(json['profileId']),
+      kind: serializer.fromJson<int>(json['kind']),
+      name: serializer.fromJson<String>(json['name']),
+      position: serializer.fromJson<int>(json['position']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'profileId': serializer.toJson<int>(profileId),
+      'kind': serializer.toJson<int>(kind),
+      'name': serializer.toJson<String>(name),
+      'position': serializer.toJson<int>(position),
+    };
+  }
+
+  FavoriteFolderRow copyWith({
+    int? id,
+    int? profileId,
+    int? kind,
+    String? name,
+    int? position,
+  }) => FavoriteFolderRow(
+    id: id ?? this.id,
+    profileId: profileId ?? this.profileId,
+    kind: kind ?? this.kind,
+    name: name ?? this.name,
+    position: position ?? this.position,
+  );
+  FavoriteFolderRow copyWithCompanion(FavoriteFoldersCompanion data) {
+    return FavoriteFolderRow(
+      id: data.id.present ? data.id.value : this.id,
+      profileId: data.profileId.present ? data.profileId.value : this.profileId,
+      kind: data.kind.present ? data.kind.value : this.kind,
+      name: data.name.present ? data.name.value : this.name,
+      position: data.position.present ? data.position.value : this.position,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('FavoriteFolderRow(')
+          ..write('id: $id, ')
+          ..write('profileId: $profileId, ')
+          ..write('kind: $kind, ')
+          ..write('name: $name, ')
+          ..write('position: $position')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, profileId, kind, name, position);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is FavoriteFolderRow &&
+          other.id == this.id &&
+          other.profileId == this.profileId &&
+          other.kind == this.kind &&
+          other.name == this.name &&
+          other.position == this.position);
+}
+
+class FavoriteFoldersCompanion extends UpdateCompanion<FavoriteFolderRow> {
+  final Value<int> id;
+  final Value<int> profileId;
+  final Value<int> kind;
+  final Value<String> name;
+  final Value<int> position;
+  const FavoriteFoldersCompanion({
+    this.id = const Value.absent(),
+    this.profileId = const Value.absent(),
+    this.kind = const Value.absent(),
+    this.name = const Value.absent(),
+    this.position = const Value.absent(),
+  });
+  FavoriteFoldersCompanion.insert({
+    this.id = const Value.absent(),
+    required int profileId,
+    required int kind,
+    required String name,
+    this.position = const Value.absent(),
+  }) : profileId = Value(profileId),
+       kind = Value(kind),
+       name = Value(name);
+  static Insertable<FavoriteFolderRow> custom({
+    Expression<int>? id,
+    Expression<int>? profileId,
+    Expression<int>? kind,
+    Expression<String>? name,
+    Expression<int>? position,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (profileId != null) 'profile_id': profileId,
+      if (kind != null) 'kind': kind,
+      if (name != null) 'name': name,
+      if (position != null) 'position': position,
+    });
+  }
+
+  FavoriteFoldersCompanion copyWith({
+    Value<int>? id,
+    Value<int>? profileId,
+    Value<int>? kind,
+    Value<String>? name,
+    Value<int>? position,
+  }) {
+    return FavoriteFoldersCompanion(
+      id: id ?? this.id,
+      profileId: profileId ?? this.profileId,
+      kind: kind ?? this.kind,
+      name: name ?? this.name,
+      position: position ?? this.position,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (profileId.present) {
+      map['profile_id'] = Variable<int>(profileId.value);
+    }
+    if (kind.present) {
+      map['kind'] = Variable<int>(kind.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (position.present) {
+      map['position'] = Variable<int>(position.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('FavoriteFoldersCompanion(')
+          ..write('id: $id, ')
+          ..write('profileId: $profileId, ')
+          ..write('kind: $kind, ')
+          ..write('name: $name, ')
+          ..write('position: $position')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $FavoritesTable extends Favorites
     with TableInfo<$FavoritesTable, FavoriteRow> {
   @override
@@ -3598,8 +3942,28 @@ class $FavoritesTable extends Favorites
     requiredDuringInsert: false,
     defaultValue: currentDateAndTime,
   );
+  static const VerificationMeta _folderIdMeta = const VerificationMeta(
+    'folderId',
+  );
   @override
-  List<GeneratedColumn> get $columns => [profileId, kind, itemId, addedAt];
+  late final GeneratedColumn<int> folderId = GeneratedColumn<int>(
+    'folder_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES favorite_folders (id) ON DELETE SET NULL',
+    ),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    profileId,
+    kind,
+    itemId,
+    addedAt,
+    folderId,
+  ];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -3642,6 +4006,12 @@ class $FavoritesTable extends Favorites
         addedAt.isAcceptableOrUnknown(data['added_at']!, _addedAtMeta),
       );
     }
+    if (data.containsKey('folder_id')) {
+      context.handle(
+        _folderIdMeta,
+        folderId.isAcceptableOrUnknown(data['folder_id']!, _folderIdMeta),
+      );
+    }
     return context;
   }
 
@@ -3667,6 +4037,10 @@ class $FavoritesTable extends Favorites
         DriftSqlType.dateTime,
         data['${effectivePrefix}added_at'],
       )!,
+      folderId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}folder_id'],
+      ),
     );
   }
 
@@ -3681,11 +4055,15 @@ class FavoriteRow extends DataClass implements Insertable<FavoriteRow> {
   final int kind;
   final String itemId;
   final DateTime addedAt;
+
+  /// Eigener Favoriten-Ordner (`null` = ohne Ordner). Seit Schema 2.
+  final int? folderId;
   const FavoriteRow({
     required this.profileId,
     required this.kind,
     required this.itemId,
     required this.addedAt,
+    this.folderId,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -3694,6 +4072,9 @@ class FavoriteRow extends DataClass implements Insertable<FavoriteRow> {
     map['kind'] = Variable<int>(kind);
     map['item_id'] = Variable<String>(itemId);
     map['added_at'] = Variable<DateTime>(addedAt);
+    if (!nullToAbsent || folderId != null) {
+      map['folder_id'] = Variable<int>(folderId);
+    }
     return map;
   }
 
@@ -3703,6 +4084,9 @@ class FavoriteRow extends DataClass implements Insertable<FavoriteRow> {
       kind: Value(kind),
       itemId: Value(itemId),
       addedAt: Value(addedAt),
+      folderId: folderId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(folderId),
     );
   }
 
@@ -3716,6 +4100,7 @@ class FavoriteRow extends DataClass implements Insertable<FavoriteRow> {
       kind: serializer.fromJson<int>(json['kind']),
       itemId: serializer.fromJson<String>(json['itemId']),
       addedAt: serializer.fromJson<DateTime>(json['addedAt']),
+      folderId: serializer.fromJson<int?>(json['folderId']),
     );
   }
   @override
@@ -3726,6 +4111,7 @@ class FavoriteRow extends DataClass implements Insertable<FavoriteRow> {
       'kind': serializer.toJson<int>(kind),
       'itemId': serializer.toJson<String>(itemId),
       'addedAt': serializer.toJson<DateTime>(addedAt),
+      'folderId': serializer.toJson<int?>(folderId),
     };
   }
 
@@ -3734,11 +4120,13 @@ class FavoriteRow extends DataClass implements Insertable<FavoriteRow> {
     int? kind,
     String? itemId,
     DateTime? addedAt,
+    Value<int?> folderId = const Value.absent(),
   }) => FavoriteRow(
     profileId: profileId ?? this.profileId,
     kind: kind ?? this.kind,
     itemId: itemId ?? this.itemId,
     addedAt: addedAt ?? this.addedAt,
+    folderId: folderId.present ? folderId.value : this.folderId,
   );
   FavoriteRow copyWithCompanion(FavoritesCompanion data) {
     return FavoriteRow(
@@ -3746,6 +4134,7 @@ class FavoriteRow extends DataClass implements Insertable<FavoriteRow> {
       kind: data.kind.present ? data.kind.value : this.kind,
       itemId: data.itemId.present ? data.itemId.value : this.itemId,
       addedAt: data.addedAt.present ? data.addedAt.value : this.addedAt,
+      folderId: data.folderId.present ? data.folderId.value : this.folderId,
     );
   }
 
@@ -3755,13 +4144,14 @@ class FavoriteRow extends DataClass implements Insertable<FavoriteRow> {
           ..write('profileId: $profileId, ')
           ..write('kind: $kind, ')
           ..write('itemId: $itemId, ')
-          ..write('addedAt: $addedAt')
+          ..write('addedAt: $addedAt, ')
+          ..write('folderId: $folderId')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(profileId, kind, itemId, addedAt);
+  int get hashCode => Object.hash(profileId, kind, itemId, addedAt, folderId);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -3769,7 +4159,8 @@ class FavoriteRow extends DataClass implements Insertable<FavoriteRow> {
           other.profileId == this.profileId &&
           other.kind == this.kind &&
           other.itemId == this.itemId &&
-          other.addedAt == this.addedAt);
+          other.addedAt == this.addedAt &&
+          other.folderId == this.folderId);
 }
 
 class FavoritesCompanion extends UpdateCompanion<FavoriteRow> {
@@ -3777,12 +4168,14 @@ class FavoritesCompanion extends UpdateCompanion<FavoriteRow> {
   final Value<int> kind;
   final Value<String> itemId;
   final Value<DateTime> addedAt;
+  final Value<int?> folderId;
   final Value<int> rowid;
   const FavoritesCompanion({
     this.profileId = const Value.absent(),
     this.kind = const Value.absent(),
     this.itemId = const Value.absent(),
     this.addedAt = const Value.absent(),
+    this.folderId = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   FavoritesCompanion.insert({
@@ -3790,6 +4183,7 @@ class FavoritesCompanion extends UpdateCompanion<FavoriteRow> {
     required int kind,
     required String itemId,
     this.addedAt = const Value.absent(),
+    this.folderId = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : profileId = Value(profileId),
        kind = Value(kind),
@@ -3799,6 +4193,7 @@ class FavoritesCompanion extends UpdateCompanion<FavoriteRow> {
     Expression<int>? kind,
     Expression<String>? itemId,
     Expression<DateTime>? addedAt,
+    Expression<int>? folderId,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -3806,6 +4201,7 @@ class FavoritesCompanion extends UpdateCompanion<FavoriteRow> {
       if (kind != null) 'kind': kind,
       if (itemId != null) 'item_id': itemId,
       if (addedAt != null) 'added_at': addedAt,
+      if (folderId != null) 'folder_id': folderId,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -3815,6 +4211,7 @@ class FavoritesCompanion extends UpdateCompanion<FavoriteRow> {
     Value<int>? kind,
     Value<String>? itemId,
     Value<DateTime>? addedAt,
+    Value<int?>? folderId,
     Value<int>? rowid,
   }) {
     return FavoritesCompanion(
@@ -3822,6 +4219,7 @@ class FavoritesCompanion extends UpdateCompanion<FavoriteRow> {
       kind: kind ?? this.kind,
       itemId: itemId ?? this.itemId,
       addedAt: addedAt ?? this.addedAt,
+      folderId: folderId ?? this.folderId,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -3841,6 +4239,9 @@ class FavoritesCompanion extends UpdateCompanion<FavoriteRow> {
     if (addedAt.present) {
       map['added_at'] = Variable<DateTime>(addedAt.value);
     }
+    if (folderId.present) {
+      map['folder_id'] = Variable<int>(folderId.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -3854,6 +4255,7 @@ class FavoritesCompanion extends UpdateCompanion<FavoriteRow> {
           ..write('kind: $kind, ')
           ..write('itemId: $itemId, ')
           ..write('addedAt: $addedAt, ')
+          ..write('folderId: $folderId, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -4535,6 +4937,9 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $MoviesTable movies = $MoviesTable(this);
   late final $SeriesItemsTable seriesItems = $SeriesItemsTable(this);
   late final $EpgProgramsTable epgPrograms = $EpgProgramsTable(this);
+  late final $FavoriteFoldersTable favoriteFolders = $FavoriteFoldersTable(
+    this,
+  );
   late final $FavoritesTable favorites = $FavoritesTable(this);
   late final $WatchProgressTable watchProgress = $WatchProgressTable(this);
   late final Index idxLiveCat = Index(
@@ -4564,6 +4969,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     movies,
     seriesItems,
     epgPrograms,
+    favoriteFolders,
     favorites,
     watchProgress,
     idxLiveCat,
@@ -4613,7 +5019,21 @@ abstract class _$AppDatabase extends GeneratedDatabase {
         'profiles',
         limitUpdateKind: UpdateKind.delete,
       ),
+      result: [TableUpdate('favorite_folders', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'profiles',
+        limitUpdateKind: UpdateKind.delete,
+      ),
       result: [TableUpdate('favorites', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'favorite_folders',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('favorites', kind: UpdateKind.update)],
     ),
     WritePropagation(
       on: TableUpdateQuery.onTableName(
@@ -4746,6 +5166,26 @@ final class $$ProfilesTableReferences
     ).filter((f) => f.profileId.id.sqlEquals($_itemColumn<int>('id')!));
 
     final cache = $_typedResult.readTableOrNull(_epgProgramsRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$FavoriteFoldersTable, List<FavoriteFolderRow>>
+  _favoriteFoldersRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.favoriteFolders,
+    aliasName: 'profiles__id__favorite_folders__profile_id',
+  );
+
+  $$FavoriteFoldersTableProcessedTableManager get favoriteFoldersRefs {
+    final manager = $$FavoriteFoldersTableTableManager(
+      $_db,
+      $_db.favoriteFolders,
+    ).filter((f) => f.profileId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _favoriteFoldersRefsTable($_db),
+    );
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: cache),
     );
@@ -4978,6 +5418,31 @@ class $$ProfilesTableFilterComposer
           }) => $$EpgProgramsTableFilterComposer(
             $db: $db,
             $table: $db.epgPrograms,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> favoriteFoldersRefs(
+    Expression<bool> Function($$FavoriteFoldersTableFilterComposer f) f,
+  ) {
+    final $$FavoriteFoldersTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.favoriteFolders,
+      getReferencedColumn: (t) => t.profileId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$FavoriteFoldersTableFilterComposer(
+            $db: $db,
+            $table: $db.favoriteFolders,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -5296,6 +5761,31 @@ class $$ProfilesTableAnnotationComposer
     return f(composer);
   }
 
+  Expression<T> favoriteFoldersRefs<T extends Object>(
+    Expression<T> Function($$FavoriteFoldersTableAnnotationComposer a) f,
+  ) {
+    final $$FavoriteFoldersTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.favoriteFolders,
+      getReferencedColumn: (t) => t.profileId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$FavoriteFoldersTableAnnotationComposer(
+            $db: $db,
+            $table: $db.favoriteFolders,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
   Expression<T> favoritesRefs<T extends Object>(
     Expression<T> Function($$FavoritesTableAnnotationComposer a) f,
   ) {
@@ -5366,6 +5856,7 @@ class $$ProfilesTableTableManager
             bool moviesRefs,
             bool seriesItemsRefs,
             bool epgProgramsRefs,
+            bool favoriteFoldersRefs,
             bool favoritesRefs,
             bool watchProgressRefs,
           })
@@ -5456,6 +5947,7 @@ class $$ProfilesTableTableManager
                 moviesRefs = false,
                 seriesItemsRefs = false,
                 epgProgramsRefs = false,
+                favoriteFoldersRefs = false,
                 favoritesRefs = false,
                 watchProgressRefs = false,
               }) {
@@ -5467,6 +5959,7 @@ class $$ProfilesTableTableManager
                     if (moviesRefs) db.movies,
                     if (seriesItemsRefs) db.seriesItems,
                     if (epgProgramsRefs) db.epgPrograms,
+                    if (favoriteFoldersRefs) db.favoriteFolders,
                     if (favoritesRefs) db.favorites,
                     if (watchProgressRefs) db.watchProgress,
                   ],
@@ -5573,6 +6066,26 @@ class $$ProfilesTableTableManager
                           referencedColumn: 'profile_id',
                           typedResults: items,
                         ),
+                      if (favoriteFoldersRefs)
+                        await $_getPrefetchedDataByColumns<
+                          ProfileRow,
+                          $ProfilesTable,
+                          FavoriteFolderRow,
+                          $FavoriteFoldersTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$ProfilesTableReferences
+                              ._favoriteFoldersRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$ProfilesTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).favoriteFoldersRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'profile_id',
+                          typedResults: items,
+                        ),
                       if (favoritesRefs)
                         await $_getPrefetchedDataByColumns<
                           ProfileRow,
@@ -5639,6 +6152,7 @@ typedef $$ProfilesTableProcessedTableManager =
         bool moviesRefs,
         bool seriesItemsRefs,
         bool epgProgramsRefs,
+        bool favoriteFoldersRefs,
         bool favoritesRefs,
         bool watchProgressRefs,
       })
@@ -7589,11 +8103,421 @@ typedef $$EpgProgramsTableProcessedTableManager =
       EpgProgramRow,
       PrefetchHooks Function({bool profileId})
     >;
+typedef $$FavoriteFoldersTableCreateCompanionBuilder =
+    FavoriteFoldersCompanion Function({
+      Value<int> id,
+      required int profileId,
+      required int kind,
+      required String name,
+      Value<int> position,
+    });
+typedef $$FavoriteFoldersTableUpdateCompanionBuilder =
+    FavoriteFoldersCompanion Function({
+      Value<int> id,
+      Value<int> profileId,
+      Value<int> kind,
+      Value<String> name,
+      Value<int> position,
+    });
+
+final class $$FavoriteFoldersTableReferences
+    extends
+        BaseReferences<
+          _$AppDatabase,
+          $FavoriteFoldersTable,
+          FavoriteFolderRow
+        > {
+  $$FavoriteFoldersTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $ProfilesTable _profileIdTable(_$AppDatabase db) =>
+      db.profiles.createAlias('favorite_folders__profile_id__profiles__id');
+
+  $$ProfilesTableProcessedTableManager get profileId {
+    final $_column = $_itemColumn<int>('profile_id')!;
+
+    final manager = $$ProfilesTableTableManager(
+      $_db,
+      $_db.profiles,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_profileIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static MultiTypedResultKey<$FavoritesTable, List<FavoriteRow>>
+  _favoritesRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.favorites,
+    aliasName: 'favorite_folders__id__favorites__folder_id',
+  );
+
+  $$FavoritesTableProcessedTableManager get favoritesRefs {
+    final manager = $$FavoritesTableTableManager(
+      $_db,
+      $_db.favorites,
+    ).filter((f) => f.folderId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_favoritesRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+}
+
+class $$FavoriteFoldersTableFilterComposer
+    extends Composer<_$AppDatabase, $FavoriteFoldersTable> {
+  $$FavoriteFoldersTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get position => $composableBuilder(
+    column: $table.position,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$ProfilesTableFilterComposer get profileId {
+    final $$ProfilesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.profileId,
+      referencedTable: $db.profiles,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ProfilesTableFilterComposer(
+            $db: $db,
+            $table: $db.profiles,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  Expression<bool> favoritesRefs(
+    Expression<bool> Function($$FavoritesTableFilterComposer f) f,
+  ) {
+    final $$FavoritesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.favorites,
+      getReferencedColumn: (t) => t.folderId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$FavoritesTableFilterComposer(
+            $db: $db,
+            $table: $db.favorites,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$FavoriteFoldersTableOrderingComposer
+    extends Composer<_$AppDatabase, $FavoriteFoldersTable> {
+  $$FavoriteFoldersTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get position => $composableBuilder(
+    column: $table.position,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$ProfilesTableOrderingComposer get profileId {
+    final $$ProfilesTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.profileId,
+      referencedTable: $db.profiles,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ProfilesTableOrderingComposer(
+            $db: $db,
+            $table: $db.profiles,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$FavoriteFoldersTableAnnotationComposer
+    extends Composer<_$AppDatabase, $FavoriteFoldersTable> {
+  $$FavoriteFoldersTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<int> get kind =>
+      $composableBuilder(column: $table.kind, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<int> get position =>
+      $composableBuilder(column: $table.position, builder: (column) => column);
+
+  $$ProfilesTableAnnotationComposer get profileId {
+    final $$ProfilesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.profileId,
+      referencedTable: $db.profiles,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ProfilesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.profiles,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  Expression<T> favoritesRefs<T extends Object>(
+    Expression<T> Function($$FavoritesTableAnnotationComposer a) f,
+  ) {
+    final $$FavoritesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.favorites,
+      getReferencedColumn: (t) => t.folderId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$FavoritesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.favorites,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$FavoriteFoldersTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $FavoriteFoldersTable,
+          FavoriteFolderRow,
+          $$FavoriteFoldersTableFilterComposer,
+          $$FavoriteFoldersTableOrderingComposer,
+          $$FavoriteFoldersTableAnnotationComposer,
+          $$FavoriteFoldersTableCreateCompanionBuilder,
+          $$FavoriteFoldersTableUpdateCompanionBuilder,
+          (FavoriteFolderRow, $$FavoriteFoldersTableReferences),
+          FavoriteFolderRow,
+          PrefetchHooks Function({bool profileId, bool favoritesRefs})
+        > {
+  $$FavoriteFoldersTableTableManager(
+    _$AppDatabase db,
+    $FavoriteFoldersTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$FavoriteFoldersTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$FavoriteFoldersTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$FavoriteFoldersTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<int> profileId = const Value.absent(),
+                Value<int> kind = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<int> position = const Value.absent(),
+              }) => FavoriteFoldersCompanion(
+                id: id,
+                profileId: profileId,
+                kind: kind,
+                name: name,
+                position: position,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required int profileId,
+                required int kind,
+                required String name,
+                Value<int> position = const Value.absent(),
+              }) => FavoriteFoldersCompanion.insert(
+                id: id,
+                profileId: profileId,
+                kind: kind,
+                name: name,
+                position: position,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$FavoriteFoldersTable, FavoriteFolderRow>(table),
+                  $$FavoriteFoldersTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({profileId = false, favoritesRefs = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [if (favoritesRefs) db.favorites],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (profileId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.profileId,
+                        referencedTable: $$FavoriteFoldersTableReferences
+                            ._profileIdTable(db),
+                        referencedColumn: $$FavoriteFoldersTableReferences
+                            ._profileIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [
+                  if (favoritesRefs)
+                    await $_getPrefetchedDataByColumns<
+                      FavoriteFolderRow,
+                      $FavoriteFoldersTable,
+                      FavoriteRow,
+                      $FavoritesTable
+                    >(
+                      currentTable: table,
+                      referencedTable: $$FavoriteFoldersTableReferences
+                          ._favoritesRefsTable(db),
+                      managerFromTypedResult: (p0) =>
+                          $$FavoriteFoldersTableReferences(
+                            db,
+                            table,
+                            p0,
+                          ).favoritesRefs,
+                      currentColumn: 'id',
+                      referencedColumn: 'folder_id',
+                      typedResults: items,
+                    ),
+                ];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$FavoriteFoldersTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $FavoriteFoldersTable,
+      FavoriteFolderRow,
+      $$FavoriteFoldersTableFilterComposer,
+      $$FavoriteFoldersTableOrderingComposer,
+      $$FavoriteFoldersTableAnnotationComposer,
+      $$FavoriteFoldersTableCreateCompanionBuilder,
+      $$FavoriteFoldersTableUpdateCompanionBuilder,
+      (FavoriteFolderRow, $$FavoriteFoldersTableReferences),
+      FavoriteFolderRow,
+      PrefetchHooks Function({bool profileId, bool favoritesRefs})
+    >;
 typedef $$FavoritesTableCreateCompanionBuilder = FavoritesCompanion Function({
   required int profileId,
   required int kind,
   required String itemId,
   Value<DateTime> addedAt,
+  Value<int?> folderId,
   Value<int> rowid,
 });
 typedef $$FavoritesTableUpdateCompanionBuilder = FavoritesCompanion Function({
@@ -7601,6 +8525,7 @@ typedef $$FavoritesTableUpdateCompanionBuilder = FavoritesCompanion Function({
   Value<int> kind,
   Value<String> itemId,
   Value<DateTime> addedAt,
+  Value<int?> folderId,
   Value<int> rowid,
 });
 
@@ -7619,6 +8544,24 @@ final class $$FavoritesTableReferences
       $_db.profiles,
     ).filter((f) => f.id.sqlEquals($_column));
     final item = $_typedResult.readTableOrNull(_profileIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $FavoriteFoldersTable _folderIdTable(_$AppDatabase db) => db
+      .favoriteFolders
+      .createAlias('favorites__folder_id__favorite_folders__id');
+
+  $$FavoriteFoldersTableProcessedTableManager? get folderId {
+    final $_column = $_itemColumn<int>('folder_id');
+    if ($_column == null) return null;
+    final manager = $$FavoriteFoldersTableTableManager(
+      $_db,
+      $_db.favoriteFolders,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_folderIdTable($_db));
     if (item == null) return manager;
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: [item]),
@@ -7664,6 +8607,29 @@ class $$FavoritesTableFilterComposer
           }) => $$ProfilesTableFilterComposer(
             $db: $db,
             $table: $db.profiles,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$FavoriteFoldersTableFilterComposer get folderId {
+    final $$FavoriteFoldersTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.folderId,
+      referencedTable: $db.favoriteFolders,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$FavoriteFoldersTableFilterComposer(
+            $db: $db,
+            $table: $db.favoriteFolders,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -7720,6 +8686,29 @@ class $$FavoritesTableOrderingComposer
     );
     return composer;
   }
+
+  $$FavoriteFoldersTableOrderingComposer get folderId {
+    final $$FavoriteFoldersTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.folderId,
+      referencedTable: $db.favoriteFolders,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$FavoriteFoldersTableOrderingComposer(
+            $db: $db,
+            $table: $db.favoriteFolders,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
 }
 
 class $$FavoritesTableAnnotationComposer
@@ -7762,6 +8751,29 @@ class $$FavoritesTableAnnotationComposer
     );
     return composer;
   }
+
+  $$FavoriteFoldersTableAnnotationComposer get folderId {
+    final $$FavoriteFoldersTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.folderId,
+      referencedTable: $db.favoriteFolders,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$FavoriteFoldersTableAnnotationComposer(
+            $db: $db,
+            $table: $db.favoriteFolders,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
 }
 
 class $$FavoritesTableTableManager
@@ -7777,7 +8789,7 @@ class $$FavoritesTableTableManager
           $$FavoritesTableUpdateCompanionBuilder,
           (FavoriteRow, $$FavoritesTableReferences),
           FavoriteRow,
-          PrefetchHooks Function({bool profileId})
+          PrefetchHooks Function({bool profileId, bool folderId})
         > {
   $$FavoritesTableTableManager(_$AppDatabase db, $FavoritesTable table)
     : super(
@@ -7796,12 +8808,14 @@ class $$FavoritesTableTableManager
                 Value<int> kind = const Value.absent(),
                 Value<String> itemId = const Value.absent(),
                 Value<DateTime> addedAt = const Value.absent(),
+                Value<int?> folderId = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => FavoritesCompanion(
                 profileId: profileId,
                 kind: kind,
                 itemId: itemId,
                 addedAt: addedAt,
+                folderId: folderId,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -7810,12 +8824,14 @@ class $$FavoritesTableTableManager
                 required int kind,
                 required String itemId,
                 Value<DateTime> addedAt = const Value.absent(),
+                Value<int?> folderId = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => FavoritesCompanion.insert(
                 profileId: profileId,
                 kind: kind,
                 itemId: itemId,
                 addedAt: addedAt,
+                folderId: folderId,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -7826,7 +8842,7 @@ class $$FavoritesTableTableManager
                 ),
               )
               .toList(),
-          prefetchHooksCallback: ({profileId = false}) {
+          prefetchHooksCallback: ({profileId = false, folderId = false}) {
             return PrefetchHooks(
               db: db,
               explicitlyWatchedTables: [],
@@ -7857,6 +8873,17 @@ class $$FavoritesTableTableManager
                             .id,
                       ) as T;
                     }
+                    if (folderId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.folderId,
+                        referencedTable: $$FavoritesTableReferences
+                            ._folderIdTable(db),
+                        referencedColumn: $$FavoritesTableReferences
+                            ._folderIdTable(db)
+                            .id,
+                      ) as T;
+                    }
 
                     return state;
                   },
@@ -7881,7 +8908,7 @@ typedef $$FavoritesTableProcessedTableManager =
       $$FavoritesTableUpdateCompanionBuilder,
       (FavoriteRow, $$FavoritesTableReferences),
       FavoriteRow,
-      PrefetchHooks Function({bool profileId})
+      PrefetchHooks Function({bool profileId, bool folderId})
     >;
 typedef $$WatchProgressTableCreateCompanionBuilder =
     WatchProgressCompanion Function({
@@ -8337,6 +9364,8 @@ class $AppDatabaseManager {
       $$SeriesItemsTableTableManager(_db, _db.seriesItems);
   $$EpgProgramsTableTableManager get epgPrograms =>
       $$EpgProgramsTableTableManager(_db, _db.epgPrograms);
+  $$FavoriteFoldersTableTableManager get favoriteFolders =>
+      $$FavoriteFoldersTableTableManager(_db, _db.favoriteFolders);
   $$FavoritesTableTableManager get favorites =>
       $$FavoritesTableTableManager(_db, _db.favorites);
   $$WatchProgressTableTableManager get watchProgress =>
