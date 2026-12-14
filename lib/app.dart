@@ -8,6 +8,7 @@ import 'features/profiles/login_screen.dart';
 import 'features/profiles/profiles_screen.dart';
 import 'features/remote/remote_control.dart';
 import 'state/providers.dart';
+import 'ui/device.dart';
 import 'ui/theme/raphlex_theme.dart';
 import 'ui/widgets/common.dart';
 
@@ -36,7 +37,8 @@ class RaphlexApp extends StatelessWidget {
         const SingleActivator(LogicalKeyboardKey.numpadEnter): const ActivateIntent(),
         const SingleActivator(LogicalKeyboardKey.gameButtonA): const ActivateIntent(),
       },
-      builder: (context, child) => FuturisticBackdrop(child: child ?? const SizedBox.shrink()),
+      builder: (context, child) =>
+          FuturisticBackdrop(child: TvOverscanArea(child: child ?? const SizedBox.shrink())),
       home: home ?? const RootGate(),
     );
   }
@@ -53,7 +55,8 @@ class RootGate extends ConsumerWidget {
     return profiles.when(
       loading: () => const Scaffold(body: LoadingView()),
       error: (e, _) => Scaffold(
-          body: MessageView(icon: Icons.error_outline, message: 'Datenbankfehler: $e')),
+        body: MessageView(icon: Icons.error_outline, message: 'Datenbankfehler: $e'),
+      ),
       data: (list) {
         if (list.isEmpty) return const LoginScreen();
         final profile = active.value;
@@ -96,6 +99,35 @@ class StartScreen extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Viele Fernseher schneiden den Bildrand ab (Overscan). Auf dem TV wird der
+/// sichere Bereich deshalb als Innenabstand gemeldet, den alle `SafeArea`s
+/// einhalten. Hintergründe und der Player bleiben randlos.
+class TvOverscanArea extends StatelessWidget {
+  const TvOverscanArea({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    DeviceType type;
+    try {
+      type = ProviderScope.containerOf(context, listen: false).read(deviceTypeProvider);
+    } on StateError {
+      type = DeviceType.mobile; // ohne ProviderScope (einfache Widget-Tests)
+    }
+    if (type != DeviceType.tv) return child;
+    final mq = MediaQuery.of(context);
+    final inset = EdgeInsets.symmetric(
+      horizontal: mq.size.width * 0.035,
+      vertical: mq.size.height * 0.03,
+    );
+    return MediaQuery(
+      data: mq.copyWith(padding: mq.padding + inset, viewPadding: mq.viewPadding + inset),
+      child: child,
     );
   }
 }
