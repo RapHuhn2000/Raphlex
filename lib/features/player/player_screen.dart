@@ -69,6 +69,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
 
   final _rootFocus = FocusNode(debugLabel: 'player-root');
   final _playButtonFocus = FocusNode(debugLabel: 'player-play');
+  final _barFocus = FocusNode(debugLabel: 'player-bar');
   final List<StreamSubscription<Object?>> _subs = [];
 
   bool _overlay = true;
@@ -147,6 +148,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
     _player.dispose();
     _rootFocus.dispose();
     _playButtonFocus.dispose();
+    _barFocus.dispose();
     WakelockPlus.disable();
     if (_isMobile) {
       SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
@@ -868,7 +870,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
                 if (item.isLive && now != null) _LiveEpgInfo(now: now, next: next),
                 if (!item.isLive) _SeekBar(player: _player, onInteract: _bumpOverlay),
                 const SizedBox(height: 12),
-                Wrap(
+                _buttonBar(Wrap(
                   spacing: 10,
                   runSpacing: 10,
                   crossAxisAlignment: WrapCrossAlignment.center,
@@ -943,13 +945,40 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
                         onPressed: _toggleFullscreen,
                       ),
                   ],
-                ),
+                )),
               ],
             ),
           ),
         ],
       ),
     );
+  }
+
+  /// Links/Rechts geht in der Knopfleiste der Reihe nach durch alle Knöpfe (auch
+  /// über einen Zeilenumbruch) und springt an den Enden auf die andere Seite.
+  Widget _buttonBar(Widget buttons) => Focus(
+        focusNode: _barFocus,
+        canRequestFocus: false,
+        skipTraversal: true,
+        onKeyEvent: _onBarKey,
+        child: buttons,
+      );
+
+  KeyEventResult _onBarKey(FocusNode bar, KeyEvent event) {
+    if (event is KeyUpEvent) return KeyEventResult.ignored;
+    final step = event.logicalKey == LogicalKeyboardKey.arrowRight
+        ? 1
+        : (event.logicalKey == LogicalKeyboardKey.arrowLeft ? -1 : 0);
+    if (step == 0) return KeyEventResult.ignored;
+    final nodes = bar.traversalDescendants.toList()
+      ..sort((a, b) => (a.rect.center.dy - b.rect.center.dy).abs() > 20
+          ? a.rect.center.dy.compareTo(b.rect.center.dy)
+          : a.rect.center.dx.compareTo(b.rect.center.dx));
+    final i = nodes.indexWhere((n) => n.hasPrimaryFocus);
+    if (i < 0) return KeyEventResult.ignored;
+    _bumpOverlay();
+    nodes[(i + step) % nodes.length].requestFocus();
+    return KeyEventResult.handled;
   }
 }
 
