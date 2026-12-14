@@ -183,6 +183,15 @@ class _SeriesDetailScreenState extends ConsumerState<SeriesDetailScreen> {
                     ),
                   ),
                 ),
+                if (ref.watch(activeCredentialsProvider) case final c?
+                    when (info.seasons[season]?.isNotEmpty ?? false)) ...[
+                  const SizedBox(height: 12),
+                  SeasonDownloadPill(
+                    season: season,
+                    items: [for (final e in info.seasons[season]!) episodeItem(c, s, e)],
+                    durations: [for (final e in info.seasons[season]!) e.duration],
+                  ),
+                ],
                 const SizedBox(height: 16),
                 FocusTraversalGroup(
                   child: Column(
