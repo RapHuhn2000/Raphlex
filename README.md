@@ -6,7 +6,7 @@
 
 ### IPTV. Neu gedacht.
 
-Kostenloser IPTV-Player für **Xtream-Codes**: Live-TV mit TV-Guide und Catch-up, Filme, Serien und Downloads.<br>
+Kostenloser IPTV-Player für **Xtream-Codes**: Live-TV mit TV-Guide und Catch-up, Filme, Serien, Downloads und Videos vom NAS.<br>
 Für **Android TV, Fire TV, Android, Windows und Linux**. Open Source, ohne Werbung, ohne Konto.
 
 [![Neueste Version](https://img.shields.io/github/v/release/RapHuhn2000/Raphlex?style=flat-square&label=Version&color=818CF8)](https://github.com/RapHuhn2000/Raphlex/releases/latest)
@@ -20,7 +20,7 @@ Für **Android TV, Fire TV, Android, Windows und Linux**. Open Source, ohne Werb
 [![Windows](https://img.shields.io/badge/Windows-Installer_laden-818CF8?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/RapHuhn2000/Raphlex/releases/latest/download/Raphlex-windows-x64-setup.exe)
 [![Linux](https://img.shields.io/badge/Linux-AppImage_laden-C084FC?style=for-the-badge&logo=linux&logoColor=white)](https://github.com/RapHuhn2000/Raphlex/releases/latest/download/Raphlex-linux-x86_64.AppImage)
 
-**[🌐 Zur Website](https://raphuhn2000.github.io/Raphlex/)** · [Alle Dateien der neuesten Version](https://github.com/RapHuhn2000/Raphlex/releases/latest) · [Ältere Versionen](https://github.com/RapHuhn2000/Raphlex/releases)
+**[🌐 Zur Website](https://raphuhn2000.github.io/Raphlex/)** · [Was ist neu?](CHANGELOG.md) · [Alle Dateien der neuesten Version](https://github.com/RapHuhn2000/Raphlex/releases/latest) · [Ältere Versionen](https://github.com/RapHuhn2000/Raphlex/releases)
 
 <br>
 
@@ -35,12 +35,13 @@ Für **Android TV, Fire TV, Android, Windows und Linux**. Open Source, ohne Werb
 | 📺 **Live-TV** | Kategorien, Sender mit laufender Sendung, Vorschau mit Programm. Zappen per Hoch/Runter. |
 | 🗓️ **TV-Guide & Catch-up** | Zeitleiste über alle Sender, verpasste Sendungen nachträglich ansehen. |
 | 🎬 **Filme & Serien** | Cover-Gitter mit Bewertung, Staffeln und Episoden, Auto-Next. |
-| ⬇️ **Downloads** | Filme und Folgen offline speichern, pausieren, fortsetzen. |
+| ⬇️ **Downloads** | Filme und Folgen offline speichern, pausieren, fortsetzen. Speicherort frei wählbar. |
+| 🗄️ **NAS & Netzwerk** | Videos vom NAS, Windows-PC oder Samba-Server (SMB) durchsuchen und abspielen. |
 | ⏯️ **Weitersehen** | Dort weiterschauen, wo du aufgehört hast. |
 | ▶️ **Starker Player** | Hardware-Decoding (libmpv), Tonspur, Untertitel, Bildformat. |
 | 🔍 **Suche & Favoriten** | Ein Suchfeld für Sender, Filme und Serien. |
 | 🔒 **Profile & PIN** | Mehrere Xtream-Zugänge, Kategorien ausblenden oder sperren. |
-| 🔄 **Auto-Updates** | Neue Versionen installiert Raphlex auf Wunsch selbst. |
+| 🔄 **Auto-Updates** | Prüft bei jedem Start auf neue Versionen und installiert sie auf Wunsch. |
 
 ## 🖼️ Einblicke
 
