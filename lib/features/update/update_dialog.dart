@@ -11,13 +11,15 @@ final updateServiceProvider = Provider<UpdateService>((ref) => UpdateService());
 
 const _lastCheckKey = 'update.lastCheck';
 
-/// Automatische Prüfung beim Start (höchstens alle 6 Stunden).
+bool _checkedThisSession = false;
+
+/// Automatische Prüfung bei jedem App-Start (einmal pro Sitzung).
 Future<void> autoCheckForUpdate(BuildContext context, WidgetRef ref) async {
-  final prefs = ref.read(sharedPreferencesProvider);
-  final last = prefs.getInt(_lastCheckKey) ?? 0;
-  final now = DateTime.now().millisecondsSinceEpoch;
-  if (now - last < const Duration(hours: 6).inMilliseconds) return;
-  await prefs.setInt(_lastCheckKey, now);
+  if (_checkedThisSession) return;
+  _checkedThisSession = true;
+  await ref
+      .read(sharedPreferencesProvider)
+      .setInt(_lastCheckKey, DateTime.now().millisecondsSinceEpoch);
   try {
     final update = await ref.read(updateServiceProvider).check();
     if (update != null && context.mounted) await showUpdateDialog(context, ref, update);
