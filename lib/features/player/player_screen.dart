@@ -84,6 +84,9 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
   double _dragValue = 0;
   String? _gestureLabel;
   Timer? _gestureTimer;
+  double _rate = 1.0;
+  Timer? _sleepTimer;
+  DateTime? _sleepUntil;
 
   PlayItem get _item => widget.queue.items[_index];
 
@@ -129,6 +132,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
     _progressTimer?.cancel();
     _epgTimer?.cancel();
     _gestureTimer?.cancel();
+    _sleepTimer?.cancel();
     for (final s in _subs) {
       s.cancel();
     }
@@ -320,6 +324,50 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
         ? Duration.zero
         : (target > max ? max : target));
     _flashGesture(delta.isNegative ? '−${delta.inSeconds.abs()} s' : '+${delta.inSeconds} s');
+  }
+
+  static const _rates = [1.0, 1.25, 1.5, 2.0, 0.75];
+  static const _sleepSteps = [0, 15, 30, 60, 90];
+
+  static String _rateLabel(double r) =>
+      '${r.toStringAsFixed(r == r.roundToDouble() ? 0 : 2).replaceAll('.', ',')}×';
+
+  void _cycleRate() {
+    final i = _rates.indexOf(_rate);
+    final next = _rates[(i + 1) % _rates.length];
+    _player.setRate(next);
+    setState(() => _rate = next);
+    _flashGesture('Tempo ${_rateLabel(next)}');
+  }
+
+  int get _sleepMinutesLeft {
+    final until = _sleepUntil;
+    if (until == null) return 0;
+    final left = until.difference(DateTime.now());
+    return left.isNegative ? 0 : (left.inSeconds / 60).ceil();
+  }
+
+  void _cycleSleep() {
+    final current = _sleepUntil == null ? 0 : _sleepSteps.lastWhere((m) => m <= _sleepMinutesLeft, orElse: () => 0);
+    final i = _sleepSteps.indexOf(current);
+    final minutes = _sleepSteps[(i + 1) % _sleepSteps.length];
+    _sleepTimer?.cancel();
+    _sleepTimer = null;
+    _sleepUntil = null;
+    if (minutes > 0) {
+      _sleepUntil = DateTime.now().add(Duration(minutes: minutes));
+      _sleepTimer = Timer(Duration(minutes: minutes), () async {
+        await _player.pause();
+        await _exit();
+      });
+    }
+    setState(() {});
+    _flashGesture(minutes == 0 ? 'Sleep-Timer aus' : 'Sleep-Timer $minutes min');
+  }
+
+  void _skipIntro() {
+    final secs = ref.read(settingsProvider).introSkipSeconds;
+    _seek(Duration(seconds: secs));
   }
 
   Future<void> _toggleFullscreen() async {
@@ -801,7 +849,16 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
                   _CtrlButton(icon: Icons.keyboard_arrow_down_rounded, label: 'Nächster', onPressed: () => _zap(1)),
                 if (item.isLive && _previousIndex != null)
                   _CtrlButton(icon: Icons.swap_horiz_rounded, label: 'Letzter Sender', onPressed: _lastChannel),
+                if (!item.isLive && _player.state.position < const Duration(minutes: 10))
+                  _CtrlButton(icon: Icons.fast_forward_rounded, label: 'Intro überspringen', onPressed: _skipIntro),
                 const SizedBox(width: 12),
+                if (!item.isLive)
+                  _CtrlButton(icon: Icons.speed_rounded, label: _rateLabel(_rate), onPressed: _cycleRate),
+                _CtrlButton(
+                  icon: Icons.bedtime_rounded,
+                  label: _sleepUntil == null ? 'Sleep' : '$_sleepMinutesLeft min',
+                  onPressed: _cycleSleep,
+                ),
                 _CtrlButton(icon: Icons.audiotrack_rounded, label: 'Tonspur', onPressed: _chooseAudio),
                 _CtrlButton(icon: Icons.subtitles_rounded, label: 'Untertitel', onPressed: _chooseSubtitle),
                 _CtrlButton(icon: Icons.aspect_ratio_rounded, label: _aspect.label, onPressed: _cycleAspect),

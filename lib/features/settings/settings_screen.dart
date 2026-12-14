@@ -109,6 +109,16 @@ class SettingsScreen extends ConsumerWidget {
                                 notifier.setAutoNextEpisode(!settings.autoNextEpisode),
                           ),
                           SettingsTile(
+                            icon: Icons.fast_forward_rounded,
+                            title: '„Intro überspringen“ springt',
+                            subtitle: '${settings.introSkipSeconds} Sekunden vor',
+                            onPressed: () {
+                              const steps = [30, 45, 60, 75, 85, 90, 120];
+                              final i = steps.indexOf(settings.introSkipSeconds);
+                              notifier.setIntroSkipSeconds(steps[(i + 1) % steps.length]);
+                            },
+                          ),
+                          SettingsTile(
                             icon: Icons.history_rounded,
                             title: 'Catch-up-Zeitraum im TV-Guide',
                             subtitle: '${settings.epgPastDays} Tag(e) zurück (wirkt beim nächsten EPG-Update)',
