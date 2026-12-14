@@ -1,0 +1,219 @@
+import 'dart:async';
+import 'dart:io';
+import 'dart:math';
+import 'dart:typed_data';
+
+import 'package:dart_smb2/dart_smb2.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import 'nas_server.dart';
+
+/// Verbindungen zu NAS-Freigaben plus ein kleiner lokaler HTTP-Server,
+/// über den der Player Dateien von der Freigabe streamt (mit Range/Spulen).
+///
+/// Der HTTP-Server lauscht nur auf 127.0.0.1 und verlangt ein zufälliges
+/// Token, andere Geräte im Netz kommen also nicht daran.
+class NasService {
+  NasService(this._servers);
+
+  final List<NasServer> Function() _servers;
+  final Map<String, ({String key, Future<Smb2Pool> pool})> _pools = {};
+  HttpServer? _http;
+  final String _token = _randomToken();
+
+  static const _chunk = 1 << 20; // 1 MiB
+
+  static String _randomToken() {
+    final r = Random.secure();
+    return List.generate(16, (_) => r.nextInt(256).toRadixString(16).padLeft(2, '0')).join();
+  }
+
+  static String _key(NasServer s) =>
+      [s.host, s.share, s.user, s.password, s.domain].join('\u0000');
+
+  /// Verbindung zur Freigabe (wird wiederverwendet, bis sich die Daten ändern).
+  Future<Smb2Pool> pool(NasServer s) {
+    final key = _key(s);
+    final cached = _pools[s.id];
+    if (cached != null && cached.key == key) return cached.pool;
+    if (cached != null) unawaited(_close(cached.pool));
+    final future = Smb2Pool.connect(
+      host: s.host,
+      share: s.share,
+      user: s.user.isEmpty ? null : s.user,
+      password: s.password.isEmpty ? null : s.password,
+      domain: s.domain.isEmpty ? null : s.domain,
+      workers: 2,
+      timeout: const Duration(seconds: 15),
+    );
+    _pools[s.id] = (key: key, pool: future);
+    // Fehlgeschlagene Verbindungen nicht cachen, damit "Erneut versuchen" klappt.
+    future.catchError((Object _) {
+      if (_pools[s.id]?.pool == future) _pools.remove(s.id);
+      return future;
+    });
+    return future;
+  }
+
+  Future<void> _close(Future<Smb2Pool> f) async {
+    try {
+      await (await f).disconnect();
+    } catch (_) {}
+  }
+
+  Future<void> forget(String serverId) async {
+    final p = _pools.remove(serverId);
+    if (p != null) await _close(p.pool);
+  }
+
+  /// Inhalt eines Ordners: zuerst Ordner, dann Videos, jeweils alphabetisch.
+  /// Versteckte Einträge (`.xyz`, `@eaDir`, `#recycle`) werden ausgeblendet.
+  Future<List<Smb2DirEntry>> list(NasServer s, String path) async {
+    final entries = await (await pool(s)).listDirectory(path);
+    bool hidden(String n) =>
+        n == '.' || n == '..' || n.startsWith('.') || n.startsWith('@') || n.startsWith('#') ||
+        n == r'$RECYCLE.BIN' || n == 'System Volume Information';
+    final dirs = entries.where((e) => e.isDirectory && !hidden(e.name)).toList();
+    final videos = entries.where((e) => e.isFile && !hidden(e.name) && isNasVideo(e.name)).toList();
+    int byName(Smb2DirEntry a, Smb2DirEntry b) =>
+        a.name.toLowerCase().compareTo(b.name.toLowerCase());
+    return [...dirs..sort(byName), ...videos..sort(byName)];
+  }
+
+  /// Lokale URL, unter der der Player die Datei [path] abspielen kann.
+  Future<String> streamUrl(NasServer s, String path) async {
+    final http = await _ensureHttp();
+    final segments = path.split('/').where((p) => p.isNotEmpty).map(Uri.encodeComponent);
+    return 'http://127.0.0.1:${http.port}/$_token/${Uri.encodeComponent(s.id)}/${segments.join('/')}';
+  }
+
+  Future<HttpServer> _ensureHttp() async {
+    final existing = _http;
+    if (existing != null) return existing;
+    final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    server.listen(_handle, onError: (_) {});
+    return _http = server;
+  }
+
+  Future<void> _handle(HttpRequest req) async {
+    final res = req.response;
+    try {
+      final seg = req.uri.pathSegments;
+      if (seg.length < 3 || seg[0] != _token) {
+        res.statusCode = HttpStatus.forbidden;
+        return await res.close();
+      }
+      final server = _servers().where((s) => s.id == seg[1]).firstOrNull;
+      if (server == null) {
+        res.statusCode = HttpStatus.notFound;
+        return await res.close();
+      }
+      final path = seg.sublist(2).join('/');
+      final pool = await this.pool(server);
+      final size = (await pool.stat(path)).size;
+
+      final range = parseRange(req.headers.value(HttpHeaders.rangeHeader), size);
+      res.headers
+        ..set(HttpHeaders.acceptRangesHeader, 'bytes')
+        ..contentType = ContentType('video', _mimeSubtype(path));
+      if (range == null && req.headers.value(HttpHeaders.rangeHeader) != null) {
+        res.statusCode = HttpStatus.requestedRangeNotSatisfiable;
+        res.headers.set(HttpHeaders.contentRangeHeader, 'bytes */$size');
+        return await res.close();
+      }
+      final start = range?.start ?? 0;
+      final end = range?.end ?? size - 1;
+      if (range != null) {
+        res.statusCode = HttpStatus.partialContent;
+        res.headers.set(HttpHeaders.contentRangeHeader, 'bytes $start-$end/$size');
+      }
+      res.contentLength = size == 0 ? 0 : end - start + 1;
+      if (req.method == 'HEAD' || size == 0) return await res.close();
+
+      await res.addStream(_read(pool, path, start, end));
+      await res.close();
+    } catch (_) {
+      try {
+        res.statusCode = HttpStatus.internalServerError;
+      } catch (_) {}
+      try {
+        await res.close();
+      } catch (_) {}
+    }
+  }
+
+  Stream<Uint8List> _read(Smb2Pool pool, String path, int start, int end) async* {
+    var pos = start;
+    while (pos <= end) {
+      final len = min(_chunk, end - pos + 1);
+      final data = await pool.readFileRange(path, offset: pos, length: len);
+      if (data.isEmpty) break;
+      yield data;
+      pos += data.length;
+    }
+  }
+
+  static String _mimeSubtype(String path) {
+    final ext = path.split('.').last.toLowerCase();
+    return switch (ext) {
+      'mp4' || 'm4v' => 'mp4',
+      'mkv' => 'x-matroska',
+      'webm' => 'webm',
+      'avi' => 'x-msvideo',
+      'mov' => 'quicktime',
+      'ts' || 'm2ts' || 'mts' => 'mp2t',
+      _ => 'octet-stream',
+    };
+  }
+
+  /// Wertet einen `Range`-Header aus (`bytes=a-b`, `bytes=a-`, `bytes=-n`).
+  /// `null`, wenn kein oder ein unerfüllbarer Bereich angefragt wurde.
+  static ({int start, int end})? parseRange(String? header, int size) {
+    if (header == null || size <= 0) return null;
+    final m = RegExp(r'^bytes=(\d*)-(\d*)').firstMatch(header.trim());
+    if (m == null) return null;
+    final a = m.group(1)!, b = m.group(2)!;
+    int start, end;
+    if (a.isEmpty) {
+      if (b.isEmpty) return null;
+      final n = int.parse(b);
+      if (n == 0) return null;
+      start = max(0, size - n);
+      end = size - 1;
+    } else {
+      start = int.parse(a);
+      end = b.isEmpty ? size - 1 : min(int.parse(b), size - 1);
+    }
+    if (start >= size || start > end) return null;
+    return (start: start, end: end);
+  }
+
+  Future<void> dispose() async {
+    for (final p in _pools.values) {
+      await _close(p.pool);
+    }
+    _pools.clear();
+    await _http?.close(force: true);
+    _http = null;
+  }
+}
+
+final nasServiceProvider = Provider<NasService>((ref) {
+  final service = NasService(() => ref.read(nasServersProvider));
+  ref.onDispose(service.dispose);
+  return service;
+});
+
+/// Verständliche Fehlermeldung für SMB-Fehler.
+String nasErrorText(Object e) {
+  if (e is Smb2Exception) {
+    if (e.isAuthError) return 'Anmeldung fehlgeschlagen – Benutzername oder Passwort prüfen.';
+    if (e.isNetworkFailure) return 'NAS nicht erreichbar – Adresse und Netzwerk prüfen.';
+    return switch (e.type) {
+      Smb2ErrorType.notFound => 'Freigabe oder Ordner nicht gefunden.',
+      Smb2ErrorType.accessDenied => 'Kein Zugriff – Rechte des Benutzers auf dem NAS prüfen.',
+      _ => 'NAS-Fehler: ${e.message}',
+    };
+  }
+  return 'NAS-Fehler: $e';
+}

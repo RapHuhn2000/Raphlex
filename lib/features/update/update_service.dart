@@ -140,6 +140,9 @@ class UpdateService {
     final response = await _dio.get<Object?>(AppInfo.latestReleaseApiUrl);
     final release = ReleaseInfo.fromJson(asMap(response.data));
     if (release == null || !(release.version > current)) return null;
+    // Direkt nach dem Veröffentlichen baut GitHub die Dateien noch (~15 min).
+    // Bis dahin kein Update melden, statt nur auf GitHub zu verweisen.
+    if (release.assets.isEmpty) return null;
     return UpdateCheck(
       current: current,
       release: release,

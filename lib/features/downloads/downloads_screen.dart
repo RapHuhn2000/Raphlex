@@ -7,6 +7,7 @@ import '../../ui/theme/raphlex_theme.dart';
 import '../../ui/widgets/common.dart';
 import '../../ui/widgets/focusable.dart';
 import '../../ui/widgets/net_image.dart';
+import '../nas/nas_screen.dart';
 import '../player/play_item.dart';
 import '../player/player_screen.dart';
 import 'download_manager.dart';
@@ -71,13 +72,19 @@ class DownloadsScreen extends ConsumerWidget {
                   child: Text('${formatBytes(used)} belegt',
                       style: const TextStyle(color: RaphlexColors.textSecondary)),
                 ),
+              OutlinedButton.icon(
+                autofocus: all.isEmpty,
+                onPressed: () => pushPage(context, const NasScreen()),
+                icon: const Icon(Icons.dns_rounded),
+                label: const Text('NAS'),
+              ),
             ]),
             Expanded(
               child: all.isEmpty
                   ? const MessageView(
                       icon: Icons.download_for_offline_outlined,
                       message:
-                          'Noch keine Downloads.\nBei Filmen und Serien-Folgen auf „Herunterladen“ tippen, um sie offline anzusehen.',
+                          'Noch keine Downloads.\nBei Filmen und Serien-Folgen auf „Herunterladen“ tippen, um sie offline anzusehen.\nVideos vom eigenen NAS findest du oben unter „NAS“.',
                     )
                   : FocusTraversalGroup(
                       child: ListView.separated(

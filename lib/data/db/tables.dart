@@ -6,6 +6,9 @@ abstract final class ContentKind {
   static const int movie = 1;
   static const int series = 2;
   static const int episode = 3;
+
+  /// Datei von einer NAS-Freigabe (kein Fortschritt, keine DB-Einträge).
+  static const int nas = 9;
 }
 
 @DataClassName('ProfileRow')

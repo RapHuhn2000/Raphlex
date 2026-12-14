@@ -8,6 +8,7 @@ import 'package:raphlex/data/db/database.dart';
 import 'package:raphlex/features/downloads/downloads_screen.dart';
 import 'package:raphlex/features/epg/epg_guide_screen.dart';
 import 'package:raphlex/features/live/live_tv_screen.dart';
+import 'package:raphlex/features/nas/nas_screen.dart';
 import 'package:raphlex/features/profiles/login_screen.dart';
 import 'package:raphlex/features/settings/settings_screen.dart';
 import 'package:raphlex/features/vod/movies_screen.dart';
@@ -141,6 +142,7 @@ void main() {
     ('TV-Guide', const EpgGuideScreen()),
     ('Einstellungen', const SettingsScreen()),
     ('Downloads', const DownloadsScreen()),
+    ('NAS', const NasScreen()),
   ]) {
     testWidgets('TV-Layout 960x540: $name ohne Overflow', (tester) async {
       final db = await _pump(tester, screen, size: const Size(960, 540));
@@ -155,6 +157,7 @@ void main() {
     ('Live-TV', const LiveTvScreen()),
     ('Login', const LoginScreen()),
     ('Downloads', const DownloadsScreen()),
+    ('NAS', const NasScreen()),
   ]) {
     testWidgets('Phone-Layout 390x844: $name ohne Overflow', (tester) async {
       final db = await _pump(tester, screen, size: const Size(390, 844));
