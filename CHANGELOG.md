@@ -3,6 +3,11 @@
 Alle wichtigen Änderungen an Raphlex. Downloads gibt es unter
 [Releases](https://github.com/RapHuhn2000/Raphlex/releases).
 
+## [1.5.8] – 2026-12-14
+
+### Entfernt
+- Der Sleep-Timer im Player.
+
 ## [1.5.7] – 2026-12-14
 
 ### Verbessert
