@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../data/db/database.dart';
 import 'category_panel.dart';
 import 'common.dart';
+import 'filter_field.dart';
 import 'poster_grid.dart';
 
 /// Gemeinsames Layout für Filme & Serien: Kategorien links, Cover-Gitter rechts.
@@ -24,6 +25,9 @@ class CatalogLayout extends StatelessWidget {
     required this.showCategoriesNarrow,
     required this.onNarrowBack,
     required this.emptyText,
+    this.onSearch,
+    this.searchHint = 'Suchen …',
+    this.searching = false,
   });
 
   final String title;
@@ -41,6 +45,13 @@ class CatalogLayout extends StatelessWidget {
   final VoidCallback onNarrowBack;
   final String emptyText;
 
+  /// Suche über alle Kategorien (null = kein Suchfeld).
+  final ValueChanged<String>? onSearch;
+  final String searchHint;
+
+  /// Es wird gerade ein Suchergebnis angezeigt.
+  final bool searching;
+
   @override
   Widget build(BuildContext context) {
     final width = MediaQuery.sizeOf(context).width;
@@ -48,7 +59,9 @@ class CatalogLayout extends StatelessWidget {
     final grid = loading
         ? const LoadingView()
         : items.isEmpty
-            ? MessageView(icon: Icons.movie_filter_outlined, message: emptyText)
+            ? MessageView(
+                icon: searching ? Icons.search_off_rounded : Icons.movie_filter_outlined,
+                message: searching ? 'Nichts gefunden.' : emptyText)
             : PosterGrid(
                 items: items,
                 onPressed: onItem,
@@ -68,8 +81,15 @@ class CatalogLayout extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               PageHeader(
-                title: narrow && !showCategoriesNarrow ? selectedCategoryName : title,
+                title: searching
+                    ? '$title · Suche'
+                    : (narrow && !showCategoriesNarrow ? selectedCategoryName : title),
                 actions: [
+                  if (onSearch != null && !narrow)
+                    Padding(
+                      padding: const EdgeInsets.only(right: 12),
+                      child: FilterField(hint: searchHint, width: 280, onChanged: onSearch!),
+                    ),
                   PopupMenuButton<CatalogSort>(
                     tooltip: 'Sortierung',
                     initialValue: sort,
@@ -92,9 +112,14 @@ class CatalogLayout extends StatelessWidget {
                   ),
                 ],
               ),
+              if (onSearch != null && narrow)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
+                  child: FilterField(hint: searchHint, width: double.infinity, onChanged: onSearch!),
+                ),
               Expanded(
                 child: narrow
-                    ? (showCategoriesNarrow
+                    ? (showCategoriesNarrow && !searching
                         ? CategoryPanel(
                             width: width,
                             categories: categories,

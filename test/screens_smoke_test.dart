@@ -8,6 +8,7 @@ import 'package:raphlex/data/db/database.dart';
 import 'package:raphlex/features/downloads/downloads_screen.dart';
 import 'package:raphlex/features/epg/epg_guide_screen.dart';
 import 'package:raphlex/features/live/live_tv_screen.dart';
+import 'package:raphlex/features/favorites/favorites_editor_screen.dart';
 import 'package:raphlex/features/recordings/recordings_screen.dart';
 import 'package:raphlex/features/nas/nas_screen.dart';
 import 'package:raphlex/features/profiles/login_screen.dart';
@@ -122,6 +123,44 @@ void main() {
     await _finish(tester, db);
   });
 
+  testWidgets('Favoriten bearbeiten: Ordner anlegen, Sender antippen', (tester) async {
+    final db = await _pump(tester, const FavoritesEditorScreen(), size: const Size(1280, 720));
+    expect(find.text('Sender 3'), findsOneWidget);
+    await tester.tap(find.text('Sender 3'));
+    for (var i = 0; i < 3; i++) {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    final profileId = (await tester.runAsync(() => db.select(db.profiles).get()))!.first.id;
+    final fav = await tester.runAsync(() => db.favorite(profileId, ContentKind.live, '3'));
+    expect(fav, isNotNull);
+    expect(fav!.folderId, isNull);
+    expect(find.byIcon(Icons.check_circle_rounded), findsOneWidget);
+
+    // Nochmal antippen entfernt ihn wieder.
+    await tester.tap(find.text('Sender 3'));
+    for (var i = 0; i < 3; i++) {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(await tester.runAsync(() => db.favorite(profileId, ContentKind.live, '3')), isNull);
+    await _finish(tester, db);
+  });
+
+  testWidgets('Live-TV-Suche findet Sender über alle Kategorien', (tester) async {
+    final db = await _pump(tester, const LiveTvScreen());
+    await tester.enterText(find.byType(TextField).first, 'Sender 17');
+    await tester.pump(const Duration(milliseconds: 400));
+    for (var i = 0; i < 4; i++) {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(find.text('Live-TV · Suche'), findsOneWidget);
+    expect(find.text('Sender 17'), findsWidgets);
+    expect(find.text('Sender 3'), findsNothing);
+    await _finish(tester, db);
+  });
+
   testWidgets('Einstellungen', (tester) async {
     final db = await _pump(tester, const SettingsScreen());
     expect(find.text('Hardware-Decoder'), findsOneWidget);
@@ -145,6 +184,7 @@ void main() {
     ('Downloads', const DownloadsScreen()),
     ('NAS', const NasScreen()),
     ('Aufnahmen', const RecordingsScreen()),
+    ('Favoriten bearbeiten', const FavoritesEditorScreen()),
   ]) {
     testWidgets('TV-Layout 960x540: $name ohne Overflow', (tester) async {
       final db = await _pump(tester, screen, size: const Size(960, 540));
@@ -161,6 +201,7 @@ void main() {
     ('Downloads', const DownloadsScreen()),
     ('NAS', const NasScreen()),
     ('Aufnahmen', const RecordingsScreen()),
+    ('Favoriten bearbeiten', const FavoritesEditorScreen()),
   ]) {
     testWidgets('Phone-Layout 390x844: $name ohne Overflow', (tester) async {
       final db = await _pump(tester, screen, size: const Size(390, 844));

@@ -12,8 +12,10 @@ import '../../data/db/database.dart';
 import '../../state/providers.dart';
 import '../../ui/theme/raphlex_theme.dart';
 import '../../ui/widgets/common.dart';
+import '../../ui/nav.dart';
 import '../../ui/widgets/focusable.dart';
 import '../settings/settings_screen.dart';
+import 'favorites_editor_screen.dart';
 import 'favorites_transfer.dart';
 
 /// Ordner der automatischen Favoriten-Sicherungen (eine Datei pro Profil).
@@ -220,7 +222,17 @@ class FavoritesScreen extends ConsumerWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const PageHeader(title: 'Favoriten'),
+              PageHeader(
+                title: 'Favoriten',
+                actions: [
+                  FilledButton.icon(
+                    autofocus: true,
+                    onPressed: () => pushPage(context, const FavoritesEditorScreen()),
+                    icon: const Icon(Icons.edit_note_rounded),
+                    label: const Text('Bearbeiten'),
+                  ),
+                ],
+              ),
               Expanded(
                 child: profileId == null
                     ? const SizedBox()

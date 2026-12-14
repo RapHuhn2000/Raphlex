@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -24,6 +26,23 @@ class _MoviesScreenState extends ConsumerState<MoviesScreen> {
   List<MovieRow> _movies = const [];
   bool _loading = true;
   bool _narrowCats = true;
+  String _query = '';
+  Timer? _searchDebounce;
+
+  @override
+  void dispose() {
+    _searchDebounce?.cancel();
+    super.dispose();
+  }
+
+  void _onSearch(String q) {
+    _searchDebounce?.cancel();
+    _searchDebounce = Timer(const Duration(milliseconds: 300), () {
+      if (!mounted) return;
+      setState(() => _query = q.trim());
+      _load();
+    });
+  }
 
   @override
   void initState() {
@@ -36,12 +55,15 @@ class _MoviesScreenState extends ConsumerState<MoviesScreen> {
     if (profileId == null) return;
     setState(() => _loading = true);
     final db = ref.read(databaseProvider);
-    final rows = switch (_categoryId) {
-      VirtualCategory.favorites => await db.favoriteMovies(profileId),
-      VirtualCategory.all => await db.moviesIn(profileId, null, _sort, limit: 3000),
-      _ => await db.moviesIn(profileId, _categoryId, _sort),
-    };
-    if (mounted) {
+    final query = _query;
+    final rows = query.isNotEmpty
+        ? await db.searchMovies(profileId, query, limit: 300)
+        : switch (_categoryId) {
+            VirtualCategory.favorites => await db.favoriteMovies(profileId),
+            VirtualCategory.all => await db.moviesIn(profileId, null, _sort, limit: 3000),
+            _ => await db.moviesIn(profileId, _categoryId, _sort),
+          };
+    if (mounted && query == _query) {
       setState(() {
         _movies = rows;
         _loading = false;
@@ -52,9 +74,7 @@ class _MoviesScreenState extends ConsumerState<MoviesScreen> {
   Future<void> _toggleFavorite(MovieRow m) async {
     final profileId = ref.read(activeProfileIdProvider);
     if (profileId == null) return;
-    await ref
-        .read(databaseProvider)
-        .toggleFavorite(profileId, ContentKind.movie, '${m.streamId}');
+    await ref.read(databaseProvider).toggleFavorite(profileId, ContentKind.movie, '${m.streamId}');
     if (_categoryId == VirtualCategory.favorites) await _load();
   }
 
@@ -96,6 +116,9 @@ class _MoviesScreenState extends ConsumerState<MoviesScreen> {
       onItemLongPress: (i) => _toggleFavorite(_movies[i]),
       showCategoriesNarrow: _narrowCats,
       onNarrowBack: () => setState(() => _narrowCats = true),
+      onSearch: _onSearch,
+      searchHint: 'Filme suchen …',
+      searching: _query.isNotEmpty,
       emptyText: _categoryId == VirtualCategory.favorites
           ? 'Noch keine Lieblingsfilme.\nMenü-Taste / langes Drücken auf einem Cover.'
           : 'Keine Filme in dieser Kategorie.',

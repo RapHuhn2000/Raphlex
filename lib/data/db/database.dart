@@ -393,6 +393,18 @@ class AppDatabase extends _$AppDatabase {
           .watch()
           .map((rows) => rows.map((r) => r.itemId).toSet());
 
+  /// Favoriten mit ihrem Ordner (`null` = ohne Ordner) – für den Bearbeiten-Modus.
+  Stream<Map<String, int?>> watchFavoriteFolderMap(int profileId, int kind) =>
+      (select(favorites)
+            ..where((f) => f.profileId.equals(profileId) & f.kind.equals(kind)))
+          .watch()
+          .map((rows) => {for (final r in rows) r.itemId: r.folderId});
+
+  Future<void> removeFavorite(int profileId, int kind, String itemId) => (delete(favorites)
+        ..where((f) =>
+            f.profileId.equals(profileId) & f.kind.equals(kind) & f.itemId.equals(itemId)))
+      .go();
+
   Future<void> toggleFavorite(int profileId, int kind, String itemId) =>
       transaction(() async {
         final existing = await (select(favorites)
