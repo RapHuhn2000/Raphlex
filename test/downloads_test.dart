@@ -61,7 +61,7 @@ void main() {
     addTearDown(c.dispose);
     final ctl = c.read(downloadsProvider.notifier);
     ctl.enqueue(DownloadTask.fromPlayItem(1, item('7')));
-    await waitFor(() => c.read(downloadsProvider).single.isDone);
+    await waitFor(() => c.read(downloadsProvider).singleOrNull?.isDone ?? false);
     final t = c.read(downloadsProvider).single;
     expect(t.status, DownloadStatus.done);
     expect(t.total, payload.length);
@@ -78,7 +78,7 @@ void main() {
     final task = DownloadTask.fromPlayItem(1, item('8'));
     File('${dir.path}/${task.fileName}.part').writeAsBytesSync(payload.sublist(0, 1000));
     ctl.enqueue(task);
-    await waitFor(() => c.read(downloadsProvider).single.isDone);
+    await waitFor(() => c.read(downloadsProvider).singleOrNull?.isDone ?? false);
     final path = await ctl.localFile(1, ContentKind.movie, '8');
     expect(File(path!).readAsBytesSync(), payload);
   });
@@ -88,10 +88,23 @@ void main() {
     addTearDown(c.dispose);
     final ctl = c.read(downloadsProvider.notifier);
     ctl.enqueue(DownloadTask.fromPlayItem(1, item('9')));
-    await waitFor(() => c.read(downloadsProvider).single.isDone);
+    await waitFor(() => c.read(downloadsProvider).singleOrNull?.isDone ?? false);
     final path = (await ctl.localFile(1, ContentKind.movie, '9'))!;
     await ctl.remove(c.read(downloadsProvider).single);
     expect(c.read(downloadsProvider), isEmpty);
     expect(File(path).existsSync(), isFalse);
+  });
+
+  test('eigener Download-Ordner wird für neue Downloads verwendet', () async {
+    final c = await container();
+    addTearDown(c.dispose);
+    final ctl = c.read(downloadsProvider.notifier);
+    final custom = '${dir.path}/eigen';
+    expect(await ctl.setCustomDirectory(custom), isTrue);
+    ctl.enqueue(DownloadTask.fromPlayItem(1, item('11')));
+    await waitFor(() => c.read(downloadsProvider).singleOrNull?.isDone ?? false);
+    final path = await ctl.localFile(1, ContentKind.movie, '11');
+    expect(path, startsWith(custom));
+    expect(await ctl.setCustomDirectory('/proc/raphlex-nicht-beschreibbar'), isFalse);
   });
 }

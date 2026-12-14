@@ -130,7 +130,7 @@ void main() {
     final db = await _pump(tester, const RootGate());
     expect(find.text('LIVE-TV'), findsOneWidget);
     expect(find.text('FILME'), findsOneWidget);
-    expect(find.text('DOWNLOADS'), findsOneWidget);
+    expect(find.text('Downloads'), findsOneWidget);
     await _finish(tester, db);
   });
 

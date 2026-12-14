@@ -1,25 +1,38 @@
 import 'package:material_ui/material_ui.dart';
 
 /// Farbpalette & Theme von Raphlex (Dark Mode, 10-Fuß-tauglich).
-abstract final class RaphlexColors {
-  static const background = Color(0xFF04050D);
-  static const surface = Color(0xFF0D1124);
-  static const surfaceHigh = Color(0xFF161C38);
-  static const glass = Color(0x1AFFFFFF);
-  static const glassBorder = Color(0x33A9B8FF);
+/// Design-Variante (zur Build-Zeit festgelegt).
+enum SkinVariant { neon, clean, aurora }
 
-  /// Neon-Cyan (Hauptakzent) und Neon-Magenta.
-  static const accent = Color(0xFF00E5FF);
-  static const accentSoft = Color(0xFFFF2BD6);
-  static const violet = Color(0xFF7C4DFF);
-  static const focus = Color(0xFF00E5FF);
+const kSkin = SkinVariant.aurora;
+
+const _clean = kSkin == SkinVariant.clean;
+const _aurora = kSkin == SkinVariant.aurora;
+
+abstract final class RaphlexColors {
+  static const background =
+      _clean ? Color(0xFF0E0F13) : (_aurora ? Color(0xFF0A0718) : Color(0xFF04050D));
+  static const surface =
+      _clean ? Color(0xFF191B22) : (_aurora ? Color(0xFF161230) : Color(0xFF0D1124));
+  static const surfaceHigh =
+      _clean ? Color(0xFF23262F) : (_aurora ? Color(0xFF221C44) : Color(0xFF161C38));
+  static const glass = Color(0x1AFFFFFF);
+  static const glassBorder = _clean ? Color(0x14FFFFFF) : Color(0x33A9B8FF);
+
+  /// Hauptakzent und Zweitakzent.
+  static const accent =
+      _clean ? Color(0xFF4F8CFF) : (_aurora ? Color(0xFF5EEAD4) : Color(0xFF00E5FF));
+  static const accentSoft =
+      _clean ? Color(0xFF8A6CFF) : (_aurora ? Color(0xFFC084FC) : Color(0xFFFF2BD6));
+  static const violet = _aurora ? Color(0xFF818CF8) : Color(0xFF7C4DFF);
+  static const focus = _clean ? Color(0xFFFFFFFF) : accent;
   static const textPrimary = Color(0xFFEFF3FF);
-  static const textSecondary = Color(0xFF8C96BC);
+  static const textSecondary = _clean ? Color(0xFF9AA0AE) : Color(0xFF8C96BC);
   static const success = Color(0xFF39FFB0);
   static const warning = Color(0xFFFFC93C);
 
   static const accentGradient = LinearGradient(
-    colors: [accent, violet, accentSoft],
+    colors: _clean ? [accent, accentSoft] : [accent, violet, accentSoft],
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
   );
@@ -27,12 +40,14 @@ abstract final class RaphlexColors {
 
 /// Schriften: Orbitron für Überschriften, Exo 2 für Fließtext.
 abstract final class RaphlexFonts {
-  static const display = 'Orbitron';
+  static const display = kSkin == SkinVariant.neon ? 'Orbitron' : 'Exo2';
   static const body = 'Exo2';
 }
 
 /// Neon-Leuchten für fokussierte/aktive Elemente.
-List<BoxShadow> neonGlow([Color color = RaphlexColors.accent, double strength = 1]) => [
+List<BoxShadow> neonGlow([Color color = RaphlexColors.accent, double strength = 1]) => _clean
+    ? [BoxShadow(color: Colors.black.withValues(alpha: 0.5 * strength), blurRadius: 16)]
+    : [
       BoxShadow(color: color.withValues(alpha: 0.55 * strength), blurRadius: 18, spreadRadius: 1),
       BoxShadow(color: color.withValues(alpha: 0.25 * strength), blurRadius: 42, spreadRadius: 4),
     ];
@@ -81,31 +96,29 @@ class _BackdropPainter extends CustomPainter {
     }
 
     final m = size.shortestSide;
+    if (_clean) return;
+    if (_aurora) {
+      glow(Offset(size.width * 0.15, size.height * 0.0), m * 1.1, const Color(0x405EEAD4));
+      glow(Offset(size.width * 0.85, size.height * 0.1), m * 1.0, const Color(0x40C084FC));
+      glow(Offset(size.width * 0.5, size.height * 1.1), m * 1.0, const Color(0x30818CF8));
+      // Feine Lichtpunkte (deterministisch verteilt).
+      final dot = Paint();
+      var seed = 7;
+      double rnd() {
+        seed = (seed * 1103515245 + 12345) & 0x7fffffff;
+        return seed / 0x7fffffff;
+      }
+      for (var i = 0; i < 70; i++) {
+        final o = Offset(rnd() * size.width, rnd() * size.height);
+        final r = 0.6 + rnd() * 1.4;
+        dot.color = Color.fromRGBO(170, 230, 255, 0.10 + rnd() * 0.30);
+        canvas.drawCircle(o, r, dot);
+      }
+      return;
+    }
     glow(Offset(size.width * 0.08, size.height * 0.02), m * 0.9, const Color(0x3300E5FF));
     glow(Offset(size.width * 0.95, size.height * 0.15), m * 0.75, const Color(0x2E7C4DFF));
     glow(Offset(size.width * 0.75, size.height * 1.05), m * 0.9, const Color(0x26FF2BD6));
-
-    // Perspektiv-Raster am unteren Rand (Synthwave-Boden).
-    final horizon = size.height * 0.62;
-    final grid = Paint()
-      ..strokeWidth = 1
-      ..style = PaintingStyle.stroke;
-    final vanish = Offset(size.width / 2, horizon);
-    for (var i = -14; i <= 14; i++) {
-      final x = size.width / 2 + i * size.width / 10;
-      final t = 1 - (i.abs() / 16);
-      grid.color = Color.fromRGBO(0, 229, 255, 0.05 * t + 0.01);
-      canvas.drawLine(vanish, Offset(x, size.height), grid);
-    }
-    var y = horizon;
-    var step = 6.0;
-    while (y < size.height) {
-      final a = ((y - horizon) / (size.height - horizon)).clamp(0.0, 1.0);
-      grid.color = Color.fromRGBO(124, 77, 255, 0.02 + 0.06 * a);
-      canvas.drawLine(Offset(0, y), Offset(size.width, y), grid);
-      step *= 1.35;
-      y += step;
-    }
   }
 
   @override
@@ -123,7 +136,9 @@ class GradientText extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ShaderMask(
         blendMode: BlendMode.srcIn,
-        shaderCallback: (r) => gradient.createShader(r),
+        shaderCallback: (r) => _clean
+            ? const LinearGradient(colors: [Colors.white, Colors.white]).createShader(r)
+            : gradient.createShader(r),
         child: Text(text, style: style, overflow: TextOverflow.ellipsis, maxLines: 1),
       );
 }
@@ -186,7 +201,7 @@ ThemeData buildRaphlexTheme() {
     filledButtonTheme: FilledButtonThemeData(
       style: ButtonStyle(
         backgroundColor: const WidgetStatePropertyAll(RaphlexColors.accent),
-        foregroundColor: const WidgetStatePropertyAll(Color(0xFF02121A)),
+        foregroundColor: WidgetStatePropertyAll(_clean ? Colors.white : const Color(0xFF02121A)),
         textStyle: const WidgetStatePropertyAll(
             TextStyle(fontFamily: RaphlexFonts.body, fontWeight: FontWeight.w800, letterSpacing: 0.6)),
         padding: const WidgetStatePropertyAll(
