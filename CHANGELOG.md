@@ -3,6 +3,22 @@
 Alle wichtigen Änderungen an Raphlex. Downloads gibt es unter
 [Releases](https://github.com/RapHuhn2000/Raphlex/releases).
 
+## [1.5.0] – 2026-12-14
+
+### Neu
+- **Suchfeld in Live-TV, Filmen und Serien:** sucht über alle Kategorien.
+- **Favoriten bearbeiten:** In Live-TV über das Stift-Symbol (oder unter Favoriten → „Bearbeiten“)
+  Ziel-Ordner wählen, Kategorie aufklappen und Sender einfach antippen – nochmal antippen entfernt.
+  Ordner direkt dort anlegen, umbenennen oder löschen.
+- **Favoriten zwischen Geräten teilen (PC, Fire TV, Handy):**
+  - *Ohne NAS:* Auf einem Gerät „Für anderes Gerät freigeben“, auf dem anderen „Von anderem Gerät
+    holen“ – Geräte im WLAN werden automatisch gefunden, Schutz per PIN.
+  - *Mit NAS:* „Automatisch über NAS abgleichen“ – alle Geräte teilen sich eine Liste, Änderungen
+    werden beim Start und kurz nach dem Bearbeiten übernommen.
+
+### Verbessert
+- Aufnahmen: robuster, wenn das Gerät das Wachhalten des Bildschirms nicht unterstützt.
+
 ## [1.4.0] – 2026-12-14
 
 ### Neu

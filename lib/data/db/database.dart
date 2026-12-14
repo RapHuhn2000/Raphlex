@@ -400,6 +400,21 @@ class AppDatabase extends _$AppDatabase {
           .watch()
           .map((rows) => {for (final r in rows) r.itemId: r.folderId});
 
+  /// Meldet jede Änderung an Favoriten oder Ordnern eines Profils.
+  Stream<void> watchFavoritesChanged(int profileId) => customSelect(
+        "SELECT (SELECT group_concat(kind || ':' || item_id || ':' || IFNULL(folder_id, ''))"
+        ' FROM favorites WHERE profile_id = ?1) AS a, '
+        "(SELECT group_concat(id || ':' || name) FROM favorite_folders WHERE profile_id = ?1) AS b",
+        variables: [Variable.withInt(profileId)],
+        readsFrom: {favorites, favoriteFolders},
+      ).watch().map((rows) => '${rows.first.data}').distinct().map((_) {});
+
+  /// Alle Favoriten und Ordner eines Profils löschen (vor dem Einspielen eines Abgleichs).
+  Future<void> clearFavorites(int profileId) => transaction(() async {
+        await (delete(favorites)..where((f) => f.profileId.equals(profileId))).go();
+        await (delete(favoriteFolders)..where((f) => f.profileId.equals(profileId))).go();
+      });
+
   Future<void> removeFavorite(int profileId, int kind, String itemId) => (delete(favorites)
         ..where((f) =>
             f.profileId.equals(profileId) & f.kind.equals(kind) & f.itemId.equals(itemId)))
