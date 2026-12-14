@@ -149,8 +149,15 @@ class UpdateService {
 
   /// Wählt die passende Datei für Plattform/Architektur.
   static Future<ReleaseAsset?> pickAsset(List<ReleaseAsset> assets) async {
+    // Versionierte Dateien bevorzugen; die Kopien ohne Versionsnummer
+    // (Raphlex-android-universal.apk …) sind nur für feste Download-Links.
+    final versioned = RegExp(r'^raphlex-\d');
+    final ordered = [
+      ...assets.where((a) => versioned.hasMatch(a.name.toLowerCase())),
+      ...assets.where((a) => !versioned.hasMatch(a.name.toLowerCase())),
+    ];
     ReleaseAsset? find(bool Function(String) test) {
-      for (final a in assets) {
+      for (final a in ordered) {
         if (test(a.name.toLowerCase())) return a;
       }
       return null;

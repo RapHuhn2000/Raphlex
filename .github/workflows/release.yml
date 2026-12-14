@@ -247,6 +247,16 @@ jobs:
           pattern: raphlex-*
           merge-multiple: true
 
+      - name: Kopien mit festen Namen (für releases/latest/download/…)
+        working-directory: dist
+        env:
+          VERSION: ${{ needs.version.outputs.name }}
+        run: |
+          for f in Raphlex-"$VERSION"-*; do
+            cp "$f" "Raphlex-${f#Raphlex-$VERSION-}"
+          done
+          ls -la
+
       - name: Prüfsummen
         working-directory: dist
         run: |
