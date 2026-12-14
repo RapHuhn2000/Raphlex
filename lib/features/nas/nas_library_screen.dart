@@ -33,16 +33,19 @@ PlayItem _item(_UrlFor url, NasServer s, String path, String title, {String? sub
 
 /// Mediathek einer Freigabe: Filme und Serien als Cover-Gitter.
 class NasLibraryScreen extends ConsumerStatefulWidget {
-  const NasLibraryScreen({super.key, required this.server});
+  const NasLibraryScreen({super.key, required this.server, this.initialShows = false});
 
   final NasServer server;
+
+  /// Startet im Reiter „Serien“.
+  final bool initialShows;
 
   @override
   ConsumerState<NasLibraryScreen> createState() => _NasLibraryScreenState();
 }
 
 class _NasLibraryScreenState extends ConsumerState<NasLibraryScreen> {
-  bool _shows = false;
+  late bool _shows = widget.initialShows;
 
   Future<void> _scan() async {
     final lib = await ref.read(nasScanProvider.notifier).scan(widget.server);

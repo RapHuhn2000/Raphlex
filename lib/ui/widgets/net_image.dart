@@ -21,6 +21,18 @@ class NetImage extends StatelessWidget {
   final IconData placeholderIcon;
   final String? placeholderLabel;
 
+  /// Nur für Tests/Screenshots: ersetzt das Laden aus dem Netz.
+  @visibleForTesting
+  static Widget? Function(String url, BoxFit fit)? debugOverride;
+
+  /// Bilder vom NAS laufen über den lokalen Proxy, dessen Port und Token sich
+  /// bei jedem Start ändern – für den Cache zählt nur der Pfad dahinter.
+  static String? _cacheKey(String url) {
+    if (!url.startsWith('http://127.0.0.1:')) return null;
+    final seg = Uri.parse(url).pathSegments;
+    return seg.length > 1 ? 'nas:${seg.skip(1).join('/')}' : null;
+  }
+
   @override
   Widget build(BuildContext context) {
     final u = url;
@@ -28,9 +40,11 @@ class NetImage extends StatelessWidget {
     if (u == null || u.isEmpty || !(u.startsWith('http://') || u.startsWith('https://'))) {
       return placeholder;
     }
+    if (debugOverride?.call(u, fit) case final w?) return w;
     final dpr = MediaQuery.devicePixelRatioOf(context);
     return CachedNetworkImage(
       imageUrl: u,
+      cacheKey: _cacheKey(u),
       fit: fit,
       memCacheWidth: (cacheWidth * dpr).round(),
       fadeInDuration: const Duration(milliseconds: 150),
