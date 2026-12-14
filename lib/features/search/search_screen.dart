@@ -17,6 +17,7 @@ import '../player/play_item.dart';
 import '../player/player_screen.dart';
 import '../series/series_detail_screen.dart';
 import '../vod/movie_detail_screen.dart';
+import '../../ui/widgets/tv_text_gate.dart';
 
 /// Globale Echtzeit-Suche über Live-TV, Filme und Serien.
 class SearchScreen extends ConsumerStatefulWidget {
@@ -101,7 +102,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
               const PageHeader(title: 'Suche'),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 24),
-                child: TextField(
+                child: TvTextGate(autofocus: true, child: TextField(
                   controller: _controller,
                   autofocus: true,
                   onChanged: _onChanged,
@@ -111,7 +112,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                     prefixIcon: Icon(Icons.search_rounded),
                     hintText: 'Sender, Filme oder Serien suchen …',
                   ),
-                ),
+                )),
               ),
               const SizedBox(height: 12),
               Expanded(

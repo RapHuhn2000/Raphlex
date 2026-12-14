@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../state/settings.dart';
+import 'tv_text_gate.dart';
 
 /// Fragt die Kindersicherungs-PIN ab. Liefert `true`, wenn korrekt
 /// (oder keine PIN gesetzt ist).
@@ -28,7 +29,7 @@ Future<String?> askPin(BuildContext context, {required String title}) {
       title: Text(title),
       content: SizedBox(
         width: 260,
-        child: TextField(
+        child: TvTextGate(autofocus: true, child: TextField(
           controller: controller,
           autofocus: true,
           obscureText: true,
@@ -42,7 +43,7 @@ Future<String?> askPin(BuildContext context, {required String title}) {
             if (v.length == 4) Navigator.pop(ctx, v);
           },
           onSubmitted: (v) => Navigator.pop(ctx, v.length == 4 ? v : null),
-        ),
+        )),
       ),
       actions: [
         TextButton(

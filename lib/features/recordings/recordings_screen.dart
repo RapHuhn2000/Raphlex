@@ -8,6 +8,7 @@ import '../../ui/widgets/common.dart';
 import '../../ui/widgets/focusable.dart';
 import '../nas/nas_server.dart';
 import 'recordings.dart';
+import '../../ui/widgets/tv_text_gate.dart';
 
 /// Sendung aus dem TV-Guide zur Aufnahme vormerken.
 Future<void> scheduleRecording(
@@ -137,12 +138,12 @@ class RecordingsScreen extends ConsumerWidget {
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Ordner auf dem NAS'),
-        content: TextField(
+        content: TvTextGate(autofocus: true, child: TextField(
           controller: controller,
           autofocus: true,
           decoration: const InputDecoration(hintText: 'z. B. Aufnahmen oder Videos/TV'),
           onSubmitted: (v) => Navigator.pop(context, v),
-        ),
+        )),
         actions: [
           TextButton(onPressed: () => Navigator.pop(context), child: const Text('Abbrechen')),
           FilledButton(

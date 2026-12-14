@@ -24,17 +24,17 @@ class FavoritesBackup {
   final List<({int kind, String name, String? folder})> items;
 
   Map<String, dynamic> toJson() => {
-        'format': format,
-        'version': version,
-        'exportedAt': exportedAt.toIso8601String(),
-        'profile': profileName,
-        'folders': [
-          for (final f in folders) {'kind': f.kind, 'name': f.name},
-        ],
-        'items': [
-          for (final i in items) {'kind': i.kind, 'name': i.name, 'folder': ?i.folder},
-        ],
-      };
+    'format': format,
+    'version': version,
+    'exportedAt': exportedAt.toIso8601String(),
+    'profile': profileName,
+    'folders': [
+      for (final f in folders) {'kind': f.kind, 'name': f.name},
+    ],
+    'items': [
+      for (final i in items) {'kind': i.kind, 'name': i.name, 'folder': ?i.folder},
+    ],
+  };
 
   String encode() => const JsonEncoder.withIndent('  ').convert(toJson());
 
@@ -70,10 +70,14 @@ class FavoritesBackup {
   }
 }
 
-final _prefix = RegExp(r'^\s*(\[[a-z]{2,4}\]|\|?[a-z]{2,4}\s*[:|]|[a-z]{2,3}\s+-\s)\s*',
-    caseSensitive: false);
-final _quality = RegExp(r'\b(uhd|fhd|hd|sd|4k|8k|hevc|h265|1080p?|720p?|50fps|backup|raw)\b',
-    caseSensitive: false);
+final _prefix = RegExp(
+  r'^\s*(\[[a-z]{2,4}\]|\|?[a-z]{2,4}\s*[:|]|[a-z]{2,3}\s+-\s)\s*',
+  caseSensitive: false,
+);
+final _quality = RegExp(
+  r'\b(uhd|fhd|hd|sd|4k|8k|hevc|h265|1080p?|720p?|50fps|backup|raw)\b',
+  caseSensitive: false,
+);
 
 /// Vergleichsschlüssel für Namen: „DE: Das Erste HD“ → „daserste“.
 String favoriteKey(String name) {
@@ -111,7 +115,10 @@ typedef FavoritesImportResult = ({int added, List<String> missing});
 
 /// Favoriten aus [backup] in Profil [profileId] übernehmen (bestehende bleiben).
 Future<FavoritesImportResult> applyFavoritesBackup(
-    AppDatabase db, int profileId, FavoritesBackup backup) async {
+  AppDatabase db,
+  int profileId,
+  FavoritesBackup backup,
+) async {
   final folderIds = <(int, String), int>{};
   for (final f in backup.folders) {
     folderIds[(f.kind, f.name)] = await db.ensureFavoriteFolder(profileId, f.kind, f.name);
@@ -138,8 +145,11 @@ Future<FavoritesImportResult> applyFavoritesBackup(
     final folder = item.folder;
     final folderId = folder == null
         ? null
-        : folderIds[(item.kind, folder)] ??=
-            await db.ensureFavoriteFolder(profileId, item.kind, folder);
+        : folderIds[(item.kind, folder)] ??= await db.ensureFavoriteFolder(
+            profileId,
+            item.kind,
+            folder,
+          );
     await db.setFavoriteFolder(profileId, item.kind, id, folderId);
     added++;
   }

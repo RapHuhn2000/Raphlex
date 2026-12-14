@@ -49,6 +49,8 @@ PrivilegesRequired=lowest
 PrivilegesRequiredOverridesAllowed=dialog
 CloseApplications=force
 RestartApplications=no
+; Windows-Symbol-Cache nach Updates auffrischen (neues App-Icon in Taskleiste/Startmenü).
+ChangesAssociations=yes
 
 [Languages]
 Name: "german"; MessagesFile: "compiler:Languages\German.isl"
@@ -66,6 +68,8 @@ Name: "{group}\{cm:UninstallProgram,{#AppName}}"; Filename: "{uninstallexe}"
 Name: "{autodesktop}\{#AppName}"; Filename: "{app}\{#AppExeName}"; Tasks: desktopicon
 
 [Run]
+; Symbol-Cache leeren, damit angeheftete Taskleisten-Symbole das neue Icon zeigen.
+Filename: "{sys}\ie4uinit.exe"; Parameters: "-show"; Flags: runhidden skipifdoesntexist
 Filename: "{app}\{#AppExeName}"; Description: "{cm:LaunchProgram,{#AppName}}"; Flags: nowait postinstall skipifsilent
 ; Nach einem stillen Update (In-App-Updater) automatisch neu starten.
 Filename: "{app}\{#AppExeName}"; Flags: nowait; Check: WizardSilent

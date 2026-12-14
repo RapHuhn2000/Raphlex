@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'tv_text_gate.dart';
 
 /// Kompaktes Suchfeld zum Filtern einer Liste (Downloads, NAS-Mediathek).
 class FilterField extends StatefulWidget {
@@ -31,7 +32,7 @@ class _FilterFieldState extends State<FilterField> {
   Widget build(BuildContext context) => SizedBox(
         width: widget.width,
         height: 44,
-        child: TextField(
+        child: TvTextGate(child: TextField(
           controller: _controller,
           onChanged: (v) {
             widget.onChanged(v);
@@ -51,7 +52,7 @@ class _FilterFieldState extends State<FilterField> {
                     onPressed: _clear,
                   ),
           ),
-        ),
+        )),
       );
 }
 

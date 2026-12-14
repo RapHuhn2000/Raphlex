@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../settings/settings_screen.dart';
 import 'download_manager.dart';
+import '../../ui/widgets/tv_text_gate.dart';
 
 final _downloadDirProvider = FutureProvider.autoDispose<String>((ref) {
   ref.watch(downloadsProvider);
@@ -99,12 +100,12 @@ class DownloadFolderTile extends ConsumerWidget {
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('Pfad eingeben'),
-        content: TextField(
+        content: TvTextGate(autofocus: true, child: TextField(
           controller: c,
           autofocus: true,
           decoration: const InputDecoration(hintText: '/pfad/zum/ordner'),
           onSubmitted: (v) => Navigator.pop(ctx, v),
-        ),
+        )),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Abbrechen')),
           FilledButton(onPressed: () => Navigator.pop(ctx, c.text), child: const Text('Übernehmen')),

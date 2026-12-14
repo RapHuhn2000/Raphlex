@@ -12,9 +12,13 @@ import '../../data/db/database.dart';
 import '../../state/providers.dart';
 import '../../ui/theme/raphlex_theme.dart';
 import '../../ui/widgets/common.dart';
+import '../../ui/nav.dart';
 import '../../ui/widgets/focusable.dart';
 import '../settings/settings_screen.dart';
+import 'favorites_editor_screen.dart';
+import 'favorites_share_ui.dart';
 import 'favorites_transfer.dart';
+import '../../ui/widgets/tv_text_gate.dart';
 
 /// Ordner der automatischen Favoriten-Sicherungen (eine Datei pro Profil).
 Future<Directory> favoritesBackupDir() async =>
@@ -49,12 +53,12 @@ class FavoritesScreen extends ConsumerWidget {
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text(title),
-        content: TextField(
+        content: TvTextGate(autofocus: true, child: TextField(
           controller: c,
           autofocus: true,
           decoration: const InputDecoration(hintText: 'z. B. Sport, Kinder, Nachrichten'),
           onSubmitted: (v) => Navigator.pop(ctx, v),
-        ),
+        )),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Abbrechen')),
           FilledButton(onPressed: () => Navigator.pop(ctx, c.text), child: const Text('Speichern')),
@@ -89,7 +93,11 @@ class FavoritesScreen extends ConsumerWidget {
     // Auswahl: automatische Sicherungen der Profile oder eigene Datei.
     final dir = await favoritesBackupDir();
     final auto = await dir.exists()
-        ? (await dir.list().where((e) => e is File && e.path.endsWith('.json')).cast<File>().toList())
+        ? (await dir
+              .list()
+              .where((e) => e is File && e.path.endsWith('.json'))
+              .cast<File>()
+              .toList())
         : <File>[];
     if (!context.mounted) return;
     final choice = await showDialog<Object>(
@@ -138,7 +146,9 @@ class FavoritesScreen extends ConsumerWidget {
       if (!context.mounted) return;
       _showResult(context, r);
     } catch (e) {
-      if (context.mounted) _toast(context, e is FormatException ? e.message : 'Einspielen fehlgeschlagen: $e');
+      if (context.mounted) {
+        _toast(context, e is FormatException ? e.message : 'Einspielen fehlgeschlagen: $e');
+      }
     }
   }
 
@@ -188,23 +198,33 @@ class FavoritesScreen extends ConsumerWidget {
               Text('${r.added} Favoriten übernommen.'),
               if (r.missing.isNotEmpty) ...[
                 const SizedBox(height: 8),
-                Text('${r.missing.length} nicht gefunden (beim Anbieter anders benannt oder nicht vorhanden):',
-                    style: const TextStyle(color: RaphlexColors.textSecondary)),
+                Text(
+                  '${r.missing.length} nicht gefunden (beim Anbieter anders benannt oder nicht vorhanden):',
+                  style: const TextStyle(color: RaphlexColors.textSecondary),
+                ),
                 const SizedBox(height: 6),
-                Text(r.missing.take(12).join(', ') + (r.missing.length > 12 ? ' …' : ''),
-                    style: const TextStyle(color: RaphlexColors.textSecondary, fontSize: 13)),
+                Text(
+                  r.missing.take(12).join(', ') + (r.missing.length > 12 ? ' …' : ''),
+                  style: const TextStyle(color: RaphlexColors.textSecondary, fontSize: 13),
+                ),
                 if (target != null)
                   const Padding(
                     padding: EdgeInsets.only(top: 8),
-                    child: Text('Tipp: Das Zielprofil einmal synchronisieren, dann erneut übertragen.',
-                        style: TextStyle(color: RaphlexColors.textSecondary, fontSize: 13)),
+                    child: Text(
+                      'Tipp: Das Zielprofil einmal synchronisieren, dann erneut übertragen.',
+                      style: TextStyle(color: RaphlexColors.textSecondary, fontSize: 13),
+                    ),
                   ),
               ],
             ],
           ),
         ),
         actions: [
-          FilledButton(autofocus: true, onPressed: () => Navigator.pop(ctx), child: const Text('OK')),
+          FilledButton(
+            autofocus: true,
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('OK'),
+          ),
         ],
       ),
     );
@@ -220,7 +240,17 @@ class FavoritesScreen extends ConsumerWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const PageHeader(title: 'Favoriten'),
+              PageHeader(
+                title: 'Favoriten',
+                actions: [
+                  FilledButton.icon(
+                    autofocus: true,
+                    onPressed: () => pushPage(context, const FavoritesEditorScreen()),
+                    icon: const Icon(Icons.edit_note_rounded),
+                    label: const Text('Bearbeiten'),
+                  ),
+                ],
+              ),
               Expanded(
                 child: profileId == null
                     ? const SizedBox()
@@ -250,7 +280,11 @@ class FavoritesScreen extends ConsumerWidget {
                                     onPressed: () async {
                                       final name = await _askName(context, title: 'Neuer Ordner');
                                       if (name != null && name.trim().isNotEmpty) {
-                                        await db.ensureFavoriteFolder(profileId, ContentKind.live, name.trim());
+                                        await db.ensureFavoriteFolder(
+                                          profileId,
+                                          ContentKind.live,
+                                          name.trim(),
+                                        );
                                       }
                                     },
                                   ),
@@ -264,14 +298,47 @@ class FavoritesScreen extends ConsumerWidget {
                                   SettingsTile(
                                     icon: Icons.restore_rounded,
                                     title: 'Sicherung einspielen',
-                                    subtitle: 'Aus einer Datei oder der automatischen Sicherung eines Profils – '
+                                    subtitle:
+                                        'Aus einer Datei oder der automatischen Sicherung eines Profils – '
                                         'ideal nach einem Kontowechsel',
                                     onPressed: () => _import(context, ref, profileId),
                                   ),
+                                  const _Section('Zwischen Geräten teilen (PC, Fire TV, Handy)'),
+                                  SettingsTile(
+                                    icon: Icons.cloud_sync_rounded,
+                                    title: 'Automatisch über NAS abgleichen',
+                                    subtitle: favoritesSyncSubtitle(ref),
+                                    onPressed: () => chooseFavoritesSyncServer(context, ref),
+                                  ),
+                                  SettingsTile(
+                                    icon: Icons.cast_rounded,
+                                    title: 'Für anderes Gerät freigeben',
+                                    subtitle: 'Ohne NAS: dieses Gerät gibt seine Favoriten im WLAN frei (mit PIN)',
+                                    onPressed: () => showShareFavoritesDialog(context, profileId),
+                                  ),
+                                  SettingsTile(
+                                    icon: Icons.download_for_offline_rounded,
+                                    title: 'Von anderem Gerät holen',
+                                    subtitle: 'Findet freigegebene Raphlex-Geräte im WLAN und übernimmt deren Favoriten',
+                                    onPressed: () async {
+                                      try {
+                                        final r = await fetchFavoritesFromDevice(
+                                          context,
+                                          ref,
+                                          profileId,
+                                        );
+                                        if (r != null && context.mounted) _showResult(context, r);
+                                      } catch (e) {
+                                        if (context.mounted) _toast(context, '$e');
+                                      }
+                                    },
+                                  ),
+                                  const _Section('Profile'),
                                   SettingsTile(
                                     icon: Icons.swap_horiz_rounded,
                                     title: 'Auf anderes Profil übertragen',
-                                    subtitle: 'Sender, Filme und Serien werden über den Namen zugeordnet',
+                                    subtitle:
+                                        'Sender, Filme und Serien werden über den Namen zugeordnet',
                                     onPressed: () => _transfer(context, ref, profileId),
                                   ),
                                 ],
@@ -325,16 +392,27 @@ class _Section extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.fromLTRB(4, 20, 4, 10),
-        child: Text(text.toUpperCase(),
-            style: const TextStyle(
-                color: RaphlexColors.accentSoft, fontWeight: FontWeight.w800, letterSpacing: 1.4, fontSize: 13)),
-      );
+    padding: const EdgeInsets.fromLTRB(4, 20, 4, 10),
+    child: Text(
+      text.toUpperCase(),
+      style: const TextStyle(
+        color: RaphlexColors.accentSoft,
+        fontWeight: FontWeight.w800,
+        letterSpacing: 1.4,
+        fontSize: 13,
+      ),
+    ),
+  );
 }
 
 /// Menü für einen Sender (langes Drücken / Menü-Taste): Favorit + Ordner.
 Future<bool> showChannelFavoriteMenu(
-    BuildContext context, WidgetRef ref, int profileId, String itemId, String name) async {
+  BuildContext context,
+  WidgetRef ref,
+  int profileId,
+  String itemId,
+  String name,
+) async {
   final db = ref.read(databaseProvider);
   final current = await db.favorite(profileId, ContentKind.live, itemId);
   final folders = await db.favoriteFolders_(profileId, ContentKind.live);
@@ -347,8 +425,10 @@ Future<bool> showChannelFavoriteMenu(
         SimpleDialogOption(
           onPressed: () => Navigator.pop(ctx, 'toggle'),
           child: ListTile(
-            leading: Icon(current == null ? Icons.star_border_rounded : Icons.star_rounded,
-                color: RaphlexColors.warning),
+            leading: Icon(
+              current == null ? Icons.star_border_rounded : Icons.star_rounded,
+              color: RaphlexColors.warning,
+            ),
             title: Text(current == null ? 'Zu Favoriten hinzufügen' : 'Aus Favoriten entfernen'),
           ),
         ),
@@ -356,18 +436,28 @@ Future<bool> showChannelFavoriteMenu(
           SimpleDialogOption(
             onPressed: () => Navigator.pop(ctx, f),
             child: ListTile(
-              leading: Icon(current?.folderId == f.id ? Icons.folder_rounded : Icons.folder_outlined),
-              title: Text(current?.folderId == f.id ? '${f.name} (aktuell)' : 'In „${f.name}“ ablegen'),
+              leading: Icon(
+                current?.folderId == f.id ? Icons.folder_rounded : Icons.folder_outlined,
+              ),
+              title: Text(
+                current?.folderId == f.id ? '${f.name} (aktuell)' : 'In „${f.name}“ ablegen',
+              ),
             ),
           ),
         if (current?.folderId != null)
           SimpleDialogOption(
             onPressed: () => Navigator.pop(ctx, 'nofolder'),
-            child: const ListTile(leading: Icon(Icons.folder_off_outlined), title: Text('Aus Ordner nehmen')),
+            child: const ListTile(
+              leading: Icon(Icons.folder_off_outlined),
+              title: Text('Aus Ordner nehmen'),
+            ),
           ),
         SimpleDialogOption(
           onPressed: () => Navigator.pop(ctx, 'new'),
-          child: const ListTile(leading: Icon(Icons.create_new_folder_rounded), title: Text('Neuer Ordner …')),
+          child: const ListTile(
+            leading: Icon(Icons.create_new_folder_rounded),
+            title: Text('Neuer Ordner …'),
+          ),
         ),
       ],
     ),

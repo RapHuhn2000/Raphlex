@@ -14,9 +14,11 @@ import '../../ui/nav.dart';
 import '../../ui/theme/raphlex_theme.dart';
 import '../../ui/widgets/category_panel.dart';
 import '../../ui/widgets/common.dart';
+import '../../ui/widgets/filter_field.dart';
 import '../../ui/widgets/focusable.dart';
 import '../../ui/widgets/pin_dialog.dart';
 import '../epg/epg_guide_screen.dart';
+import '../favorites/favorites_editor_screen.dart';
 import '../favorites/favorites_screen.dart';
 import '../player/play_item.dart';
 import '../player/player_screen.dart';
@@ -48,19 +50,21 @@ class _LiveTvScreenState extends ConsumerState<LiveTvScreen> {
   VideoController? _previewController;
   int? _previewStreamId;
   Timer? _clockTimer;
+  String _query = '';
+  Timer? _searchDebounce;
 
   @override
   void initState() {
     super.initState();
     _load();
-    _clockTimer =
-        Timer.periodic(const Duration(minutes: 1), (_) => _refreshNowNext());
+    _clockTimer = Timer.periodic(const Duration(minutes: 1), (_) => _refreshNowNext());
   }
 
   @override
   void dispose() {
     _previewTimer?.cancel();
     _clockTimer?.cancel();
+    _searchDebounce?.cancel();
     _previewPlayer?.dispose();
     super.dispose();
   }
@@ -72,14 +76,19 @@ class _LiveTvScreenState extends ConsumerState<LiveTvScreen> {
     if (profileId == null) return;
     setState(() => _loading = true);
     final db = ref.read(databaseProvider);
-    final channels = switch (_categoryId) {
-      VirtualCategory.favorites => await db.favoriteLiveChannels(profileId),
-      VirtualCategory.all => await db.liveChannelsIn(profileId, null),
-      final id when VirtualCategory.folderId(id) != null =>
-        await db.favoriteLiveChannels(profileId, folderId: VirtualCategory.folderId(id)),
-      _ => await db.liveChannelsIn(profileId, _categoryId),
-    };
-    if (!mounted) return;
+    final query = _query;
+    final channels = query.isNotEmpty
+        ? await db.searchLive(profileId, query, limit: 300)
+        : switch (_categoryId) {
+            VirtualCategory.favorites => await db.favoriteLiveChannels(profileId),
+            VirtualCategory.all => await db.liveChannelsIn(profileId, null),
+            final id when VirtualCategory.folderId(id) != null => await db.favoriteLiveChannels(
+              profileId,
+              folderId: VirtualCategory.folderId(id),
+            ),
+            _ => await db.liveChannelsIn(profileId, _categoryId),
+          };
+    if (!mounted || query != _query) return;
     setState(() {
       _channels = channels;
       _loading = false;
@@ -92,12 +101,18 @@ class _LiveTvScreenState extends ConsumerState<LiveTvScreen> {
     final profileId = _profileId;
     if (profileId == null || _channels.isEmpty) return;
     // Bei riesigen Listen nur die ersten 3000 Sender (Performance auf Fire TV).
-    final ids = _channels
-        .take(3000)
-        .map((c) => c.epgChannelId)
-        .whereType<String>();
+    final ids = _channels.take(3000).map((c) => c.epgChannelId).whereType<String>();
     final map = await ref.read(databaseProvider).nowNext(profileId, ids);
     if (mounted) setState(() => _nowNext = map);
+  }
+
+  void _onSearch(String q) {
+    _searchDebounce?.cancel();
+    _searchDebounce = Timer(const Duration(milliseconds: 300), () {
+      if (!mounted) return;
+      setState(() => _query = q.trim());
+      _load();
+    });
   }
 
   Future<void> _selectCategory(CategoryRow? row) async {
@@ -159,10 +174,12 @@ class _LiveTvScreenState extends ConsumerState<LiveTvScreen> {
       await player.setVolume(0);
     }
     if (_previewStreamId != channel.streamId) return;
-    await _previewPlayer!.open(Media(
-      creds.liveUrl(channel.streamId, extension: format.name),
-      httpHeaders: const {'User-Agent': XtreamClient.userAgent},
-    ));
+    await _previewPlayer!.open(
+      Media(
+        creds.liveUrl(channel.streamId, extension: format.name),
+        httpHeaders: const {'User-Agent': XtreamClient.userAgent},
+      ),
+    );
     if (mounted) setState(() {});
   }
 
@@ -193,10 +210,7 @@ class _LiveTvScreenState extends ConsumerState<LiveTvScreen> {
     await pushPage(
       context,
       PlayerScreen(
-        queue: PlayQueue(
-          [for (final c in _channels) liveItem(c, creds, format)],
-          index,
-        ),
+        queue: PlayQueue([for (final c in _channels) liveItem(c, creds, format)], index),
       ),
     );
     if (!mounted) return;
@@ -225,16 +239,20 @@ class _LiveTvScreenState extends ConsumerState<LiveTvScreen> {
     if (!mounted) return;
     await pushPage(
       context,
-      PlayerScreen(
-          queue: PlayQueue([catchupItem(channel, program, creds, profile)], 0)),
+      PlayerScreen(queue: PlayQueue([catchupItem(channel, program, creds, profile)], 0)),
     );
   }
 
   Future<void> _toggleFavorite(LiveChannelRow channel) async {
     final profileId = _profileId;
     if (profileId == null) return;
-    final changed =
-        await showChannelFavoriteMenu(context, ref, profileId, '${channel.streamId}', channel.name);
+    final changed = await showChannelFavoriteMenu(
+      context,
+      ref,
+      profileId,
+      '${channel.streamId}',
+      channel.name,
+    );
     if (!changed || !mounted) return;
     if (_categoryId == VirtualCategory.favorites || VirtualCategory.folderId(_categoryId) != null) {
       await _load();
@@ -246,7 +264,9 @@ class _LiveTvScreenState extends ConsumerState<LiveTvScreen> {
     final categories = ref.watch(categoriesProvider(ContentKind.live)).value ?? const [];
     final favorites = ref.watch(favoriteIdsProvider(ContentKind.live)).value ?? const {};
     final folders = [
-      for (final f in ref.watch(favoriteFoldersProvider(ContentKind.live)).value ?? const <FavoriteFolderRow>[])
+      for (final f
+          in ref.watch(favoriteFoldersProvider(ContentKind.live)).value ??
+              const <FavoriteFolderRow>[])
         (f.id, f.name),
     ];
     final width = MediaQuery.sizeOf(context).width;
@@ -263,7 +283,9 @@ class _LiveTvScreenState extends ConsumerState<LiveTvScreen> {
       onFocused: (c) => _onChannelFocused(c, wide),
       onPressed: (i) => _onChannelPressed(i, wide),
       onLongPress: _toggleFavorite,
-      emptyText: _categoryId == VirtualCategory.favorites
+      emptyText: _query.isNotEmpty
+          ? 'Kein Sender gefunden.'
+          : _categoryId == VirtualCategory.favorites
           ? 'Noch keine Favoriten.\nMenü-Taste / langes Drücken auf einem Sender fügt ihn hinzu.'
           : 'Keine Sender in dieser Kategorie.',
     );
@@ -279,16 +301,40 @@ class _LiveTvScreenState extends ConsumerState<LiveTvScreen> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               PageHeader(
-                title: narrow && !_narrowShowCategories ? _categoryName : 'Live-TV',
+                title: _query.isNotEmpty
+                    ? 'Live-TV · Suche'
+                    : (narrow && !_narrowShowCategories ? _categoryName : 'Live-TV'),
                 actions: [
+                  if (!narrow)
+                    Padding(
+                      padding: const EdgeInsets.only(right: 8),
+                      child: FilterField(hint: 'Sender suchen …', width: 260, onChanged: _onSearch),
+                    ),
+                  IconButton(
+                    tooltip: 'Favoriten bearbeiten',
+                    icon: const Icon(Icons.edit_note_rounded),
+                    onPressed: () async {
+                      await _stopPreview();
+                      if (!context.mounted) return;
+                      await pushPage(
+                        context,
+                        FavoritesEditorScreen(
+                          initialFolderId: VirtualCategory.folderId(_categoryId),
+                        ),
+                      );
+                      if (mounted) await _load();
+                    },
+                  ),
                   IconButton(
                     tooltip: 'Multiview',
                     icon: const Icon(Icons.grid_view_rounded),
                     onPressed: () async {
                       await _stopPreview();
                       if (context.mounted) {
-                        await pushPage(context,
-                            MultiviewScreen(candidates: _channels, first: _focused));
+                        await pushPage(
+                          context,
+                          MultiviewScreen(candidates: _channels, first: _focused),
+                        );
                       }
                     },
                   ),
@@ -298,26 +344,38 @@ class _LiveTvScreenState extends ConsumerState<LiveTvScreen> {
                     onPressed: () async {
                       await _stopPreview();
                       if (context.mounted) {
-                        await pushPage(context,
-                            EpgGuideScreen(
-                                initialCategoryId: _categoryId,
-                                initialCategoryName: _categoryName));
+                        await pushPage(
+                          context,
+                          EpgGuideScreen(
+                            initialCategoryId: _categoryId,
+                            initialCategoryName: _categoryName,
+                          ),
+                        );
                       }
                     },
                   ),
                 ],
               ),
+              if (narrow)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
+                  child: FilterField(
+                    hint: 'Sender suchen …',
+                    width: double.infinity,
+                    onChanged: _onSearch,
+                  ),
+                ),
               Expanded(
                 child: narrow
-                    ? (_narrowShowCategories
-                        ? CategoryPanel(
-                            width: width,
-                            categories: categories,
-                            folders: folders,
-                            selected: _categoryId,
-                            onSelected: _selectCategory,
-                          )
-                        : channelList)
+                    ? (_narrowShowCategories && _query.isEmpty
+                          ? CategoryPanel(
+                              width: width,
+                              categories: categories,
+                              folders: folders,
+                              selected: _categoryId,
+                              onSelected: _selectCategory,
+                            )
+                          : channelList)
                     : Row(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
@@ -335,9 +393,7 @@ class _LiveTvScreenState extends ConsumerState<LiveTvScreen> {
                               width: width * (width < 1300 ? 0.38 : 0.34),
                               child: _PreviewPanel(
                                 channel: _focused,
-                                controller: _previewStreamId != null
-                                    ? _previewController
-                                    : null,
+                                controller: _previewStreamId != null ? _previewController : null,
                                 epg: _focusedEpg,
                                 onPlay: () {
                                   final f = _focused;
@@ -400,8 +456,8 @@ class _ChannelList extends StatelessWidget {
         itemBuilder: (context, i) {
           final c = channels[i];
           final programs = c.epgChannelId == null ? null : nowNext[c.epgChannelId];
-          final current = programs != null && programs.isNotEmpty &&
-                  programs.first.start.isBefore(now)
+          final current =
+              programs != null && programs.isNotEmpty && programs.first.start.isBefore(now)
               ? programs.first
               : null;
           return Padding(
@@ -425,8 +481,9 @@ class _ChannelList extends StatelessWidget {
                       child: Text(
                         c.number > 0 ? '${c.number}' : '',
                         style: const TextStyle(
-                            color: RaphlexColors.textSecondary,
-                            fontWeight: FontWeight.w600),
+                          color: RaphlexColors.textSecondary,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
                     ),
                     Container(
@@ -446,11 +503,12 @@ class _ChannelList extends StatelessWidget {
                         mainAxisAlignment: MainAxisAlignment.center,
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(c.name,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                  fontSize: 16, fontWeight: FontWeight.w700)),
+                          Text(
+                            c.name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+                          ),
                           if (current != null) ...[
                             const SizedBox(height: 3),
                             Text(
@@ -458,8 +516,9 @@ class _ChannelList extends StatelessWidget {
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: const TextStyle(
-                                  color: RaphlexColors.textSecondary,
-                                  fontSize: 13),
+                                color: RaphlexColors.textSecondary,
+                                fontSize: 13,
+                              ),
                             ),
                             const SizedBox(height: 4),
                             LinearProgressIndicator(
@@ -476,14 +535,16 @@ class _ChannelList extends StatelessWidget {
                     if (c.hasArchive)
                       const Padding(
                         padding: EdgeInsets.only(left: 8),
-                        child: Icon(Icons.history_rounded,
-                            size: 18, color: RaphlexColors.textSecondary),
+                        child: Icon(
+                          Icons.history_rounded,
+                          size: 18,
+                          color: RaphlexColors.textSecondary,
+                        ),
                       ),
                     if (favorites.contains('${c.streamId}'))
                       const Padding(
                         padding: EdgeInsets.only(left: 8),
-                        child: Icon(Icons.star_rounded,
-                            size: 20, color: RaphlexColors.warning),
+                        child: Icon(Icons.star_rounded, size: 20, color: RaphlexColors.warning),
                       ),
                   ],
                 ),
@@ -521,8 +582,7 @@ class _PreviewPanel extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = channel;
     if (c == null) {
-      return const MessageView(
-          icon: Icons.tv_rounded, message: 'Sender auswählen für Vorschau');
+      return const MessageView(icon: Icons.tv_rounded, message: 'Sender auswählen für Vorschau');
     }
     final now = DateTime.now();
     return Padding(
@@ -539,9 +599,11 @@ class _PreviewPanel extends StatelessWidget {
                 child: controller == null
                     ? Center(
                         child: SizedBox(
-                            width: 96,
-                            height: 72,
-                            child: ChannelLogo(name: c.name, icon: c.icon, cacheWidth: 128)))
+                          width: 96,
+                          height: 72,
+                          child: ChannelLogo(name: c.name, icon: c.icon, cacheWidth: 128),
+                        ),
+                      )
                     : Video(
                         controller: controller!,
                         controls: null,
@@ -552,10 +614,12 @@ class _PreviewPanel extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 12),
-          Text(c.name,
-              style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis),
+          Text(
+            c.name,
+            style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
           const SizedBox(height: 4),
           Text(
             c.hasArchive
@@ -568,7 +632,8 @@ class _PreviewPanel extends StatelessWidget {
             child: epg.isEmpty
                 ? const MessageView(
                     icon: Icons.event_busy_outlined,
-                    message: 'Keine EPG-Daten für diesen Sender')
+                    message: 'Keine EPG-Daten für diesen Sender',
+                  )
                 : FocusTraversalGroup(
                     child: ListView.builder(
                       itemCount: epg.length,
@@ -585,8 +650,7 @@ class _PreviewPanel extends StatelessWidget {
                             borderRadius: BorderRadius.circular(8),
                             onPressed: playable || !past ? () => onProgram(p) : null,
                             child: Container(
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 10, vertical: 8),
+                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                               color: live
                                   ? RaphlexColors.accent.withValues(alpha: 0.2)
                                   : Colors.transparent,
@@ -597,34 +661,40 @@ class _PreviewPanel extends StatelessWidget {
                                     child: Text(
                                       '${p.start.toLocal().day == now.day ? '' : '${formatDate(p.start).substring(0, 6)} '}${formatTime(p.start)}',
                                       style: TextStyle(
-                                          color: past && !catchup
-                                              ? Colors.white30
-                                              : RaphlexColors.textSecondary),
+                                        color: past && !catchup
+                                            ? Colors.white30
+                                            : RaphlexColors.textSecondary,
+                                      ),
                                     ),
                                   ),
                                   Expanded(
-                                    child: Text(p.title,
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: TextStyle(
-                                          fontWeight: live
-                                              ? FontWeight.w700
-                                              : FontWeight.w500,
-                                          color: past && !catchup
-                                              ? Colors.white38
-                                              : RaphlexColors.textPrimary,
-                                        )),
+                                    child: Text(
+                                      p.title,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        fontWeight: live ? FontWeight.w700 : FontWeight.w500,
+                                        color: past && !catchup
+                                            ? Colors.white38
+                                            : RaphlexColors.textPrimary,
+                                      ),
+                                    ),
                                   ),
                                   if (catchup)
-                                    const Icon(Icons.replay_rounded,
-                                        size: 16,
-                                        color: RaphlexColors.accentSoft),
+                                    const Icon(
+                                      Icons.replay_rounded,
+                                      size: 16,
+                                      color: RaphlexColors.accentSoft,
+                                    ),
                                   if (live)
-                                    const Text('LIVE',
-                                        style: TextStyle(
-                                            color: RaphlexColors.accentSoft,
-                                            fontWeight: FontWeight.w800,
-                                            fontSize: 12)),
+                                    const Text(
+                                      'LIVE',
+                                      style: TextStyle(
+                                        color: RaphlexColors.accentSoft,
+                                        fontWeight: FontWeight.w800,
+                                        fontSize: 12,
+                                      ),
+                                    ),
                                 ],
                               ),
                             ),
