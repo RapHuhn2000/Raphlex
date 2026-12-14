@@ -3,6 +3,12 @@
 Alle wichtigen Änderungen an Raphlex. Downloads gibt es unter
 [Releases](https://github.com/RapHuhn2000/Raphlex/releases).
 
+## [1.6.0] – 2026-12-14
+
+### Neu
+- **Serien:** Eine ganze Staffel mit einem Knopf herunterladen, pausieren und fortsetzen.
+- Am Download-Knopf steht die Größe (bei Staffeln geschätzt), sofern der Anbieter sie nennt.
+
 ## [1.5.9] – 2026-12-14
 
 ### Behoben

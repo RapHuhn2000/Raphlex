@@ -22,6 +22,8 @@ void main() {
       if (range != null) {
         start = int.parse(RegExp(r'bytes=(\d+)-').firstMatch(range)!.group(1)!);
         req.response.statusCode = HttpStatus.partialContent;
+        req.response.headers
+            .set('content-range', 'bytes $start-${payload.length - 1}/${payload.length}');
       }
       req.response.contentLength = payload.length - start;
       req.response.add(payload.sublist(start));
@@ -93,6 +95,22 @@ void main() {
     await ctl.remove(c.read(downloadsProvider).single);
     expect(c.read(downloadsProvider), isEmpty);
     expect(File(path).existsSync(), isFalse);
+  });
+
+  test('lädt mehrere Folgen in der Reihenfolge und legt keine doppelt an', () async {
+    final c = await container();
+    addTearDown(c.dispose);
+    final ctl = c.read(downloadsProvider.notifier);
+    final tasks = [for (final id in ['21', '22', '23']) DownloadTask.fromPlayItem(1, item(id))];
+    await ctl.enqueueAll(tasks);
+    await ctl.enqueueAll(tasks);
+    await waitFor(() => c.read(downloadsProvider).every((t) => t.isDone));
+    expect(c.read(downloadsProvider).map((t) => t.itemId), ['21', '22', '23']);
+    expect(c.read(downloadsProvider).every((t) => t.isDone), isTrue);
+  });
+
+  test('nennt die Dateigröße, ohne die Datei zu laden', () async {
+    expect(await fetchFileSize(item('31').url), payload.length);
   });
 
   test('eigener Download-Ordner wird für neue Downloads verwendet', () async {

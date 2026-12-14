@@ -175,6 +175,29 @@ Future<bool> isWritableDirectory(String dir) async {
   }
 }
 
+/// Dateigröße laut Server, null wenn er sie nicht nennt. Holt nur das erste Byte.
+Future<int?> fetchFileSize(String url) async {
+  final dio = Dio(BaseOptions(
+    headers: {'User-Agent': XtreamClient.userAgent},
+    connectTimeout: const Duration(seconds: 10),
+    receiveTimeout: const Duration(seconds: 10),
+  ));
+  try {
+    final resp = await dio.get<ResponseBody>(url,
+        options: Options(responseType: ResponseType.stream, headers: {'Range': 'bytes=0-0'}));
+    // Verbindung sofort wieder freigeben, auch wenn der Server alles schicken will.
+    await resp.data?.stream.listen(null).cancel();
+    final size = resp.statusCode == 206
+        ? int.tryParse(resp.headers.value('content-range')?.split('/').last ?? '')
+        : int.tryParse(resp.headers.value(Headers.contentLengthHeader) ?? '');
+    return size != null && size > 0 ? size : null;
+  } catch (_) {
+    return null;
+  } finally {
+    dio.close(force: true);
+  }
+}
+
 /// Verwaltet die Download-Warteschlange (nacheinander, fortsetzbar per HTTP-Range).
 class DownloadController extends Notifier<List<DownloadTask>> {
   static const _kPrefs = 'downloads.v1';
@@ -271,6 +294,33 @@ class DownloadController extends Notifier<List<DownloadTask>> {
       _set([...state, task.copyWith(dir: dir)]);
       unawaited(_pump());
     }();
+  }
+
+  /// Reiht mehrere Einträge in der gegebenen Reihenfolge ein (z. B. eine Staffel).
+  /// Pausierte und fehlgeschlagene werden fortgesetzt, vorhandene übersprungen.
+  Future<void> enqueueAll(List<DownloadTask> tasks) async {
+    final dir = await currentDirectory();
+    if (!ref.mounted) return;
+    final list = [...state];
+    for (final task in tasks) {
+      final i = list.indexWhere((t) => t.key == task.key);
+      if (i < 0) {
+        list.add(task.copyWith(dir: dir));
+      } else if (list[i].status == DownloadStatus.failed || list[i].status == DownloadStatus.paused) {
+        list[i] = list[i].copyWith(status: DownloadStatus.queued, error: () => null);
+      }
+    }
+    _set(list);
+    unawaited(_pump());
+  }
+
+  /// Pausiert alle wartenden oder laufenden Downloads mit einem dieser Schlüssel.
+  void pauseAll(Set<String> keys) {
+    if (keys.contains(_runningKey)) _cancel?.cancel('pause');
+    _set([
+      for (final t in state)
+        keys.contains(t.key) && t.isActive ? t.copyWith(status: DownloadStatus.paused) : t
+    ]);
   }
 
   void pause(DownloadTask t) {
@@ -409,6 +459,15 @@ class DownloadController extends Notifier<List<DownloadTask>> {
 
 final downloadsProvider =
     NotifierProvider<DownloadController, List<DownloadTask>>(DownloadController.new);
+
+final fileSizeProvider = FutureProvider.autoDispose.family<int?, String>((ref, url) async {
+  // Nicht nebenher fragen, während geladen wird: viele Anbieter erlauben nur eine Verbindung.
+  if (ref.read(downloadsProvider).any((t) => t.isActive)) return null;
+  final link = ref.keepAlive();
+  final size = await fetchFileSize(url);
+  if (size == null) link.close();
+  return size;
+});
 
 extension DownloadLookup on List<DownloadTask> {
   DownloadTask? forItem(int? profileId, int kind, String itemId) {

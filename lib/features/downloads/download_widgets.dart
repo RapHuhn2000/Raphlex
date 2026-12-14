@@ -58,10 +58,74 @@ class DownloadPill extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final profileId = ref.watch(activeProfileIdProvider);
     final task = ref.watch(downloadsProvider).forItem(profileId, item.kind, item.itemId);
+    // Vor dem Laden den Server fragen, danach ist die Größe bekannt.
+    final bytes = task == null ? ref.watch(fileSizeProvider(item.url)).value : task.total;
+    final size = bytes != null && bytes > 0 ? ' · ${formatBytes(bytes)}' : '';
     return ActionPill(
       icon: downloadIcon(task),
-      label: downloadLabel(task),
+      label: '${downloadLabel(task)}$size',
       onPressed: task?.isDone == true ? null : () => toggleDownload(ref, item, task),
+    );
+  }
+}
+
+/// Lädt alle Episoden einer Staffel herunter; läuft es schon, pausiert er sie.
+class SeasonDownloadPill extends ConsumerWidget {
+  const SeasonDownloadPill(
+      {super.key, required this.season, required this.items, required this.durations});
+
+  final int season;
+  final List<PlayItem> items;
+
+  /// Laufzeit je Episode (für die Schätzung der Staffelgröße).
+  final List<Duration?> durations;
+
+  /// Nur die erste Folge wird abgefragt, der Rest hochgerechnet: nach Laufzeit,
+  /// wenn alle bekannt sind, sonst nach Anzahl.
+  int _estimate(int firstBytes) {
+    final first = durations.first?.inSeconds ?? 0;
+    if (first <= 0 || durations.any((d) => d == null)) return firstBytes * items.length;
+    final total = durations.fold(0, (sum, d) => sum + d!.inSeconds);
+    return (firstBytes * (total / first)).round();
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final profileId = ref.watch(activeProfileIdProvider);
+    final downloads = ref.watch(downloadsProvider);
+    final tasks = [for (final i in items) downloads.forItem(profileId, i.kind, i.itemId)];
+    final done = tasks.where((t) => t?.isDone == true).length;
+    final active = tasks.where((t) => t?.isActive == true).length;
+    final complete = done == items.length;
+    var size = '';
+    if (complete) {
+      size = ' · ${formatBytes(tasks.fold(0, (sum, t) => sum + t!.total))}';
+    } else if (active == 0) {
+      final first = ref.watch(fileSizeProvider(items.first.url)).value;
+      if (first != null) size = ' · ca. ${formatBytes(_estimate(first))}';
+    }
+    return ActionPill(
+      icon: complete
+          ? Icons.download_done_rounded
+          : active > 0
+              ? Icons.pause_rounded
+              : Icons.download_rounded,
+      label: complete
+          ? 'Staffel $season heruntergeladen$size'
+          : active > 0
+              ? 'Staffel $season pausieren ($done/${items.length})'
+              : 'Staffel $season herunterladen$size',
+      onPressed: complete || profileId == null
+          ? null
+          : () {
+              final c = ref.read(downloadsProvider.notifier);
+              final wanted = [for (final i in items) DownloadTask.fromPlayItem(profileId, i)];
+              if (active > 0) {
+                c.pauseAll({for (final t in wanted) t.key});
+              } else {
+                c.enqueueAll(wanted);
+              }
+            },
     );
   }
 }
