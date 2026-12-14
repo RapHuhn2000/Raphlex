@@ -48,7 +48,7 @@ dependencies:
   wakelock_plus: ^1.8.2
   screen_brightness: ^2.1.12
   volume_controller: ^3.7.1
-  window_manager: ^0.7.2
+  window_manager: ^0.5.2
   device_info_plus: ^13.3.0
   package_info_plus: ^10.2.2
   url_launcher: ^6.3.3

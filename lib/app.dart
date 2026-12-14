@@ -1,50 +1,70 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'core/constants/app_info.dart';
+import 'features/dashboard/dashboard_screen.dart';
+import 'features/profiles/login_screen.dart';
+import 'features/profiles/profiles_screen.dart';
+import 'state/providers.dart';
+import 'ui/theme/raphlex_theme.dart';
+import 'ui/widgets/common.dart';
 
 /// Wurzel-Widget von Raphlex.
-///
-/// Stellt das dunkle Basis-Theme, Lokalisierung (de/en) und die
-/// D-Pad-Aktivierung (Select/Enter -> Activate) für TV-Geräte bereit.
 class RaphlexApp extends StatelessWidget {
-  const RaphlexApp({super.key});
+  const RaphlexApp({super.key, this.home});
 
-  static const Color _accent = Color(0xFFE50914);
-  static const Color _background = Color(0xFF0E0E16);
+  /// Optionaler Startbildschirm (für Tests); sonst [RootGate].
+  final Widget? home;
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = ColorScheme.fromSeed(
-      seedColor: _accent,
-      brightness: Brightness.dark,
-      surface: _background,
-    );
-
     return MaterialApp(
       title: AppInfo.name,
       debugShowCheckedModeBanner: false,
       themeMode: ThemeMode.dark,
-      darkTheme: ThemeData(
-        colorScheme: colorScheme,
-        scaffoldBackgroundColor: _background,
-        useMaterial3: true,
-      ),
+      theme: buildRaphlexTheme(),
+      darkTheme: buildRaphlexTheme(),
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
       supportedLocales: const [Locale('de'), Locale('en')],
       shortcuts: <ShortcutActivator, Intent>{
         ...WidgetsApp.defaultShortcuts,
         const SingleActivator(LogicalKeyboardKey.select): const ActivateIntent(),
         const SingleActivator(LogicalKeyboardKey.enter): const ActivateIntent(),
-        const SingleActivator(LogicalKeyboardKey.numpadEnter):
-            const ActivateIntent(),
+        const SingleActivator(LogicalKeyboardKey.numpadEnter): const ActivateIntent(),
+        const SingleActivator(LogicalKeyboardKey.gameButtonA): const ActivateIntent(),
       },
-      home: const StartScreen(),
+      home: home ?? const RootGate(),
     );
   }
 }
 
-/// Startbildschirm mit Logo, App-Name und Copyright.
+/// Entscheidet: Login (kein Profil) → Profilauswahl → Dashboard.
+class RootGate extends ConsumerWidget {
+  const RootGate({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final profiles = ref.watch(profilesProvider);
+    final active = ref.watch(activeProfileProvider);
+    return profiles.when(
+      loading: () => const Scaffold(body: LoadingView()),
+      error: (e, _) => Scaffold(
+          body: MessageView(icon: Icons.error_outline, message: 'Datenbankfehler: $e')),
+      data: (list) {
+        if (list.isEmpty) return const LoginScreen();
+        final profile = active.value;
+        if (active.isLoading && profile == null) {
+          return const Scaffold(body: LoadingView());
+        }
+        if (profile == null) return const ProfilesScreen();
+        return DashboardScreen(key: ValueKey(profile.id), profile: profile);
+      },
+    );
+  }
+}
+
+/// Startbildschirm mit Logo, App-Name und Copyright (Splash).
 class StartScreen extends StatelessWidget {
   const StartScreen({super.key});
 

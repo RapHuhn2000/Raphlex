@@ -136,3 +136,36 @@ class SyncController extends Notifier<SyncState> {
 
 final syncControllerProvider =
     NotifierProvider<SyncController, SyncState>(SyncController.new);
+
+// ------------------------------------------------------------ Favoriten etc.
+
+/// Favoriten-IDs des aktiven Profils für eine Inhaltsart.
+final favoriteIdsProvider = StreamProvider.family<Set<String>, int>((ref, kind) {
+  final id = ref.watch(activeProfileIdProvider);
+  if (id == null) return Stream.value(const {});
+  return ref.watch(databaseProvider).watchFavoriteIds(id, kind);
+});
+
+/// Kategorien (ohne ausgeblendete) des aktiven Profils.
+final categoriesProvider =
+    StreamProvider.family<List<CategoryRow>, int>((ref, kind) {
+  final id = ref.watch(activeProfileIdProvider);
+  if (id == null) return Stream.value(const []);
+  return ref.watch(databaseProvider).watchCategories(id, kind);
+});
+
+/// Alle Kategorien inkl. ausgeblendeter (für den Kategorien-Manager).
+final allCategoriesProvider =
+    StreamProvider.family<List<CategoryRow>, int>((ref, kind) {
+  final id = ref.watch(activeProfileIdProvider);
+  if (id == null) return Stream.value(const []);
+  return ref
+      .watch(databaseProvider)
+      .watchCategories(id, kind, includeHidden: true);
+});
+
+final continueWatchingProvider = StreamProvider<List<WatchProgressRow>>((ref) {
+  final id = ref.watch(activeProfileIdProvider);
+  if (id == null) return Stream.value(const []);
+  return ref.watch(databaseProvider).watchContinueWatching(id);
+});

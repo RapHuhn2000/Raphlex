@@ -1,0 +1,162 @@
+import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../theme/raphlex_theme.dart';
+
+/// Fokussierbares Element für D-Pad, Tastatur, Maus und Touch.
+///
+/// * Fokus: sanfter Zoom + weißer Rahmen + Schatten
+/// * OK/Enter/Leertaste/Klick: [onPressed]
+/// * Menü-Taste, langes Drücken, Rechtsklick: [onLongPress]
+/// * Scrollt sich beim Fokussieren automatisch in den sichtbaren Bereich.
+class Focusable extends StatefulWidget {
+  const Focusable({
+    super.key,
+    required this.child,
+    this.onPressed,
+    this.onLongPress,
+    this.onFocusChange,
+    this.focusNode,
+    this.autofocus = false,
+    this.borderRadius = const BorderRadius.all(Radius.circular(14)),
+    this.focusScale = 1.06,
+    this.showBorder = true,
+    this.focusColor,
+  });
+
+  final Widget child;
+  final VoidCallback? onPressed;
+  final VoidCallback? onLongPress;
+  final ValueChanged<bool>? onFocusChange;
+  final FocusNode? focusNode;
+  final bool autofocus;
+  final BorderRadius borderRadius;
+  final double focusScale;
+  final bool showBorder;
+  final Color? focusColor;
+
+  @override
+  State<Focusable> createState() => _FocusableState();
+}
+
+class _FocusableState extends State<Focusable> {
+  bool _focused = false;
+  bool _hovered = false;
+
+  late final Map<Type, Action<Intent>> _actions = {
+    ActivateIntent: CallbackAction<ActivateIntent>(onInvoke: (_) {
+      widget.onPressed?.call();
+      return null;
+    }),
+    ButtonActivateIntent: CallbackAction<ButtonActivateIntent>(onInvoke: (_) {
+      widget.onPressed?.call();
+      return null;
+    }),
+    _ContextMenuIntent: CallbackAction<_ContextMenuIntent>(onInvoke: (_) {
+      widget.onLongPress?.call();
+      return null;
+    }),
+  };
+
+  static const _shortcuts = <ShortcutActivator, Intent>{
+    SingleActivator(LogicalKeyboardKey.contextMenu): _ContextMenuIntent(),
+    SingleActivator(LogicalKeyboardKey.f10, shift: true): _ContextMenuIntent(),
+  };
+
+  void _handleFocus(bool focused) {
+    setState(() => _focused = focused);
+    widget.onFocusChange?.call(focused);
+    if (focused) {
+      Scrollable.ensureVisible(
+        context,
+        alignment: 0.5,
+        duration: const Duration(milliseconds: 220),
+        curve: Curves.easeOutCubic,
+        alignmentPolicy: ScrollPositionAlignmentPolicy.explicit,
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final active = _focused || _hovered;
+    final color = widget.focusColor ?? RaphlexColors.focus;
+    return FocusableActionDetector(
+      focusNode: widget.focusNode,
+      autofocus: widget.autofocus,
+      actions: _actions,
+      shortcuts: _shortcuts,
+      mouseCursor: widget.onPressed != null
+          ? SystemMouseCursors.click
+          : MouseCursor.defer,
+      onShowFocusHighlight: (_) {},
+      onFocusChange: _handleFocus,
+      onShowHoverHighlight: (v) => setState(() => _hovered = v),
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: widget.onPressed,
+        onLongPress: widget.onLongPress,
+        onSecondaryTap: widget.onLongPress,
+        child: AnimatedScale(
+          scale: _focused ? widget.focusScale : (_hovered ? 1.02 : 1.0),
+          duration: const Duration(milliseconds: 160),
+          curve: Curves.easeOutCubic,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 160),
+            decoration: BoxDecoration(
+              borderRadius: widget.borderRadius,
+              border: widget.showBorder
+                  ? Border.all(
+                      color: _focused
+                          ? color
+                          : (_hovered ? Colors.white38 : Colors.transparent),
+                      width: 3,
+                      strokeAlign: BorderSide.strokeAlignOutside,
+                    )
+                  : null,
+              boxShadow: active && widget.showBorder
+                  ? [
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: 0.55),
+                        blurRadius: 18,
+                        spreadRadius: 1,
+                      ),
+                    ]
+                  : const [],
+            ),
+            child: ClipRRect(
+              borderRadius: widget.borderRadius,
+              child: widget.child,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ContextMenuIntent extends Intent {
+  const _ContextMenuIntent();
+}
+
+/// Kehrt bei Zurück/Escape/Backspace zur vorherigen Seite zurück
+/// (Fernbedienungs-"Zurück" wird von Flutter bereits als Pop gemeldet).
+class BackKeyScope extends StatelessWidget {
+  const BackKeyScope({super.key, required this.child, this.onBack});
+
+  final Widget child;
+  final VoidCallback? onBack;
+
+  @override
+  Widget build(BuildContext context) {
+    return CallbackShortcuts(
+      bindings: {
+        const SingleActivator(LogicalKeyboardKey.escape): () =>
+            onBack != null ? onBack!() : Navigator.maybePop(context),
+        const SingleActivator(LogicalKeyboardKey.goBack): () =>
+            onBack != null ? onBack!() : Navigator.maybePop(context),
+      },
+      child: child,
+    );
+  }
+}

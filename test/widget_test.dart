@@ -4,7 +4,7 @@ import 'package:raphlex/core/constants/app_info.dart';
 
 void main() {
   testWidgets('Startbildschirm zeigt App-Name und Copyright', (tester) async {
-    await tester.pumpWidget(const RaphlexApp());
+    await tester.pumpWidget(const RaphlexApp(home: StartScreen()));
     expect(find.text('Raphlex'), findsOneWidget);
     expect(find.text('${AppInfo.copyright} · MIT License'), findsOneWidget);
   });

@@ -1,12 +1,45 @@
-import 'package:material_ui/material_ui.dart';
+import 'dart:io';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:media_kit/media_kit.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:window_manager/window_manager.dart';
 
 import 'app.dart';
+import 'state/settings.dart';
+import 'ui/device.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   // Initialisiert libmpv (media_kit) einmalig für alle Plattformen.
   MediaKit.ensureInitialized();
-  runApp(const ProviderScope(child: RaphlexApp()));
+
+  if (Platform.isWindows || Platform.isLinux || Platform.isMacOS) {
+    await windowManager.ensureInitialized();
+    await windowManager.waitUntilReadyToShow(
+      const WindowOptions(
+        title: 'Raphlex',
+        minimumSize: Size(960, 600),
+        backgroundColor: Color(0xFF0B0B12),
+      ),
+      () async {
+        await windowManager.show();
+        await windowManager.focus();
+      },
+    );
+  }
+
+  final prefs = await SharedPreferences.getInstance();
+  final deviceType = await detectDeviceType();
+
+  runApp(
+    ProviderScope(
+      overrides: [
+        sharedPreferencesProvider.overrideWithValue(prefs),
+        deviceTypeProvider.overrideWithValue(deviceType),
+      ],
+      child: const RaphlexApp(),
+    ),
+  );
 }
