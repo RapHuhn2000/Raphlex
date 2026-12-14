@@ -9,6 +9,7 @@ import '../../ui/widgets/common.dart';
 import '../../ui/widgets/focusable.dart';
 import '../player/play_item.dart';
 import '../player/player_screen.dart';
+import 'nas_library_screen.dart';
 import 'nas_server.dart';
 import 'nas_service.dart';
 
@@ -70,8 +71,12 @@ class NasScreen extends ConsumerWidget {
                             title: s.label,
                             subtitle: '\\\\${s.host}\\${s.share}${s.user.isNotEmpty ? ' · ${s.user}' : ''}',
                             autofocus: i == 0,
-                            onPressed: () => pushPage(context, NasFolderScreen(server: s, path: '')),
+                            onPressed: () => pushPage(context, NasLibraryScreen(server: s)),
                             actions: [
+                              NasRoundAction(
+                                  icon: Icons.folder_open_rounded,
+                                  label: 'Ordner durchsuchen',
+                                  onPressed: () => pushPage(context, NasFolderScreen(server: s, path: ''))),
                               NasRoundAction(
                                   icon: Icons.edit_outlined,
                                   label: 'Bearbeiten',

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
 import 'dart:typed_data';
@@ -6,6 +7,7 @@ import 'dart:typed_data';
 import 'package:dart_smb2/dart_smb2.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'nas_library.dart';
 import 'nas_server.dart';
 
 /// Verbindungen zu NAS-Freigaben plus ein kleiner lokaler HTTP-Server,
@@ -82,9 +84,18 @@ class NasService {
 
   /// Lokale URL, unter der der Player die Datei [path] abspielen kann.
   Future<String> streamUrl(NasServer s, String path) async {
-    final http = await _ensureHttp();
+    await ready();
+    return urlFor(s.id, path);
+  }
+
+  /// Startet den lokalen HTTP-Server (für [urlFor]).
+  Future<void> ready() => _ensureHttp();
+
+  /// Wie [streamUrl], aber synchron – nur nach [ready] aufrufen.
+  String urlFor(String serverId, String path) {
+    final http = _http!;
     final segments = path.split('/').where((p) => p.isNotEmpty).map(Uri.encodeComponent);
-    return 'http://127.0.0.1:${http.port}/$_token/${Uri.encodeComponent(s.id)}/${segments.join('/')}';
+    return 'http://127.0.0.1:${http.port}/$_token/${Uri.encodeComponent(serverId)}/${segments.join('/')}';
   }
 
   Future<HttpServer> _ensureHttp() async {
@@ -115,7 +126,7 @@ class NasService {
       final range = parseRange(req.headers.value(HttpHeaders.rangeHeader), size);
       res.headers
         ..set(HttpHeaders.acceptRangesHeader, 'bytes')
-        ..contentType = ContentType('video', _mimeSubtype(path));
+        ..contentType = _contentType(path);
       if (range == null && req.headers.value(HttpHeaders.rangeHeader) != null) {
         res.statusCode = HttpStatus.requestedRangeNotSatisfiable;
         res.headers.set(HttpHeaders.contentRangeHeader, 'bytes */$size');
@@ -153,16 +164,19 @@ class NasService {
     }
   }
 
-  static String _mimeSubtype(String path) {
+  static ContentType _contentType(String path) {
     final ext = path.split('.').last.toLowerCase();
     return switch (ext) {
-      'mp4' || 'm4v' => 'mp4',
-      'mkv' => 'x-matroska',
-      'webm' => 'webm',
-      'avi' => 'x-msvideo',
-      'mov' => 'quicktime',
-      'ts' || 'm2ts' || 'mts' => 'mp2t',
-      _ => 'octet-stream',
+      'jpg' || 'jpeg' => ContentType('image', 'jpeg'),
+      'png' => ContentType('image', 'png'),
+      'webp' => ContentType('image', 'webp'),
+      'mp4' || 'm4v' => ContentType('video', 'mp4'),
+      'mkv' => ContentType('video', 'x-matroska'),
+      'webm' => ContentType('video', 'webm'),
+      'avi' => ContentType('video', 'x-msvideo'),
+      'mov' => ContentType('video', 'quicktime'),
+      'ts' || 'm2ts' || 'mts' => ContentType('video', 'mp2t'),
+      _ => ContentType('application', 'octet-stream'),
     };
   }
 
@@ -216,4 +230,24 @@ String nasErrorText(Object e) {
     };
   }
   return 'NAS-Fehler: $e';
+}
+
+/// [NasFs] über eine SMB-Freigabe (für den Mediathek-Scanner).
+class SmbNasFs implements NasFs {
+  SmbNasFs(this._pool);
+
+  final Smb2Pool _pool;
+
+  @override
+  Future<List<NasFsEntry>> list(String path) async => [
+        for (final e in await _pool.listDirectory(path))
+          if (e.name != '.' && e.name != '..') (name: e.name, isDirectory: e.isDirectory),
+      ];
+
+  @override
+  Future<String> readText(String path) async {
+    final stat = await _pool.stat(path);
+    if (stat.size > 512 * 1024) throw const FormatException('NFO zu groß');
+    return utf8.decode(await _pool.readFile(path), allowMalformed: true);
+  }
 }

@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:raphlex/features/nas/nas_library.dart';
 import 'package:raphlex/features/nas/nas_server.dart';
 import 'package:raphlex/features/nas/nas_service.dart';
 import 'package:raphlex/state/settings.dart';
@@ -45,6 +46,69 @@ void main() {
     expect(c2.read(nasServersProvider), isEmpty);
   });
 
+  test('Titel aus Dateinamen', () {
+    expect(cleanTitle('Der.Film.2019.German.1080p.BluRay.x264.mkv'), (title: 'Der Film', year: 2019));
+    expect(cleanTitle('Blade Runner 2049 (2017).mkv'), (title: 'Blade Runner 2049', year: 2017));
+    expect(cleanTitle('Inception.mkv'), (title: 'Inception', year: null));
+    expect(parseEpisode('Dark.S02E05.German.mkv')?.season, 2);
+    expect(parseEpisode('dark 1x07.mkv')?.episode, 7);
+    expect(parseEpisode('2001 A Space Odyssey.mkv'), isNull);
+  });
+
+  test('Mediathek: Filme und Serien wie bei Kodi', () async {
+    final fs = _MapFs({
+      'Filme/Inception (2010)/Inception.mkv': '',
+      'Filme/Inception (2010)/poster.jpg': '',
+      'Filme/Inception (2010)/fanart.jpg': '',
+      'Filme/Inception (2010)/movie.nfo':
+          '<?xml version="1.0"?><movie><title>Inception</title><year>2010</year>'
+              '<plot>Traum im Traum.</plot><genre>Sci-Fi</genre><genre>Action</genre>'
+              '<ratings><rating name="imdb"><value>8.8</value></rating></ratings>'
+              '<runtime>148</runtime></movie>',
+      'Filme/Der.Pate.1972.German.1080p.mkv': '',
+      'Filme/Der.Pate.1972.German.1080p-poster.jpg': '',
+      'Filme/notiz.txt': '',
+      'Serien/Dark/tvshow.nfo': '<tvshow><title>Dark</title><plot>Winden.</plot></tvshow>',
+      'Serien/Dark/poster.jpg': '',
+      'Serien/Dark/season02-poster.jpg': '',
+      'Serien/Dark/Staffel 1/Dark.S01E01.Geheimnisse.mkv': '',
+      'Serien/Dark/Staffel 1/Dark.S01E02.mkv': '',
+      'Serien/Dark/Staffel 1/Dark.S01E02.nfo':
+          '<episodedetails><title>Lügen</title><season>1</season><episode>2</episode></episodedetails>',
+      'Serien/Dark/Staffel 1/Dark.S01E01.Geheimnisse-thumb.jpg': '',
+      'Serien/Dark/Season 2/Dark.S02E01.mkv': '',
+      'Serien/Dark/@eaDir/Dark.S01E01.mkv': '',
+      'Lost.S01E01.Pilot.mkv': '',
+    });
+    final lib = await NasScanner(fs).scan();
+
+    expect(lib.movies.map((m) => m.title), ['Der Pate', 'Inception']);
+    final inception = lib.movies[1];
+    expect(inception.year, 2010);
+    expect(inception.rating, 8.8);
+    expect(inception.genre, 'Sci-Fi, Action');
+    expect(inception.runtime, 148);
+    expect(inception.poster, 'Filme/Inception (2010)/poster.jpg');
+    expect(inception.fanart, 'Filme/Inception (2010)/fanart.jpg');
+    final pate = lib.movies[0];
+    expect(pate.year, 1972);
+    expect(pate.poster, 'Filme/Der.Pate.1972.German.1080p-poster.jpg');
+
+    expect(lib.shows.map((s) => s.title), ['Dark', 'Lost']);
+    final dark = lib.shows[0];
+    expect(dark.plot, 'Winden.');
+    expect(dark.poster, 'Serien/Dark/poster.jpg');
+    expect(dark.seasons, [1, 2]);
+    expect(dark.seasonPosters[2], 'Serien/Dark/season02-poster.jpg');
+    expect(dark.episodes.map((e) => '${e.season}x${e.episode} ${e.title}'),
+        ['1x1 Geheimnisse', '1x2 Lügen', '2x1 Folge 1']);
+    expect(dark.episodes.first.thumb, 'Serien/Dark/Staffel 1/Dark.S01E01.Geheimnisse-thumb.jpg');
+    expect(lib.shows[1].episodes.single.title, 'Pilot');
+
+    final roundTrip = decodeLibrary(encodeLibrary(lib));
+    expect(roundTrip.toJson(), lib.toJson());
+  });
+
   // Ende-zu-Ende gegen einen echten SMB-Server, nur wenn einer konfiguriert ist:
   // NAS_TEST_HOST, NAS_TEST_SHARE, NAS_TEST_USER, NAS_TEST_PASSWORD, NAS_TEST_FILE.
   final env = Platform.environment;
@@ -85,4 +149,30 @@ void main() {
     expect(bad.statusCode, 403);
     await bad.drain<void>();
   }, skip: env['NAS_TEST_HOST'] == null ? 'kein Test-NAS konfiguriert' : false);
+}
+
+class _MapFs implements NasFs {
+  _MapFs(this.files);
+
+  /// Pfad → Inhalt (Ordner ergeben sich aus den Pfaden).
+  final Map<String, String> files;
+
+  @override
+  Future<List<NasFsEntry>> list(String path) async {
+    final prefix = path.isEmpty ? '' : '$path/';
+    final out = <String, bool>{};
+    for (final f in files.keys.where((f) => f.startsWith(prefix))) {
+      final rest = f.substring(prefix.length);
+      final slash = rest.indexOf('/');
+      if (slash < 0) {
+        out[rest] = false;
+      } else {
+        out[rest.substring(0, slash)] = true;
+      }
+    }
+    return [for (final e in out.entries) (name: e.key, isDirectory: e.value)];
+  }
+
+  @override
+  Future<String> readText(String path) async => files[path]!;
 }
