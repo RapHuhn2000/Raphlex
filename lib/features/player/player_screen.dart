@@ -17,12 +17,15 @@ import '../../data/xtream/xtream_client.dart';
 import '../../state/live_state.dart';
 import '../../state/providers.dart';
 import '../../state/settings.dart';
+import '../../ui/device.dart';
+import '../../ui/nav.dart';
 import '../../ui/theme/raphlex_theme.dart';
 import '../../ui/widgets/common.dart';
 import '../../ui/widgets/focusable.dart';
 import '../../ui/widgets/net_image.dart';
 import '../downloads/download_manager.dart';
 import '../live/channel_logos.dart';
+import '../live/multiview_screen.dart';
 import 'play_item.dart';
 import '../../ui/widgets/tv_text_gate.dart';
 
@@ -95,6 +98,19 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
   // Nach der hellsten Stufe geht es bei 5 % weiter und wieder hoch bis 100 %.
   static const _pictureSteps = [1.0, 1.15, 1.3, 1.5, 0.05, 0.1, 0.2, 0.35, 0.5, 0.7, 0.85];
 
+  /// Lautstärke 0–1: am PC die des Players (gemerkt), am Handy die Medienlautstärke.
+  late double _volume =
+      _isDesktop ? ref.read(sharedPreferencesProvider).getDouble(_kVolume) ?? 1.0 : 1.0;
+  double _volumeBeforeMute = 1.0;
+  static const _kVolume = 'player.volume';
+
+  /// Android: Aufrufe für Übertragen und Bild-in-Bild (MainActivity).
+  static const _screen = MethodChannel('raphlex/screen');
+  bool _inPip = false;
+
+  /// Der Player ist für die Mehrfachansicht angehalten: nicht neu verbinden.
+  bool _away = false;
+
   PlayItem get _item => widget.queue.items[_index];
 
   @override
@@ -129,6 +145,13 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
       SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
       VolumeController.instance.showSystemUI = false;
     }
+    if (_isDesktop) _player.setVolume(_volume * 100);
+    if (_isMobile && ref.read(deviceTypeProvider) != DeviceType.tv) {
+      // Folgt auch den Lautstärketasten und der Wischgeste.
+      _subs.add(VolumeController.instance.addListener((v) {
+        if (mounted) setState(() => _volume = v);
+      }));
+    }
     _open(_index, start: widget.queue.startPosition);
   }
 
@@ -142,6 +165,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
     for (final s in _subs) {
       s.cancel();
     }
+    if (Platform.isAndroid) _screen.setMethodCallHandler(null);
     _player.dispose();
     _rootFocus.dispose();
     _playButtonFocus.dispose();
@@ -245,7 +269,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
   }
 
   void _onCompleted(bool done) {
-    if (!done || !mounted) return;
+    if (!done || !mounted || _away) return;
     final item = _item;
     if (item.isLive) {
       _retry();
@@ -263,7 +287,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
   }
 
   void _onError(String message) {
-    if (!mounted) return;
+    if (!mounted || _away) return;
     if (_item.isLive && _retries < 3) {
       _retry();
       return;
@@ -274,7 +298,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
   void _retry() {
     _retries++;
     Future<void>.delayed(const Duration(seconds: 2), () {
-      if (mounted) _open(_index);
+      if (mounted && !_away) _open(_index);
     });
   }
 
@@ -374,6 +398,98 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
   void _skipIntro() {
     final secs = ref.read(settingsProvider).introSkipSeconds;
     _seek(Duration(seconds: secs));
+  }
+
+  void _setVolume(double v) {
+    setState(() => _volume = v);
+    if (_isDesktop) {
+      _player.setVolume(v * 100);
+      ref.read(sharedPreferencesProvider).setDouble(_kVolume, v);
+    } else {
+      VolumeController.instance.setVolume(v);
+    }
+    _bumpOverlay();
+  }
+
+  void _toggleMute() {
+    if (_volume > 0) {
+      _volumeBeforeMute = _volume;
+      _setVolume(0);
+    } else {
+      _setVolume(_volumeBeforeMute);
+    }
+  }
+
+  // ------------------------------------------------------- Bildschirm teilen
+
+  Future<void> _shareScreen() async {
+    _hideTimer?.cancel();
+    final multi = _item.isLive && _item.channel != null;
+    final choice = await showDialog<String>(
+      context: context,
+      builder: (context) => SimpleDialog(
+        title: const Text('Bildschirm teilen'),
+        children: [
+          for (final (id, icon, label) in [
+            ('cast', Icons.cast_rounded, 'Auf den Fernseher übertragen'),
+            if (multi) ('multi', Icons.grid_view_rounded, 'Zwei Sender gleichzeitig'),
+            ('pip', Icons.picture_in_picture_alt_rounded, 'Kleines Fenster'),
+          ])
+            SimpleDialogOption(
+              onPressed: () => Navigator.pop(context, id),
+              child: Row(children: [Icon(icon), const SizedBox(width: 12), Text(label)]),
+            ),
+        ],
+      ),
+    );
+    if (!mounted) return;
+    switch (choice) {
+      case 'cast':
+        if (await _screen.invokeMethod<bool>('cast') != true && mounted) {
+          _flashGesture('Übertragen wird von diesem Gerät nicht angeboten');
+        }
+      case 'multi':
+        await _openMultiview();
+      case 'pip':
+        await _enterPip();
+      default:
+        _bumpOverlay();
+    }
+  }
+
+  Future<void> _openMultiview() async {
+    final channel = _item.channel;
+    if (channel == null) return;
+    // Erst anhalten: viele Anbieter erlauben nur wenige Verbindungen.
+    _away = true;
+    await _player.stop();
+    if (!mounted) return;
+    await pushPage(
+      context,
+      MultiviewScreen(
+        candidates: [for (final i in widget.queue.items) if (i.channel != null) i.channel!],
+        first: channel,
+      ),
+    );
+    if (!mounted) return;
+    _away = false;
+    WakelockPlus.enable();
+    await _open(_index);
+  }
+
+  Future<void> _enterPip() async {
+    _screen.setMethodCallHandler((call) async {
+      if (!mounted) return;
+      if (call.method == 'pipChanged') {
+        setState(() => _inPip = call.arguments == true);
+      } else if (call.method == 'pipClosed') {
+        await _player.pause();
+      }
+    });
+    _hideOverlay();
+    if (await _screen.invokeMethod<bool>('pip') != true && mounted) {
+      _flashGesture('Kleines Fenster wird von diesem Gerät nicht unterstützt');
+    }
   }
 
   Future<void> _toggleFullscreen() async {
@@ -745,7 +861,8 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
                           style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
                     ),
                   ),
-                IgnorePointer(
+                // Im kleinen Fenster nur das Bild, keine Bedienelemente.
+                if (!_inPip) IgnorePointer(
                   ignoring: !_overlay,
                   child: AnimatedOpacity(
                     opacity: _overlay ? 1 : 0,
@@ -894,6 +1011,8 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
                       label: 'Helligkeit ${(_picture * 100).round()} %',
                       onPressed: _cyclePicture,
                     ),
+                    if (!isTvDevice(context))
+                      _VolumeBar(value: _volume, onChanged: _setVolume, onMute: _toggleMute),
                     _CtrlButton(icon: Icons.audiotrack_rounded, label: 'Tonspur', onPressed: _chooseAudio),
                     _CtrlButton(icon: Icons.subtitles_rounded, label: 'Untertitel', onPressed: _chooseSubtitle),
                     _CtrlButton(icon: Icons.aspect_ratio_rounded, label: _aspect.label, onPressed: _cycleAspect),
@@ -904,6 +1023,12 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
                     ),
                     if (item.channel != null && item.isLive)
                       _CtrlButton(icon: Icons.star_outline_rounded, label: 'Favorit', onPressed: _toggleFavorite),
+                    if (Platform.isAndroid && !isTvDevice(context))
+                      _CtrlButton(
+                        icon: Icons.screen_share_rounded,
+                        label: 'Bildschirm teilen',
+                        onPressed: _shareScreen,
+                      ),
                     if (_isDesktop)
                       _CtrlButton(
                         icon: _fullscreen ? Icons.fullscreen_exit_rounded : Icons.fullscreen_rounded,
@@ -988,6 +1113,49 @@ class _CtrlButton extends StatelessWidget {
               size: primary ? 34 : 26,
               color: enabled ? Colors.white : Colors.white30),
         ),
+      ),
+    );
+  }
+}
+
+/// Lautstärkeregler mit Stummschalter (PC und Handy).
+class _VolumeBar extends StatelessWidget {
+  const _VolumeBar({required this.value, required this.onChanged, required this.onMute});
+
+  final double value;
+  final ValueChanged<double> onChanged;
+  final VoidCallback onMute;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 260,
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(40),
+      ),
+      padding: const EdgeInsets.only(right: 14),
+      child: Row(
+        children: [
+          IconButton(
+            tooltip: value > 0 ? 'Stumm' : 'Ton an',
+            color: Colors.white,
+            icon: Icon(value == 0
+                ? Icons.volume_off_rounded
+                : value < 0.5
+                    ? Icons.volume_down_rounded
+                    : Icons.volume_up_rounded),
+            onPressed: onMute,
+          ),
+          Expanded(
+            child: Slider(
+              value: value.clamp(0.0, 1.0),
+              label: 'Lautstärke',
+              onChanged: onChanged,
+            ),
+          ),
+          Text('${(value * 100).round()} %'),
+        ],
       ),
     );
   }
