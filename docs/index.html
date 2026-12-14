@@ -10,34 +10,41 @@
 <meta property="og:description" content="Live-TV, TV-Guide, Filme, Serien und Downloads. Für Android TV, Fire TV, Android, Windows und Linux. Kostenlos und Open Source.">
 <meta property="og:image" content="https://raphuhn2000.github.io/Raphlex/assets/og.jpg">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="theme-color" content="#04050D">
+<meta name="theme-color" content="#0A0718">
 <link rel="icon" href="assets/favicon.png">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
-<link rel="preload" href="assets/fonts/Orbitron.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/Exo2.woff2" as="font" type="font/woff2" crossorigin>
 <style>
-@font-face{font-family:"Orbitron";src:url(assets/fonts/Orbitron.woff2) format("woff2");font-weight:400 900;font-display:swap}
 @font-face{font-family:"Exo 2";src:url(assets/fonts/Exo2.woff2) format("woff2");font-weight:100 900;font-display:swap}
 :root{
-  --bg:#04050D;--bg2:#0a0c1c;--card:rgba(20,22,48,.55);--line:rgba(124,77,255,.22);--line2:rgba(0,229,255,.35);
-  --text:#eef1ff;--muted:#9aa0c3;--cyan:#00E5FF;--violet:#7C4DFF;--magenta:#FF2BD6;
-  --grad:linear-gradient(100deg,var(--cyan),var(--violet) 55%,var(--magenta));
-  --radius:18px;--head:"Orbitron",system-ui,sans-serif;
+  --bg:#0A0718;--bg2:#110E26;--card:rgba(22,18,48,.6);--line:rgba(129,140,248,.2);--line2:rgba(94,234,212,.45);
+  --text:#EFF3FF;--muted:#8C96BC;--cyan:#5EEAD4;--violet:#818CF8;--magenta:#C084FC;
+  --grad:linear-gradient(100deg,#5EEAD4,#818CF8 50%,#C084FC);
+  --radius:20px;--head:"Exo 2",system-ui,sans-serif;
 }
 *{box-sizing:border-box;margin:0;padding:0}
 html{scroll-behavior:smooth}
 body{background:var(--bg);color:var(--text);font:17px/1.6 "Exo 2",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:hidden}
-body::before{content:"";position:fixed;inset:0;z-index:-2;background:
-  linear-gradient(rgba(124,77,255,.06) 1px,transparent 1px) 0 0/48px 48px,
-  linear-gradient(90deg,rgba(124,77,255,.06) 1px,transparent 1px) 0 0/48px 48px;
-  mask-image:radial-gradient(ellipse at 50% 0%,#000 0%,transparent 70%);-webkit-mask-image:radial-gradient(ellipse at 50% 0%,#000 0%,transparent 70%)}
+html{background:#0A0718}
+body{background:linear-gradient(180deg,#0A0718 0%,#070A1C 50%,#080414 100%)}
+body::before{content:"";position:fixed;inset:0;z-index:-2;pointer-events:none;background:
+  radial-gradient(900px 600px at 0% 0%,rgba(94,234,212,.16),transparent 60%),
+  radial-gradient(900px 600px at 100% 0%,rgba(192,132,252,.16),transparent 60%),
+  radial-gradient(1000px 600px at 50% 110%,rgba(129,140,248,.16),transparent 60%)}
+body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.55;background-image:
+  radial-gradient(1px 1px at 12% 18%,#fff,transparent),radial-gradient(1px 1px at 27% 62%,#fff,transparent),
+  radial-gradient(1.5px 1.5px at 44% 12%,#fff,transparent),radial-gradient(1px 1px at 58% 78%,#fff,transparent),
+  radial-gradient(1px 1px at 71% 33%,#fff,transparent),radial-gradient(1.5px 1.5px at 86% 66%,#fff,transparent),
+  radial-gradient(1px 1px at 93% 14%,#fff,transparent),radial-gradient(1px 1px at 6% 84%,#fff,transparent),
+  radial-gradient(1px 1px at 36% 92%,#fff,transparent),radial-gradient(1px 1px at 79% 92%,#fff,transparent);
+  background-size:600px 600px}
 a{color:inherit;text-decoration:none}
 .wrap{max-width:1180px;margin:0 auto;padding:0 24px}
 .grad{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
-h1,h2,h3{font-family:var(--head);letter-spacing:.5px}
+h1,h2,h3{font-family:var(--head);font-weight:800;letter-spacing:.15em}
 
 /* Nav */
-nav{position:sticky;top:0;z-index:30;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);background:rgba(4,5,13,.7);border-bottom:1px solid rgba(124,77,255,.15)}
+nav{position:sticky;top:0;z-index:30;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);background:rgba(4,5,13,.7);border-bottom:1px solid rgba(129,140,248,.15)}
 nav .wrap{display:flex;align-items:center;gap:28px;height:68px}
 .brand{display:flex;align-items:center;gap:10px;font-family:var(--head);font-weight:800;font-size:20px;letter-spacing:3px}
 .brand img{width:34px;height:34px;border-radius:9px}
@@ -50,10 +57,10 @@ nav .btn{padding:10px 18px;font-size:14px}
 /* Buttons */
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;padding:15px 26px;border-radius:14px;font-family:var(--head);font-weight:700;font-size:15px;letter-spacing:1px;text-transform:uppercase;transition:transform .15s,box-shadow .2s,background .2s,border-color .2s;cursor:pointer;border:0;white-space:nowrap}
 .btn svg{width:20px;height:20px;flex:0 0 20px}
-.btn-primary{background:var(--grad);color:#05060f;box-shadow:0 0 0 1px rgba(255,255,255,.12) inset,0 10px 40px -10px rgba(0,229,255,.7),0 10px 50px -12px rgba(255,43,214,.55)}
-.btn-primary:hover{transform:translateY(-2px);box-shadow:0 0 0 1px rgba(255,255,255,.2) inset,0 14px 50px -10px rgba(0,229,255,.9),0 14px 60px -12px rgba(255,43,214,.7)}
-.btn-ghost{background:rgba(124,77,255,.08);border:1px solid var(--line);color:var(--text)}
-.btn-ghost:hover{border-color:var(--cyan);box-shadow:0 0 24px -6px rgba(0,229,255,.6)}
+.btn-primary{background:var(--grad);color:#0A0718;font-weight:800;box-shadow:0 0 0 1px rgba(255,255,255,.12) inset,0 10px 40px -10px rgba(94,234,212,.7),0 10px 50px -12px rgba(192,132,252,.55)}
+.btn-primary:hover{transform:translateY(-2px);box-shadow:0 0 0 1px rgba(255,255,255,.2) inset,0 14px 50px -10px rgba(94,234,212,.9),0 14px 60px -12px rgba(192,132,252,.7)}
+.btn-ghost{background:rgba(129,140,248,.08);border:1px solid var(--line);color:var(--text)}
+.btn-ghost:hover{border-color:var(--cyan);box-shadow:0 0 24px -6px rgba(94,234,212,.6)}
 .btn-big{padding:18px 32px;font-size:16px;border-radius:16px}
 .btn-big small{display:block;font-family:"Exo 2",sans-serif;font-size:13px;letter-spacing:0;text-transform:none;font-weight:600;opacity:.75;margin-top:3px}
 .btn-big span{text-align:left;line-height:1.2}
@@ -62,30 +69,30 @@ nav .btn{padding:10px 18px;font-size:14px}
 /* Hero */
 .hero{position:relative;padding:84px 0 40px;text-align:center}
 .hero::before{content:"";position:absolute;inset:-120px 0 auto;height:820px;z-index:-1;pointer-events:none;background:
-  radial-gradient(520px 320px at 30% 30%,rgba(0,229,255,.22),transparent 70%),
-  radial-gradient(520px 320px at 70% 25%,rgba(255,43,214,.2),transparent 70%),
-  radial-gradient(600px 360px at 50% 60%,rgba(124,77,255,.22),transparent 70%)}
-.pill{display:inline-flex;align-items:center;gap:10px;padding:7px 16px;border:1px solid var(--line);border-radius:999px;background:rgba(124,77,255,.08);color:var(--muted);font-size:14px;margin-bottom:28px}
+  radial-gradient(520px 320px at 25% 25%,rgba(94,234,212,.18),transparent 70%),
+  radial-gradient(520px 320px at 75% 20%,rgba(192,132,252,.18),transparent 70%),
+  radial-gradient(600px 360px at 50% 65%,rgba(129,140,248,.16),transparent 70%)}
+.pill{display:inline-flex;align-items:center;gap:10px;padding:7px 16px;border:1px solid var(--line);border-radius:999px;background:rgba(129,140,248,.08);color:var(--muted);font-size:14px;margin-bottom:28px}
 .pill b{color:var(--cyan);font-weight:700}
 @media(max-width:520px){.pill{font-size:12.5px;padding:6px 12px}.pill b{white-space:nowrap}}
 .dot{width:8px;height:8px;border-radius:50%;background:var(--cyan);box-shadow:0 0 12px var(--cyan);animation:pulse 2s infinite}
 @keyframes pulse{50%{opacity:.35}}
-h1{font-size:clamp(38px,7.2vw,84px);line-height:1.04;font-weight:900;letter-spacing:1px;margin-bottom:24px;text-transform:uppercase}
-h1 .grad{filter:drop-shadow(0 0 28px rgba(124,77,255,.45))}
+h1{font-size:clamp(36px,7vw,80px);line-height:1.06;font-weight:800;letter-spacing:.12em;margin-bottom:24px;text-transform:uppercase}
+h1 .grad{filter:drop-shadow(0 0 30px rgba(129,140,248,.35))}
 .lead{font-size:clamp(18px,2.2vw,22px);color:var(--muted);max-width:740px;margin:0 auto 38px}
 .lead b{color:var(--text);font-weight:600}
 .cta{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;align-items:center}
 .alt{margin-top:18px;color:var(--muted);font-size:15px;display:flex;gap:6px 16px;justify-content:center;flex-wrap:wrap}
-.alt a{color:var(--text);border-bottom:1px dashed rgba(0,229,255,.5)}
+.alt a{color:var(--text);border-bottom:1px dashed rgba(94,234,212,.5)}
 .alt a:hover{color:var(--cyan)}
 
 /* Device frame */
 .tv{margin:72px auto 0;max-width:1040px;position:relative}
 .tv::before{content:"";position:absolute;inset:8% 4% -6%;background:var(--grad);filter:blur(70px);opacity:.35;z-index:-1;border-radius:40px}
-.tv-frame{background:#03040a;border-radius:22px;padding:12px;box-shadow:0 0 0 1px rgba(0,229,255,.25),0 0 0 2px rgba(124,77,255,.12),0 50px 120px -40px rgba(0,0,0,.9)}
-.screen{border-radius:12px;overflow:hidden;background:#060815;aspect-ratio:16/9}
+.tv-frame{background:#07051a;border-radius:22px;padding:12px;box-shadow:0 0 0 1px rgba(94,234,212,.25),0 0 0 2px rgba(129,140,248,.12),0 50px 120px -40px rgba(0,0,0,.9)}
+.screen{border-radius:12px;overflow:hidden;background:#0A0718;aspect-ratio:16/9}
 .screen img,.shot img{display:block;width:100%;height:auto}
-.tv-stand{width:22%;height:12px;margin:0 auto;background:linear-gradient(#11132a,#05060f);border-radius:0 0 14px 14px}
+.tv-stand{width:22%;height:12px;margin:0 auto;background:linear-gradient(#161230,#0A0718);border-radius:0 0 14px 14px}
 
 /* Stats */
 .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:70px}
@@ -96,7 +103,7 @@ h1 .grad{filter:drop-shadow(0 0 28px rgba(124,77,255,.45))}
 
 /* Sections */
 section{padding:100px 0}
-.kicker{font-family:var(--head);color:var(--cyan);font-weight:700;letter-spacing:4px;text-transform:uppercase;font-size:12.5px;margin-bottom:14px;text-shadow:0 0 14px rgba(0,229,255,.6)}
+.kicker{font-family:var(--head);color:var(--cyan);font-weight:700;letter-spacing:4px;text-transform:uppercase;font-size:12.5px;margin-bottom:14px;text-shadow:0 0 14px rgba(94,234,212,.6)}
 h2{font-size:clamp(28px,4.2vw,46px);line-height:1.15;margin-bottom:16px;font-weight:800;text-transform:uppercase}
 .sub{color:var(--muted);font-size:19px;max-width:660px}
 .head{margin-bottom:50px}
@@ -106,30 +113,30 @@ h2{font-size:clamp(28px,4.2vw,46px);line-height:1.15;margin-bottom:16px;font-wei
 @media(max-width:960px){.grid{grid-template-columns:repeat(2,1fr)}}
 @media(max-width:620px){.grid{grid-template-columns:1fr}}
 .card{position:relative;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:28px;transition:border-color .25s,transform .25s,box-shadow .25s;overflow:hidden}
-.card:hover{border-color:var(--line2);transform:translateY(-4px);box-shadow:0 20px 50px -25px rgba(0,229,255,.5)}
+.card:hover{border-color:var(--line2);transform:translateY(-4px);box-shadow:0 20px 50px -25px rgba(94,234,212,.5)}
 .card .icon{width:50px;height:50px;border-radius:14px;display:grid;place-items:center;margin-bottom:18px;color:#fff;background:linear-gradient(135deg,var(--c1,var(--cyan)),var(--c2,var(--violet)));box-shadow:0 8px 24px -8px var(--c1,var(--cyan))}
 .card .icon svg{width:25px;height:25px}
 .card h3{font-size:17px;margin-bottom:8px;text-transform:uppercase;letter-spacing:1px}
 .card p{color:var(--muted);font-size:16px}
-.card.new::after{content:"NEU";position:absolute;top:18px;right:18px;font-family:var(--head);font-size:11px;font-weight:700;letter-spacing:2px;padding:3px 10px;border-radius:999px;color:#05060f;background:var(--magenta);box-shadow:0 0 14px rgba(255,43,214,.7)}
+.card.new::after{content:"NEU";position:absolute;top:18px;right:18px;font-family:var(--head);font-size:11px;font-weight:700;letter-spacing:2px;padding:3px 10px;border-radius:999px;color:#0A0718;background:var(--magenta);box-shadow:0 0 14px rgba(192,132,252,.7)}
 
 /* Gallery */
 .tabs{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-bottom:28px}
-.tabs button{font-family:var(--head);font-size:13px;letter-spacing:1px;text-transform:uppercase;font-weight:600;color:var(--muted);background:rgba(124,77,255,.07);border:1px solid var(--line);border-radius:12px;padding:10px 16px;cursor:pointer;transition:all .15s}
+.tabs button{font-family:var(--head);font-size:13px;letter-spacing:1px;text-transform:uppercase;font-weight:600;color:var(--muted);background:rgba(129,140,248,.07);border:1px solid var(--line);border-radius:12px;padding:10px 16px;cursor:pointer;transition:all .15s}
 .tabs button:hover{color:var(--text);border-color:var(--line2)}
-.tabs button[aria-selected=true]{color:#05060f;background:var(--cyan);border-color:transparent;box-shadow:0 0 22px -4px var(--cyan)}
-.shot{max-width:1040px;margin:0 auto;border-radius:16px;overflow:hidden;border:1px solid var(--line2);box-shadow:0 0 0 1px rgba(124,77,255,.15),0 40px 100px -40px rgba(124,77,255,.6)}
+.tabs button[aria-selected=true]{color:#0A0718;background:var(--cyan);border-color:transparent;box-shadow:0 0 22px -4px var(--cyan)}
+.shot{max-width:1040px;margin:0 auto;border-radius:16px;overflow:hidden;border:1px solid var(--line2);box-shadow:0 0 0 1px rgba(129,140,248,.15),0 40px 100px -40px rgba(129,140,248,.6)}
 .shot img{transition:opacity .25s}
 .cap{text-align:center;color:var(--muted);margin-top:16px;min-height:1.6em}
 .phones{display:flex;gap:28px;justify-content:center;margin-top:80px;flex-wrap:wrap;align-items:center}
-.phone{width:230px;border-radius:34px;padding:9px;background:#03040a;box-shadow:0 0 0 1px rgba(0,229,255,.25),0 30px 80px -30px rgba(124,77,255,.7)}
+.phone{width:230px;border-radius:34px;padding:9px;background:#07051a;box-shadow:0 0 0 1px rgba(94,234,212,.25),0 30px 80px -30px rgba(129,140,248,.7)}
 .phone:nth-child(2){transform:translateY(30px)}
 .phone img{display:block;width:100%;height:auto;border-radius:26px}
 .phones .txt{max-width:360px}
 @media(max-width:760px){.phone{width:44%}.phone:nth-child(2){transform:none}.phones .txt{text-align:center}}
 
 /* Download */
-.dl{position:relative;border-radius:28px;padding:64px 36px;background:radial-gradient(600px 300px at 20% 0%,rgba(0,229,255,.16),transparent 70%),radial-gradient(600px 300px at 80% 0%,rgba(255,43,214,.14),transparent 70%),var(--bg2);border:1px solid var(--line)}
+.dl{position:relative;border-radius:28px;padding:64px 36px;background:radial-gradient(600px 300px at 20% 0%,rgba(94,234,212,.16),transparent 70%),radial-gradient(600px 300px at 80% 0%,rgba(192,132,252,.14),transparent 70%),var(--bg2);border:1px solid var(--line)}
 @media(max-width:560px){.dl{padding:48px 18px}}
 .plats{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:44px}
 @media(max-width:1000px){.plats{grid-template-columns:repeat(2,1fr)}}
@@ -142,7 +149,7 @@ h2{font-size:clamp(28px,4.2vw,46px);line-height:1.15;margin-bottom:16px;font-wei
 .plat p{color:var(--muted);font-size:14.5px;flex:1}
 .plat .btn{margin-top:14px;width:100%;padding:13px 16px;font-size:13px}
 .plat .more{font-size:13.5px;color:var(--muted);margin-top:8px;text-align:center}
-.plat .more a{color:var(--text);border-bottom:1px dashed rgba(0,229,255,.5)}
+.plat .more a{color:var(--text);border-bottom:1px dashed rgba(94,234,212,.5)}
 .plat .size{font-size:12.5px;color:var(--muted);text-align:center;margin-top:6px;min-height:1.2em}
 .rel{color:var(--muted);font-size:15px;margin-top:30px;text-align:center}
 .rel a{color:var(--cyan)}
@@ -151,11 +158,11 @@ h2{font-size:clamp(28px,4.2vw,46px);line-height:1.15;margin-bottom:16px;font-wei
 .steps{display:grid;grid-template-columns:repeat(3,1fr);gap:30px 18px;counter-reset:s}
 @media(max-width:860px){.steps{grid-template-columns:1fr}}
 .step{position:relative;padding:34px 26px 26px;border-radius:var(--radius);border:1px solid var(--line);background:var(--card)}
-.step::before{counter-increment:s;content:"0" counter(s);position:absolute;top:-18px;left:24px;font-family:var(--head);font-weight:800;font-size:15px;padding:6px 12px;border-radius:10px;color:#05060f;background:var(--grad)}
+.step::before{counter-increment:s;content:"0" counter(s);position:absolute;top:-18px;left:24px;font-family:var(--head);font-weight:800;font-size:15px;padding:6px 12px;border-radius:10px;color:#0A0718;background:var(--grad)}
 .step h3{margin-bottom:8px;font-size:17px;text-transform:uppercase;letter-spacing:1px}
 .step p{color:var(--muted);font-size:16px}
 .step b{color:var(--text)}
-code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:rgba(0,229,255,.1);color:var(--cyan);padding:2px 6px;border-radius:6px;font-size:.88em}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:rgba(94,234,212,.1);color:var(--cyan);padding:2px 6px;border-radius:6px;font-size:.88em}
 
 /* FAQ */
 details{border:1px solid var(--line);border-radius:14px;background:var(--card);padding:18px 22px;margin-bottom:12px;transition:border-color .2s}
@@ -171,7 +178,7 @@ details b{color:var(--text)}
 .final{text-align:center;padding:90px 0 110px}
 .final h2{font-size:clamp(28px,5vw,54px)}
 
-footer{border-top:1px solid rgba(124,77,255,.15);padding:40px 0;color:var(--muted);font-size:15px}
+footer{border-top:1px solid rgba(129,140,248,.15);padding:40px 0;color:var(--muted);font-size:15px}
 footer .wrap{display:flex;gap:20px;flex-wrap:wrap;align-items:center;justify-content:space-between}
 footer a:hover{color:var(--cyan)}
 footer .brand{color:var(--text);font-size:17px}
@@ -208,20 +215,20 @@ footer .brand{color:var(--text);font-size:17px}
 
 <header class="hero">
   <div class="wrap">
-    <div class="pill"><span class="dot"></span><b id="ver">Version 1.0.0</b> · kostenlos · Open Source · ohne Werbung</div>
+    <div class="pill"><span class="dot"></span><b id="ver">Neueste Version</b> · kostenlos · Open Source · ohne Werbung</div>
     <h1>IPTV.<br><span class="grad">Neu gedacht.</span></h1>
     <p class="lead">Raphlex ist dein Player für <b>Xtream-Codes</b>: Live-TV mit TV-Guide und Catch-up, Filme, Serien und Downloads für unterwegs. Gebaut für die Fernbedienung, genauso stark auf Handy und PC.</p>
     <div class="cta">
-      <a class="btn btn-primary btn-big js-main" href="https://github.com/RapHuhn2000/Raphlex/releases/download/v1.0.0/Raphlex-1.0.0-android-universal.apk">
+      <a class="btn btn-primary btn-big js-main" href="https://github.com/RapHuhn2000/Raphlex/releases/latest/download/Raphlex-android-universal.apk">
         <svg><use href="#i-dl"/></svg><span><span class="js-main-label">Download für Android &amp; Fire TV</span><small class="js-main-sub">APK · direkt installieren</small></span>
       </a>
       <a class="btn btn-ghost btn-big" href="#galerie"><span>Ansehen<small>Screenshots der App</small></span></a>
     </div>
     <div class="alt">
       <span>Auch für</span>
-      <a class="js-dl" data-k="win" href="https://github.com/RapHuhn2000/Raphlex/releases/download/v1.0.0/Raphlex-1.0.0-windows-x64-setup.exe">Windows</a>
-      <a class="js-dl" data-k="linux" href="https://github.com/RapHuhn2000/Raphlex/releases/download/v1.0.0/Raphlex-1.0.0-linux-x86_64.AppImage">Linux</a>
-      <a class="js-dl" data-k="apk" href="https://github.com/RapHuhn2000/Raphlex/releases/download/v1.0.0/Raphlex-1.0.0-android-universal.apk">Android</a>
+      <a class="js-dl" data-k="win" href="https://github.com/RapHuhn2000/Raphlex/releases/latest/download/Raphlex-windows-x64-setup.exe">Windows</a>
+      <a class="js-dl" data-k="linux" href="https://github.com/RapHuhn2000/Raphlex/releases/latest/download/Raphlex-linux-x86_64.AppImage">Linux</a>
+      <a class="js-dl" data-k="apk" href="https://github.com/RapHuhn2000/Raphlex/releases/latest/download/Raphlex-android-universal.apk">Android</a>
       <a href="#download">alle Downloads</a>
     </div>
 
@@ -249,15 +256,15 @@ footer .brand{color:var(--text);font-size:17px}
       <p class="sub">Einmal Server, Benutzername und Passwort eingeben. Raphlex lädt Sender, Filme, Serien und Programm und hält alles lokal bereit, damit es flott bleibt.</p>
     </div>
     <div class="grid">
-      <div class="card reveal" style="--c1:#00E5FF;--c2:#0091ff"><div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="2" y="5" width="20" height="13" rx="2"/><path d="M8 21h8"/></svg></div><h3>Live-TV</h3><p>Kategorien, Sender mit laufender Sendung und Vorschau mit Programm. Zappen per Hoch/Runter, letzter Sender mit einem Klick.</p></div>
-      <div class="card reveal" style="--c1:#ffb020;--c2:#ff6a00"><div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4M7 13h4M7 17h8"/></svg></div><h3>TV-Guide &amp; Catch-up</h3><p>Zeitleiste über alle Sender. Verpasste Sendungen nachträglich ansehen, wenn dein Anbieter Catch-up unterstützt.</p></div>
-      <div class="card reveal" style="--c1:#FF2BD6;--c2:#7C4DFF"><div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="9" rx="1.5"/><rect x="3" y="15" width="7" height="6" rx="1.5"/><rect x="14" y="15" width="7" height="6" rx="1.5"/></svg></div><h3>Filme &amp; Serien</h3><p>Cover-Gitter mit Bewertung und Sortierung, Staffeln und Episoden. Die nächste Folge startet automatisch.</p></div>
-      <div class="card new reveal" style="--c1:#7C4DFF;--c2:#3d1fd1"><div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0l-5-5m5 5l5-5M4 20h16"/></svg></div><h3>Downloads</h3><p>Filme und Folgen herunterladen und offline schauen. Pausieren, fortsetzen, löschen, mit Speicheranzeige.</p></div>
-      <div class="card reveal" style="--c1:#00E5FF;--c2:#7C4DFF"><div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div><h3>Weitersehen</h3><p>Raphlex merkt sich, wo du aufgehört hast, und zeigt es direkt auf dem Startbildschirm.</p></div>
-      <div class="card reveal" style="--c1:#FF2BD6;--c2:#ff5b5b"><div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4l14 8-14 8z"/></svg></div><h3>Starker Player</h3><p>Hardware-Decoding über libmpv, Tonspur und Untertitel (auch per URL), Bildformat, Spulen per Taste oder Geste.</p></div>
-      <div class="card reveal" style="--c1:#3ddc84;--c2:#00a3a3"><div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></div><h3>Suche &amp; Favoriten</h3><p>Ein Suchfeld für Sender, Filme und Serien. Favoriten für alles, was du oft schaust.</p></div>
-      <div class="card reveal" style="--c1:#7C4DFF;--c2:#FF2BD6"><div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 018 0v3"/></svg></div><h3>Profile &amp; PIN</h3><p>Mehrere Xtream-Zugänge mit Status und Ablaufdatum. Kategorien ausblenden oder per PIN sperren.</p></div>
-      <div class="card reveal" style="--c1:#00E5FF;--c2:#3ddc84"><div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12a9 9 0 11-3-6.7"/><path d="M21 4v5h-5"/></svg></div><h3>Auto-Updates</h3><p>Neue Versionen erkennt Raphlex selbst und aktualisiert sich auf Wunsch mit einem Klick.</p></div>
+      <div class="card reveal" style="--c1:#22D3EE;--c2:#6366F1"><div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="2" y="5" width="20" height="13" rx="2"/><path d="M8 21h8"/></svg></div><h3>Live-TV</h3><p>Kategorien, Sender mit laufender Sendung und Vorschau mit Programm. Zappen per Hoch/Runter, letzter Sender mit einem Klick.</p></div>
+      <div class="card reveal" style="--c1:#FBBF24;--c2:#F97316"><div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4M7 13h4M7 17h8"/></svg></div><h3>TV-Guide &amp; Catch-up</h3><p>Zeitleiste über alle Sender. Verpasste Sendungen nachträglich ansehen, wenn dein Anbieter Catch-up unterstützt.</p></div>
+      <div class="card reveal" style="--c1:#F472B6;--c2:#A855F7"><div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="9" rx="1.5"/><rect x="3" y="15" width="7" height="6" rx="1.5"/><rect x="14" y="15" width="7" height="6" rx="1.5"/></svg></div><h3>Filme &amp; Serien</h3><p>Cover-Gitter mit Bewertung und Sortierung, Staffeln und Episoden. Die nächste Folge startet automatisch.</p></div>
+      <div class="card new reveal" style="--c1:#818CF8;--c2:#6366F1"><div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0l-5-5m5 5l5-5M4 20h16"/></svg></div><h3>Downloads</h3><p>Filme und Folgen herunterladen und offline schauen. Pausieren, fortsetzen, löschen, mit Speicheranzeige.</p></div>
+      <div class="card reveal" style="--c1:#5EEAD4;--c2:#818CF8"><div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div><h3>Weitersehen</h3><p>Raphlex merkt sich, wo du aufgehört hast, und zeigt es direkt auf dem Startbildschirm.</p></div>
+      <div class="card reveal" style="--c1:#C084FC;--c2:#F472B6"><div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4l14 8-14 8z"/></svg></div><h3>Starker Player</h3><p>Hardware-Decoding über libmpv, Tonspur und Untertitel (auch per URL), Bildformat, Spulen per Taste oder Geste.</p></div>
+      <div class="card reveal" style="--c1:#2DD4BF;--c2:#22C55E"><div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></div><h3>Suche &amp; Favoriten</h3><p>Ein Suchfeld für Sender, Filme und Serien. Favoriten für alles, was du oft schaust.</p></div>
+      <div class="card reveal" style="--c1:#A855F7;--c2:#818CF8"><div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 018 0v3"/></svg></div><h3>Profile &amp; PIN</h3><p>Mehrere Xtream-Zugänge mit Status und Ablaufdatum. Kategorien ausblenden oder per PIN sperren.</p></div>
+      <div class="card reveal" style="--c1:#22D3EE;--c2:#2DD4BF"><div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12a9 9 0 11-3-6.7"/><path d="M21 4v5h-5"/></svg></div><h3>Auto-Updates</h3><p>Neue Versionen erkennt Raphlex selbst und aktualisiert sich auf Wunsch mit einem Klick.</p></div>
     </div>
   </div>
 </section>
@@ -305,36 +312,36 @@ footer .brand{color:var(--text);font-size:17px}
           <svg class="pi"><use href="#i-tv"/></svg>
           <h3>Android TV &amp; Fire TV</h3>
           <p>Google TV, Shield, Android-Boxen, Fire TV Stick, 4K Max und Cube.</p>
-          <a class="btn btn-primary js-dl" data-k="apk" href="https://github.com/RapHuhn2000/Raphlex/releases/download/v1.0.0/Raphlex-1.0.0-android-universal.apk"><svg><use href="#i-dl"/></svg>APK laden</a>
+          <a class="btn btn-primary js-dl" data-k="apk" href="https://github.com/RapHuhn2000/Raphlex/releases/latest/download/Raphlex-android-universal.apk"><svg><use href="#i-dl"/></svg>APK laden</a>
           <div class="size" data-size="apk"></div>
-          <div class="more">Älterer Fire TV Stick? <a class="js-dl" data-k="v7a" href="https://github.com/RapHuhn2000/Raphlex/releases/download/v1.0.0/Raphlex-1.0.0-android-armeabi-v7a.apk">armeabi-v7a</a></div>
+          <div class="more">Älterer Fire TV Stick? <a class="js-dl" data-k="v7a" href="https://github.com/RapHuhn2000/Raphlex/releases/latest/download/Raphlex-android-armeabi-v7a.apk">armeabi-v7a</a></div>
         </div>
         <div class="plat" data-os="android">
           <svg class="pi"><use href="#i-phone"/></svg>
           <h3>Android</h3>
           <p>Smartphones und Tablets mit Android.</p>
-          <a class="btn btn-primary js-dl" data-k="arm64" href="https://github.com/RapHuhn2000/Raphlex/releases/download/v1.0.0/Raphlex-1.0.0-android-arm64-v8a.apk"><svg><use href="#i-dl"/></svg>APK laden</a>
+          <a class="btn btn-primary js-dl" data-k="arm64" href="https://github.com/RapHuhn2000/Raphlex/releases/latest/download/Raphlex-android-arm64-v8a.apk"><svg><use href="#i-dl"/></svg>APK laden</a>
           <div class="size" data-size="arm64"></div>
-          <div class="more">Unsicher? <a class="js-dl" data-k="apk" href="https://github.com/RapHuhn2000/Raphlex/releases/download/v1.0.0/Raphlex-1.0.0-android-universal.apk">Universal-APK</a></div>
+          <div class="more">Unsicher? <a class="js-dl" data-k="apk" href="https://github.com/RapHuhn2000/Raphlex/releases/latest/download/Raphlex-android-universal.apk">Universal-APK</a></div>
         </div>
         <div class="plat" data-os="win">
           <svg class="pi"><use href="#i-win"/></svg>
           <h3>Windows</h3>
           <p>Windows 10 und 11, 64-Bit. Mit Installer oder portabel als ZIP.</p>
-          <a class="btn btn-primary js-dl" data-k="win" href="https://github.com/RapHuhn2000/Raphlex/releases/download/v1.0.0/Raphlex-1.0.0-windows-x64-setup.exe"><svg><use href="#i-dl"/></svg>Installer laden</a>
+          <a class="btn btn-primary js-dl" data-k="win" href="https://github.com/RapHuhn2000/Raphlex/releases/latest/download/Raphlex-windows-x64-setup.exe"><svg><use href="#i-dl"/></svg>Installer laden</a>
           <div class="size" data-size="win"></div>
-          <div class="more">Ohne Installation: <a class="js-dl" data-k="zip" href="https://github.com/RapHuhn2000/Raphlex/releases/download/v1.0.0/Raphlex-1.0.0-windows-x64.zip">ZIP</a></div>
+          <div class="more">Ohne Installation: <a class="js-dl" data-k="zip" href="https://github.com/RapHuhn2000/Raphlex/releases/latest/download/Raphlex-windows-x64.zip">ZIP</a></div>
         </div>
         <div class="plat" data-os="linux">
           <svg class="pi"><use href="#i-linux"/></svg>
           <h3>Linux</h3>
           <p>AppImage für die meisten Distributionen, ohne Installation.</p>
-          <a class="btn btn-primary js-dl" data-k="linux" href="https://github.com/RapHuhn2000/Raphlex/releases/download/v1.0.0/Raphlex-1.0.0-linux-x86_64.AppImage"><svg><use href="#i-dl"/></svg>AppImage laden</a>
+          <a class="btn btn-primary js-dl" data-k="linux" href="https://github.com/RapHuhn2000/Raphlex/releases/latest/download/Raphlex-linux-x86_64.AppImage"><svg><use href="#i-dl"/></svg>AppImage laden</a>
           <div class="size" data-size="linux"></div>
           <div class="more"><code>chmod +x</code>, dann starten</div>
         </div>
       </div>
-      <p class="rel"><span id="rel-info">Version 1.0.0</span> · <a href="https://github.com/RapHuhn2000/Raphlex/releases/latest">Versionshinweise</a> · <a class="js-dl" data-k="sha" href="https://github.com/RapHuhn2000/Raphlex/releases/download/v1.0.0/SHA256SUMS.txt">Prüfsummen</a> · <a href="https://github.com/RapHuhn2000/Raphlex/releases">ältere Versionen</a><br>iOS und macOS werden im Code unterstützt, fertige Builds gibt es dafür noch nicht.</p>
+      <p class="rel"><span id="rel-info">Neueste Version</span> · <a href="https://github.com/RapHuhn2000/Raphlex/releases/latest">Versionshinweise</a> · <a class="js-dl" data-k="sha" href="https://github.com/RapHuhn2000/Raphlex/releases/latest/download/SHA256SUMS.txt">Prüfsummen</a> · <a href="https://github.com/RapHuhn2000/Raphlex/releases">ältere Versionen</a><br>iOS und macOS werden im Code unterstützt, fertige Builds gibt es dafür noch nicht.</p>
     </div>
   </div>
 </section>
@@ -371,7 +378,7 @@ footer .brand{color:var(--text);font-size:17px}
     <h2>Bereit für <span class="grad">besseres Fernsehen?</span></h2>
     <p class="sub" style="margin:0 auto 34px">Kostenlos, ohne Werbung, in zwei Minuten installiert.</p>
     <div class="cta">
-      <a class="btn btn-primary btn-big js-main" href="https://github.com/RapHuhn2000/Raphlex/releases/download/v1.0.0/Raphlex-1.0.0-android-universal.apk"><svg><use href="#i-dl"/></svg><span><span class="js-main-label">Download für Android &amp; Fire TV</span><small class="js-main-sub">APK · direkt installieren</small></span></a>
+      <a class="btn btn-primary btn-big js-main" href="https://github.com/RapHuhn2000/Raphlex/releases/latest/download/Raphlex-android-universal.apk"><svg><use href="#i-dl"/></svg><span><span class="js-main-label">Download für Android &amp; Fire TV</span><small class="js-main-sub">APK · direkt installieren</small></span></a>
       <a class="btn btn-ghost btn-big" href="https://github.com/RapHuhn2000/Raphlex"><svg><use href="#i-gh"/></svg><span>Quellcode<small>auf GitHub</small></span></a>
     </div>
   </div>
@@ -380,7 +387,7 @@ footer .brand{color:var(--text);font-size:17px}
 <footer>
   <div class="wrap">
     <a class="brand" href="#"><img src="assets/icon.png" alt="">RAPHLEX</a>
-    <span>© 2026 RapHuhn2000 · <a href="https://github.com/RapHuhn2000/Raphlex/blob/main/LICENSE">MIT-Lizenz</a> · Schriften Orbitron &amp; Exo 2 (<a href="assets/fonts/Orbitron-OFL.txt">OFL</a>)</span>
+    <span>© 2026 RapHuhn2000 · <a href="https://github.com/RapHuhn2000/Raphlex/blob/main/LICENSE">MIT-Lizenz</a> · Schrift Exo 2 (<a href="assets/fonts/Exo2-OFL.txt">OFL</a>)</span>
     <span><a href="https://github.com/RapHuhn2000/Raphlex">GitHub</a> · <a href="https://github.com/RapHuhn2000/Raphlex/releases">Releases</a> · <a href="https://github.com/RapHuhn2000/Raphlex/issues">Issues</a></span>
   </div>
 </footer>
@@ -419,7 +426,7 @@ const KINDS = {
 const fallback = { apk: 'android-universal.apk', arm64: 'android-arm64-v8a.apk', win: 'windows-x64-setup.exe', linux: 'linux-x86_64.AppImage' };
 document.querySelectorAll('.js-main').forEach(a => {
   a.dataset.k = mk; a.classList.add('js-dl');
-  a.href = `https://github.com/RapHuhn2000/Raphlex/releases/download/v1.0.0/Raphlex-1.0.0-${fallback[mk]}`;
+  a.href = `https://github.com/RapHuhn2000/Raphlex/releases/latest/download/Raphlex-${fallback[mk]}`;
   a.querySelector('.js-main-label').textContent = ml;
   a.querySelector('.js-main-sub').textContent = ms;
 });
@@ -434,8 +441,7 @@ fetch('https://api.github.com/repos/RapHuhn2000/Raphlex/releases/latest', { head
     const d = new Date(rel.published_at).toLocaleDateString('de-DE', { day: 'numeric', month: 'long', year: 'numeric' });
     document.getElementById('ver').textContent = 'Version ' + v;
     document.getElementById('rel-info').textContent = `Version ${v} vom ${d}`;
-    const find = k => rel.assets.find(a => KINDS[k].test(a.name));
-    document.querySelectorAll('.js-dl').forEach(el => { const a = find(el.dataset.k); if (a) el.href = a.browser_download_url; });
+    const find = k => rel.assets.find(a => KINDS[k].test(a.name) && /\d+\.\d+\.\d+/.test(a.name));
     document.querySelectorAll('[data-size]').forEach(el => { const a = find(el.dataset.size); if (a) el.textContent = mb(a.size); });
   })
   .catch(() => {});
