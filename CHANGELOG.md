@@ -3,6 +3,12 @@
 Alle wichtigen Änderungen an Raphlex. Downloads gibt es unter
 [Releases](https://github.com/RapHuhn2000/Raphlex/releases).
 
+## [1.5.9] – 2026-12-14
+
+### Behoben
+- Beim Seitenwechsel bleibt der Hintergrund sichtbar, statt kurz von einer lila Fläche verdeckt zu werden.
+- **Fire TV:** Die Profilkarte auf der Startseite ist kompakter und lesbar.
+
 ## [1.5.8] – 2026-12-14
 
 ### Entfernt

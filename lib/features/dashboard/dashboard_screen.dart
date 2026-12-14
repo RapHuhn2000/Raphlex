@@ -9,6 +9,7 @@ import '../downloads/downloads_screen.dart';
 import '../../core/constants/app_info.dart';
 import '../../data/db/database.dart';
 import '../../state/providers.dart';
+import '../../ui/device.dart';
 import '../../ui/nav.dart';
 import '../../ui/theme/raphlex_theme.dart';
 import '../../ui/widgets/common.dart';
@@ -513,17 +514,23 @@ class _AccountCard extends StatelessWidget {
     final ok = status.toLowerCase() == 'active';
     final exp = profile.expiresAt;
     final daysLeft = exp?.difference(DateTime.now()).inDays;
+    // Die Karte ist auf dem TV schmal: kleinere Schrift und Chips, damit Name
+    // und Datum nicht abgeschnitten werden.
+    final tv = isTvDevice(context);
     Widget chip(IconData icon, String text, Color color) => Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+          padding: EdgeInsets.symmetric(horizontal: tv ? 6 : 10, vertical: tv ? 4 : 6),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(10),
             color: Colors.white.withValues(alpha: 0.05),
             border: Border.all(color: Colors.white.withValues(alpha: 0.10)),
           ),
           child: Row(mainAxisSize: MainAxisSize.min, children: [
-            Icon(icon, size: 15, color: color),
-            const SizedBox(width: 6),
-            Text(text, style: TextStyle(fontSize: 13, color: color)),
+            Icon(icon, size: tv ? 12 : 15, color: color),
+            // Ohne Text reicht auf dem TV das Status-Symbol.
+            if (text.isNotEmpty) ...[
+              SizedBox(width: tv ? 4 : 6),
+              Text(text, style: TextStyle(fontSize: tv ? 10 : 13, color: color)),
+            ],
           ]),
         );
     return Focusable(
@@ -535,18 +542,18 @@ class _AccountCard extends StatelessWidget {
         radius: 18,
         glow: false,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+          padding: EdgeInsets.symmetric(horizontal: tv ? 10 : 16, vertical: 10),
           child: Row(
             children: [
               Container(
-                width: 40,
-                height: 40,
+                width: tv ? 30 : 40,
+                height: tv ? 30 : 40,
                 alignment: Alignment.center,
                 decoration: const BoxDecoration(shape: BoxShape.circle, gradient: RaphlexColors.accentGradient),
                 child: Text(profile.name.isEmpty ? '?' : profile.name[0].toUpperCase(),
-                    style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: Colors.white)),
+                    style: TextStyle(fontSize: tv ? 13 : 17, fontWeight: FontWeight.w800, color: Colors.white)),
               ),
-              const SizedBox(width: 14),
+              SizedBox(width: tv ? 8 : 14),
               Expanded(
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
@@ -555,15 +562,16 @@ class _AccountCard extends StatelessWidget {
                     Text(profile.name,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+                        style: TextStyle(fontSize: tv ? 13 : 16, fontWeight: FontWeight.w700)),
                     Text(
                       exp == null
                           ? 'Unbegrenzt gültig'
                           : 'Gültig bis ${formatDate(exp)}${daysLeft != null && daysLeft <= 14 ? ' ($daysLeft Tage)' : ''}',
-                      maxLines: 1,
+                      maxLines: tv ? 2 : 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                          fontSize: 13,
+                          fontSize: tv ? 10 : 13,
+                          height: tv ? 1.15 : null,
                           color: daysLeft != null && daysLeft <= 7
                               ? RaphlexColors.warning
                               : RaphlexColors.textSecondary),
@@ -574,9 +582,10 @@ class _AccountCard extends StatelessWidget {
               if (profile.maxConnections != null) ...[
                 chip(Icons.devices_rounded, '${profile.activeConnections ?? 0}/${profile.maxConnections}',
                     RaphlexColors.textSecondary),
-                const SizedBox(width: 8),
+                SizedBox(width: tv ? 6 : 8),
               ],
-              chip(ok ? Icons.check_circle_rounded : Icons.warning_amber_rounded, ok ? 'Aktiv' : status,
+              chip(ok ? Icons.check_circle_rounded : Icons.warning_amber_rounded,
+                  ok ? (tv ? '' : 'Aktiv') : status,
                   ok ? RaphlexColors.success : RaphlexColors.warning),
             ],
           ),

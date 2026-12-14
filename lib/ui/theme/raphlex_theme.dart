@@ -368,13 +368,45 @@ ThemeData buildRaphlexTheme() {
       contentTextStyle: TextStyle(color: RaphlexColors.textPrimary),
     ),
     pageTransitionsTheme: const PageTransitionsTheme(builders: {
-      TargetPlatform.android: FadeForwardsPageTransitionsBuilder(),
-      TargetPlatform.iOS: FadeForwardsPageTransitionsBuilder(),
-      TargetPlatform.linux: FadeForwardsPageTransitionsBuilder(),
-      TargetPlatform.macOS: FadeForwardsPageTransitionsBuilder(),
-      TargetPlatform.windows: FadeForwardsPageTransitionsBuilder(),
+      TargetPlatform.android: _BackdropFadeTransitionsBuilder(),
+      TargetPlatform.iOS: _BackdropFadeTransitionsBuilder(),
+      TargetPlatform.linux: _BackdropFadeTransitionsBuilder(),
+      TargetPlatform.macOS: _BackdropFadeTransitionsBuilder(),
+      TargetPlatform.windows: _BackdropFadeTransitionsBuilder(),
     }),
   );
+}
+
+/// Kurzes Überblenden ohne eigene Hintergrundfläche, damit der App-Hintergrund
+/// beim Seitenwechsel durchgehend sichtbar bleibt: erst verschwindet die alte
+/// Seite, dann erscheint die neue (die Seiten sind durchsichtig).
+class _BackdropFadeTransitionsBuilder extends PageTransitionsBuilder {
+  const _BackdropFadeTransitionsBuilder();
+
+  @override
+  Duration get transitionDuration => const Duration(milliseconds: 220);
+
+  @override
+  Duration get reverseTransitionDuration => const Duration(milliseconds: 220);
+
+  @override
+  Widget buildTransitions<T>(
+    PageRoute<T> route,
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+    Widget child,
+  ) {
+    return FadeTransition(
+      opacity: animation.drive(CurveTween(curve: const Interval(0.35, 1, curve: Curves.easeOut))),
+      child: FadeTransition(
+        opacity: secondaryAnimation.drive(
+          Tween<double>(begin: 1, end: 0).chain(CurveTween(curve: const Interval(0, 0.35))),
+        ),
+        child: child,
+      ),
+    );
+  }
 }
 
 TextTheme _textTheme(TextTheme t) {
