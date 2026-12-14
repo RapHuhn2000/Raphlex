@@ -94,8 +94,6 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
   static const _kPicture = 'player.pictureBrightness';
   // Nach der hellsten Stufe geht es bei 5 % weiter und wieder hoch bis 100 %.
   static const _pictureSteps = [1.0, 1.15, 1.3, 1.5, 0.05, 0.1, 0.2, 0.35, 0.5, 0.7, 0.85];
-  Timer? _sleepTimer;
-  DateTime? _sleepUntil;
 
   PlayItem get _item => widget.queue.items[_index];
 
@@ -141,7 +139,6 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
     _progressTimer?.cancel();
     _epgTimer?.cancel();
     _gestureTimer?.cancel();
-    _sleepTimer?.cancel();
     for (final s in _subs) {
       s.cancel();
     }
@@ -337,7 +334,6 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
   }
 
   static const _rates = [1.0, 1.25, 1.5, 2.0, 0.75];
-  static const _sleepSteps = [0, 15, 30, 60, 90];
 
   static String _rateLabel(double r) =>
       '${r.toStringAsFixed(r == r.roundToDouble() ? 0 : 2).replaceAll('.', ',')}×';
@@ -373,31 +369,6 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
       ]),
       child: video,
     );
-  }
-
-  int get _sleepMinutesLeft {
-    final until = _sleepUntil;
-    if (until == null) return 0;
-    final left = until.difference(DateTime.now());
-    return left.isNegative ? 0 : (left.inSeconds / 60).ceil();
-  }
-
-  void _cycleSleep() {
-    final current = _sleepUntil == null ? 0 : _sleepSteps.lastWhere((m) => m <= _sleepMinutesLeft, orElse: () => 0);
-    final i = _sleepSteps.indexOf(current);
-    final minutes = _sleepSteps[(i + 1) % _sleepSteps.length];
-    _sleepTimer?.cancel();
-    _sleepTimer = null;
-    _sleepUntil = null;
-    if (minutes > 0) {
-      _sleepUntil = DateTime.now().add(Duration(minutes: minutes));
-      _sleepTimer = Timer(Duration(minutes: minutes), () async {
-        await _player.pause();
-        await _exit();
-      });
-    }
-    setState(() {});
-    _flashGesture(minutes == 0 ? 'Sleep-Timer aus' : 'Sleep-Timer $minutes min');
   }
 
   void _skipIntro() {
@@ -922,11 +893,6 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
                       icon: Icons.brightness_6_rounded,
                       label: 'Helligkeit ${(_picture * 100).round()} %',
                       onPressed: _cyclePicture,
-                    ),
-                    _CtrlButton(
-                      icon: Icons.bedtime_rounded,
-                      label: _sleepUntil == null ? 'Sleep' : '$_sleepMinutesLeft min',
-                      onPressed: _cycleSleep,
                     ),
                     _CtrlButton(icon: Icons.audiotrack_rounded, label: 'Tonspur', onPressed: _chooseAudio),
                     _CtrlButton(icon: Icons.subtitles_rounded, label: 'Untertitel', onPressed: _chooseSubtitle),
