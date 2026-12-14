@@ -22,6 +22,7 @@ import '../player/play_item.dart';
 import '../player/player_screen.dart';
 import 'channel_logos.dart';
 import 'live_items.dart';
+import 'multiview_screen.dart';
 
 /// Live-TV: Kategorien → Sender (mit aktueller Sendung) → Vorschau & EPG.
 class LiveTvScreen extends ConsumerStatefulWidget {
@@ -275,6 +276,17 @@ class _LiveTvScreenState extends ConsumerState<LiveTvScreen> {
               PageHeader(
                 title: narrow && !_narrowShowCategories ? _categoryName : 'Live-TV',
                 actions: [
+                  IconButton(
+                    tooltip: 'Multiview',
+                    icon: const Icon(Icons.grid_view_rounded),
+                    onPressed: () async {
+                      await _stopPreview();
+                      if (context.mounted) {
+                        await pushPage(context,
+                            MultiviewScreen(candidates: _channels, first: _focused));
+                      }
+                    },
+                  ),
                   IconButton(
                     tooltip: 'TV-Guide',
                     icon: const Icon(Icons.view_timeline_outlined),
