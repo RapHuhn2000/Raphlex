@@ -18,6 +18,7 @@ Alle wichtigen Änderungen an Raphlex. Downloads gibt es unter
 
 ### Verbessert
 - Aufnahmen: robuster, wenn das Gerät das Wachhalten des Bildschirms nicht unterstützt.
+- Windows: Nach dem Update zeigt die Taskleiste sofort das neue App-Symbol (Symbol-Cache wird aufgefrischt).
 
 ## [1.4.0] – 2026-12-14
 
