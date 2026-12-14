@@ -1,0 +1,98 @@
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'core/constants/app_info.dart';
+import 'features/dashboard/dashboard_screen.dart';
+import 'features/profiles/login_screen.dart';
+import 'features/profiles/profiles_screen.dart';
+import 'state/providers.dart';
+import 'ui/theme/raphlex_theme.dart';
+import 'ui/widgets/common.dart';
+
+/// Wurzel-Widget von Raphlex.
+class RaphlexApp extends StatelessWidget {
+  const RaphlexApp({super.key, this.home});
+
+  /// Optionaler Startbildschirm (für Tests); sonst [RootGate].
+  final Widget? home;
+
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      title: AppInfo.name,
+      debugShowCheckedModeBanner: false,
+      themeMode: ThemeMode.dark,
+      theme: buildRaphlexTheme(),
+      darkTheme: buildRaphlexTheme(),
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
+      supportedLocales: const [Locale('de'), Locale('en')],
+      shortcuts: <ShortcutActivator, Intent>{
+        ...WidgetsApp.defaultShortcuts,
+        const SingleActivator(LogicalKeyboardKey.select): const ActivateIntent(),
+        const SingleActivator(LogicalKeyboardKey.enter): const ActivateIntent(),
+        const SingleActivator(LogicalKeyboardKey.numpadEnter): const ActivateIntent(),
+        const SingleActivator(LogicalKeyboardKey.gameButtonA): const ActivateIntent(),
+      },
+      home: home ?? const RootGate(),
+    );
+  }
+}
+
+/// Entscheidet: Login (kein Profil) → Profilauswahl → Dashboard.
+class RootGate extends ConsumerWidget {
+  const RootGate({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final profiles = ref.watch(profilesProvider);
+    final active = ref.watch(activeProfileProvider);
+    return profiles.when(
+      loading: () => const Scaffold(body: LoadingView()),
+      error: (e, _) => Scaffold(
+          body: MessageView(icon: Icons.error_outline, message: 'Datenbankfehler: $e')),
+      data: (list) {
+        if (list.isEmpty) return const LoginScreen();
+        final profile = active.value;
+        if (active.isLoading && profile == null) {
+          return const Scaffold(body: LoadingView());
+        }
+        if (profile == null) return const ProfilesScreen();
+        return DashboardScreen(key: ValueKey(profile.id), profile: profile);
+      },
+    );
+  }
+}
+
+/// Startbildschirm mit Logo, App-Name und Copyright (Splash).
+class StartScreen extends StatelessWidget {
+  const StartScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    return Scaffold(
+      body: Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Image.asset(AppInfo.iconAsset, width: 128, height: 128),
+            const SizedBox(height: 24),
+            Text(
+              AppInfo.name,
+              style: textTheme.displaySmall?.copyWith(
+                fontWeight: FontWeight.w800,
+                letterSpacing: 1.2,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              '${AppInfo.copyright} · ${AppInfo.license} License',
+              style: textTheme.bodyMedium?.copyWith(color: Colors.white60),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
