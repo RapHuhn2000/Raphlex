@@ -9,6 +9,7 @@ import '../downloads/downloads_screen.dart';
 import '../../core/constants/app_info.dart';
 import '../../data/db/database.dart';
 import '../../state/providers.dart';
+import '../../ui/device.dart';
 import '../../ui/nav.dart';
 import '../../ui/theme/raphlex_theme.dart';
 import '../../ui/widgets/common.dart';
@@ -352,8 +353,10 @@ class _GradientIcon extends StatelessWidget {
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ).createShader(r),
+        // Der weichgezeichnete Schein kostet auf TV-Chips bei jedem Bild Zeit.
         child: Icon(icon, size: size, shadows: [
-          Shadow(color: colors.first.withValues(alpha: 0.6), blurRadius: size * 0.4),
+          if (!isTvDevice(context))
+            Shadow(color: colors.first.withValues(alpha: 0.6), blurRadius: size * 0.4),
         ]),
       );
 }

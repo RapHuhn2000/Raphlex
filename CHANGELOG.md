@@ -3,6 +3,11 @@
 Alle wichtigen Änderungen an Raphlex. Downloads gibt es unter
 [Releases](https://github.com/RapHuhn2000/Raphlex/releases).
 
+## [1.5.5] – 2026-12-14
+
+### Verbessert
+- **Fire TV:** Der Fokus folgt der Fernbedienung direkter; Leuchteffekte sind auf dem TV sparsamer.
+
 ## [1.5.4] – 2026-12-14
 
 ### Behoben
