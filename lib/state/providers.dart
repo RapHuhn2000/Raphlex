@@ -1,0 +1,138 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../data/db/database.dart';
+import '../data/repositories/sync_service.dart';
+import '../data/xtream/xtream_client.dart';
+import '../data/xtream/xtream_models.dart';
+import 'settings.dart';
+
+final databaseProvider = Provider<AppDatabase>((ref) {
+  final db = AppDatabase();
+  ref.onDispose(db.close);
+  return db;
+});
+
+final syncServiceProvider =
+    Provider<SyncService>((ref) => SyncService(ref.watch(databaseProvider)));
+
+final profilesProvider = StreamProvider<List<ProfileRow>>(
+    (ref) => ref.watch(databaseProvider).watchProfiles());
+
+/// ID des aktiven Profils (persistiert).
+class ActiveProfileController extends Notifier<int?> {
+  static const _key = 'activeProfileId';
+
+  @override
+  int? build() => ref.watch(sharedPreferencesProvider).getInt(_key);
+
+  Future<void> select(int? id) async {
+    final prefs = ref.read(sharedPreferencesProvider);
+    if (id == null) {
+      await prefs.remove(_key);
+    } else {
+      await prefs.setInt(_key, id);
+    }
+    state = id;
+  }
+}
+
+final activeProfileIdProvider =
+    NotifierProvider<ActiveProfileController, int?>(ActiveProfileController.new);
+
+final activeProfileProvider = StreamProvider<ProfileRow?>((ref) {
+  final id = ref.watch(activeProfileIdProvider);
+  if (id == null) return Stream.value(null);
+  return ref.watch(databaseProvider).watchProfile(id);
+});
+
+/// Zugangsdaten des aktiven Profils (für Stream-URLs).
+final activeCredentialsProvider = Provider<XtreamCredentials?>((ref) {
+  final profile = ref.watch(activeProfileProvider).value;
+  if (profile == null) return null;
+  return XtreamCredentials(
+    serverUrl: profile.serverUrl,
+    username: profile.username,
+    password: profile.password,
+  );
+});
+
+final activeClientProvider = Provider<XtreamClient?>((ref) {
+  final creds = ref.watch(activeCredentialsProvider);
+  return creds == null ? null : XtreamClient(creds);
+});
+
+// --------------------------------------------------------------------- Sync
+
+class SyncState {
+  const SyncState({
+    this.running = false,
+    this.progress,
+    this.error,
+    this.epgRunning = false,
+  });
+
+  final bool running;
+  final SyncProgress? progress;
+  final String? error;
+  final bool epgRunning;
+}
+
+class SyncController extends Notifier<SyncState> {
+  @override
+  SyncState build() => const SyncState();
+
+  /// Synchronisiert Katalog und anschließend (im Hintergrund) den TV-Guide.
+  Future<bool> syncAll(ProfileRow profile, {bool includeEpg = true}) async {
+    if (state.running) return false;
+    final service = ref.read(syncServiceProvider);
+    state = const SyncState(
+        running: true, progress: SyncProgress('Synchronisierung startet …'));
+    try {
+      await service.syncCatalog(profile, onProgress: (p) {
+        state = SyncState(running: true, progress: p);
+      });
+      state = const SyncState();
+    } on Object catch (e) {
+      state = SyncState(error: e.toString());
+      return false;
+    }
+    if (includeEpg) await syncEpg(profile);
+    return true;
+  }
+
+  Future<void> syncEpg(ProfileRow profile) async {
+    if (state.epgRunning) return;
+    final service = ref.read(syncServiceProvider);
+    final pastDays = ref.read(settingsProvider).epgPastDays;
+    state = SyncState(
+        epgRunning: true, progress: const SyncProgress('TV-Guide wird geladen …'));
+    try {
+      await service.syncEpg(profile, pastDays: pastDays, onProgress: (p) {
+        state = SyncState(epgRunning: true, progress: p);
+      });
+      state = const SyncState();
+    } on Object catch (e) {
+      state = SyncState(error: 'TV-Guide: $e');
+    }
+  }
+
+  /// Automatischer Abgleich, wenn die letzten Daten älter als [maxAge] sind.
+  Future<void> syncIfStale(ProfileRow profile,
+      {Duration maxAge = const Duration(hours: 12)}) async {
+    final now = DateTime.now();
+    final last = profile.lastSyncAt;
+    if (last == null || now.difference(last) > maxAge) {
+      await syncAll(profile);
+      return;
+    }
+    final lastEpg = profile.lastEpgSyncAt;
+    if (lastEpg == null || now.difference(lastEpg) > maxAge) {
+      await syncEpg(profile);
+    }
+  }
+
+  void clearError() => state = const SyncState();
+}
+
+final syncControllerProvider =
+    NotifierProvider<SyncController, SyncState>(SyncController.new);
