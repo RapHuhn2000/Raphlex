@@ -72,6 +72,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
   bool _overlay = true;
   Timer? _hideTimer;
   Timer? _progressTimer;
+  Timer? _epgTimer;
   AspectMode _aspect = AspectMode.contain;
   String? _error;
   int _retries = 0;
@@ -126,6 +127,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
     _saveProgress();
     _hideTimer?.cancel();
     _progressTimer?.cancel();
+    _epgTimer?.cancel();
     _gestureTimer?.cancel();
     for (final s in _subs) {
       s.cancel();
@@ -181,6 +183,11 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
     if (item.isLive) {
       ref.read(lastChannelProvider.notifier).set(item);
       _loadEpg();
+      // Jetzt/Danach aktuell halten (Sendungswechsel, neu geladener TV-Guide).
+      _epgTimer?.cancel();
+      _epgTimer = Timer.periodic(const Duration(minutes: 1), (_) => _loadEpg());
+    } else {
+      _epgTimer?.cancel();
     }
     _showOverlay();
   }

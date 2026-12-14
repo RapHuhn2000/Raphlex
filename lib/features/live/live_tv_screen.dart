@@ -139,6 +139,8 @@ class _LiveTvScreenState extends ConsumerState<LiveTvScreen> {
     if (creds == null || _previewStreamId == channel.streamId) return;
     final format = ref.read(settingsProvider).liveFormat;
     final hw = ref.read(settingsProvider).hardwareDecoding;
+    // Sofort merken, damit ein schneller zweiter Klick schon Vollbild öffnet.
+    _previewStreamId = channel.streamId;
     if (_previewPlayer == null) {
       final player = Player();
       _previewPlayer = player;
@@ -151,12 +153,24 @@ class _LiveTvScreenState extends ConsumerState<LiveTvScreen> {
       );
       await player.setVolume(0);
     }
-    _previewStreamId = channel.streamId;
+    if (_previewStreamId != channel.streamId) return;
     await _previewPlayer!.open(Media(
       creds.liveUrl(channel.streamId, extension: format.name),
       httpHeaders: const {'User-Agent': XtreamClient.userAgent},
     ));
     if (mounted) setState(() {});
+  }
+
+  /// Breites Layout: erster Klick/OK zeigt den Sender rechts in der Vorschau,
+  /// ein weiterer Klick (Doppelklick) auf denselben Sender öffnet Vollbild.
+  /// Schmales Layout ohne Vorschau: sofort Vollbild.
+  Future<void> _onChannelPressed(int index, bool wide) async {
+    if (!wide) return _play(index);
+    final channel = _channels[index];
+    if (_previewStreamId == channel.streamId) return _play(index);
+    _focused = channel;
+    _previewTimer?.cancel();
+    await Future.wait([_loadFocusedEpg(channel), _startPreview(channel)]);
   }
 
   Future<void> _stopPreview() async {
@@ -240,7 +254,7 @@ class _LiveTvScreenState extends ConsumerState<LiveTvScreen> {
       loading: _loading,
       autofocusFirst: !narrow || !_narrowShowCategories,
       onFocused: (c) => _onChannelFocused(c, wide),
-      onPressed: _play,
+      onPressed: (i) => _onChannelPressed(i, wide),
       onLongPress: _toggleFavorite,
       emptyText: _categoryId == VirtualCategory.favorites
           ? 'Noch keine Favoriten.\nMenü-Taste / langes Drücken auf einem Sender fügt ihn hinzu.'

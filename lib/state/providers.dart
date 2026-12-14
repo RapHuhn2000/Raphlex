@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../data/db/database.dart';
@@ -116,7 +118,10 @@ class SyncController extends Notifier<SyncState> {
     }
   }
 
-  /// Automatischer Abgleich, wenn die letzten Daten älter als [maxAge] sind.
+  /// Wie alt der TV-Guide höchstens sein darf, bevor er neu geladen wird.
+  static const epgMaxAge = Duration(hours: 3);
+
+  /// Automatischer Abgleich: Katalog nach [maxAge], TV-Guide nach [epgMaxAge].
   Future<void> syncIfStale(ProfileRow profile,
       {Duration maxAge = const Duration(hours: 12)}) async {
     final now = DateTime.now();
@@ -126,10 +131,18 @@ class SyncController extends Notifier<SyncState> {
       return;
     }
     final lastEpg = profile.lastEpgSyncAt;
-    if (lastEpg == null || now.difference(lastEpg) > maxAge) {
+    if (lastEpg == null || now.difference(lastEpg) > epgMaxAge) {
       await syncEpg(profile);
     }
   }
+
+  /// Prüft regelmäßig (alle 15 min), ob der TV-Guide neu geladen werden muss,
+  /// damit „Jetzt/Danach“ überall aktuell bleibt. Gibt den Timer zurück.
+  Timer startAutoRefresh(int profileId) => Timer.periodic(const Duration(minutes: 15), (_) async {
+        if (!ref.mounted || state.running || state.epgRunning) return;
+        final profile = await ref.read(databaseProvider).watchProfile(profileId).first;
+        if (profile != null && ref.mounted) await syncIfStale(profile);
+      });
 
   void clearError() => state = const SyncState();
 }

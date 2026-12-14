@@ -36,6 +36,7 @@ class DashboardScreen extends ConsumerStatefulWidget {
 
 class _DashboardScreenState extends ConsumerState<DashboardScreen> {
   Timer? _clock;
+  Timer? _autoSync;
 
   @override
   void initState() {
@@ -43,9 +44,12 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
     _clock = Timer.periodic(const Duration(seconds: 30), (_) {
       if (mounted) setState(() {});
     });
-    // Automatische Hintergrund-Aktualisierung (Katalog > 12 h, EPG > 12 h).
+    // Automatische Hintergrund-Aktualisierung (Katalog > 12 h, TV-Guide > 3 h),
+    // danach regelmäßige Prüfung, solange die App läuft.
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      ref.read(syncControllerProvider.notifier).syncIfStale(widget.profile);
+      final sync = ref.read(syncControllerProvider.notifier);
+      sync.syncIfStale(widget.profile);
+      _autoSync = sync.startAutoRefresh(widget.profile.id);
       autoCheckForUpdate(context, ref);
     });
   }
@@ -53,6 +57,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
   @override
   void dispose() {
     _clock?.cancel();
+    _autoSync?.cancel();
     super.dispose();
   }
 
