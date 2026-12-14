@@ -19,6 +19,7 @@ class AppSettings {
     required this.epgPastDays,
     required this.autoNextEpisode,
     this.introSkipSeconds = 85,
+    this.backdropBrightness = 2,
   });
 
   final bool hardwareDecoding;
@@ -30,6 +31,9 @@ class AppSettings {
   /// Sprungweite von „Intro überspringen“.
   final int introSkipSeconds;
 
+  /// Helligkeit des App-Hintergrunds, 0 (sehr dunkel) bis 4 (sehr hell).
+  final int backdropBrightness;
+
   bool get hasPin => pinHash != null;
 
   AppSettings copyWith({
@@ -39,6 +43,7 @@ class AppSettings {
     int? epgPastDays,
     bool? autoNextEpisode,
     int? introSkipSeconds,
+    int? backdropBrightness,
   }) =>
       AppSettings(
         hardwareDecoding: hardwareDecoding ?? this.hardwareDecoding,
@@ -47,6 +52,7 @@ class AppSettings {
         epgPastDays: epgPastDays ?? this.epgPastDays,
         autoNextEpisode: autoNextEpisode ?? this.autoNextEpisode,
         introSkipSeconds: introSkipSeconds ?? this.introSkipSeconds,
+        backdropBrightness: backdropBrightness ?? this.backdropBrightness,
       );
 }
 
@@ -57,6 +63,7 @@ class SettingsController extends Notifier<AppSettings> {
   static const _kEpgPast = 'settings.epgPastDays';
   static const _kAutoNext = 'settings.autoNext';
   static const _kIntro = 'settings.introSkipSeconds';
+  static const _kBackdrop = 'settings.backdropBrightness';
 
   SharedPreferences get _prefs => ref.read(sharedPreferencesProvider);
 
@@ -73,6 +80,7 @@ class SettingsController extends Notifier<AppSettings> {
       epgPastDays: prefs.getInt(_kEpgPast) ?? 2,
       autoNextEpisode: prefs.getBool(_kAutoNext) ?? true,
       introSkipSeconds: prefs.getInt(_kIntro) ?? 85,
+      backdropBrightness: (prefs.getInt(_kBackdrop) ?? 2).clamp(0, 4),
     );
   }
 
@@ -99,6 +107,12 @@ class SettingsController extends Notifier<AppSettings> {
   Future<void> setIntroSkipSeconds(int value) async {
     await _prefs.setInt(_kIntro, value);
     state = state.copyWith(introSkipSeconds: value);
+  }
+
+  Future<void> setBackdropBrightness(int value) async {
+    final v = value.clamp(0, 4);
+    await _prefs.setInt(_kBackdrop, v);
+    state = state.copyWith(backdropBrightness: v);
   }
 
   Future<void> setPin(String? pin) async {

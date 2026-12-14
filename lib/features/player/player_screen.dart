@@ -87,6 +87,11 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
   String? _gestureLabel;
   Timer? _gestureTimer;
   double _rate = 1.0;
+
+  /// Bildhelligkeit (Faktor), bleibt zwischen Videos erhalten.
+  late double _picture = ref.read(sharedPreferencesProvider).getDouble(_kPicture) ?? 1.0;
+  static const _kPicture = 'player.pictureBrightness';
+  static const _pictureSteps = [1.0, 1.15, 1.3, 1.5, 0.7, 0.85];
   Timer? _sleepTimer;
   DateTime? _sleepUntil;
 
@@ -340,6 +345,30 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
     _player.setRate(next);
     setState(() => _rate = next);
     _flashGesture('Tempo ${_rateLabel(next)}');
+  }
+
+  void _cyclePicture() {
+    final i = _pictureSteps.indexOf(_picture);
+    final next = _pictureSteps[(i + 1) % _pictureSteps.length];
+    ref.read(sharedPreferencesProvider).setDouble(_kPicture, next);
+    setState(() => _picture = next);
+    _flashGesture('Helligkeit ${(next * 100).round()} %');
+  }
+
+  /// Hellt das Bild auf bzw. dunkelt es ab – funktioniert auf TV, Handy und PC.
+  Widget _withPicture(Widget video) {
+    if (_picture == 1.0) return video;
+    final m = _picture;
+    final lift = m > 1 ? (m - 1) * 24 : 0.0;
+    return ColorFiltered(
+      colorFilter: ColorFilter.matrix([
+        m, 0, 0, 0, lift, //
+        0, m, 0, 0, lift,
+        0, 0, m, 0, lift,
+        0, 0, 0, 1, 0,
+      ]),
+      child: video,
+    );
   }
 
   int get _sleepMinutesLeft {
@@ -689,7 +718,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
                   onVerticalDragStart: (d) => _onDragStart(d, constraints.maxWidth),
                   onVerticalDragUpdate: (d) => _onDragUpdate(d, constraints.maxHeight),
                   onVerticalDragEnd: (_) => _dragTarget = null,
-                  child: Video(
+                  child: _withPicture(Video(
                     controller: _video,
                     controls: null,
                     fit: _aspect.boxFit,
@@ -697,7 +726,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
                     wakelock: false,
                     fill: Colors.black,
                     pauseUponEnteringBackgroundMode: !item.isLive,
-                  ),
+                  )),
                 ),
                 StreamBuilder<bool>(
                   stream: _player.stream.buffering,
@@ -857,6 +886,11 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
                 const SizedBox(width: 12),
                 if (!item.isLive)
                   _CtrlButton(icon: Icons.speed_rounded, label: _rateLabel(_rate), onPressed: _cycleRate),
+                _CtrlButton(
+                  icon: Icons.brightness_6_rounded,
+                  label: 'Helligkeit ${(_picture * 100).round()} %',
+                  onPressed: _cyclePicture,
+                ),
                 _CtrlButton(
                   icon: Icons.bedtime_rounded,
                   label: _sleepUntil == null ? 'Sleep' : '$_sleepMinutesLeft min',

@@ -54,16 +54,19 @@ List<BoxShadow> neonGlow([Color color = RaphlexColors.accent, double strength = 
 
 /// App-weiter Hintergrund: Weltraum-Verlauf mit Leuchtflecken und Perspektiv-Raster.
 class FuturisticBackdrop extends StatelessWidget {
-  const FuturisticBackdrop({super.key, required this.child});
+  const FuturisticBackdrop({super.key, required this.child, this.brightness = 2});
 
   final Widget child;
+
+  /// 0 (sehr dunkel) bis 4 (sehr hell), 2 = Standard.
+  final int brightness;
 
   @override
   Widget build(BuildContext context) {
     return Stack(
       fit: StackFit.expand,
       children: [
-        const RepaintBoundary(child: CustomPaint(painter: _BackdropPainter())),
+        RepaintBoundary(child: CustomPaint(painter: _BackdropPainter(brightness))),
         child,
       ],
     );
@@ -71,7 +74,21 @@ class FuturisticBackdrop extends StatelessWidget {
 }
 
 class _BackdropPainter extends CustomPainter {
-  const _BackdropPainter();
+  const _BackdropPainter(this.brightness);
+
+  final int brightness;
+
+  /// Verstärkung von Lichtern und Netz je Helligkeitsstufe.
+  double get _boost => const [0.45, 0.75, 1.0, 1.35, 1.75][brightness.clamp(0, 4)];
+
+  /// Grundfarbe zu Schwarz (negativ) oder zu hellem Violett (positiv) ziehen.
+  Color _tone(Color c) {
+    const lift = [-0.55, -0.28, 0.0, 0.10, 0.20];
+    final t = lift[brightness.clamp(0, 4)];
+    return t < 0
+        ? Color.lerp(c, const Color(0xFF000000), -t)!
+        : Color.lerp(c, const Color(0xFF2E2A5C), t)!;
+  }
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -79,13 +96,19 @@ class _BackdropPainter extends CustomPainter {
     canvas.drawRect(
       rect,
       Paint()
-        ..shader = const LinearGradient(
+        ..shader = LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [Color(0xFF070A1C), RaphlexColors.background, Color(0xFF080414)],
+          colors: [
+            for (final c in _aurora
+                ? const [Color(0xFF05060C), Color(0xFF090A15), Color(0xFF0B0817)]
+                : const [Color(0xFF070A1C), RaphlexColors.background, Color(0xFF080414)])
+              _tone(c),
+          ],
         ).createShader(rect),
     );
-    void glow(Offset c, double r, Color color) {
+    void glow(Offset c, double r, Color base) {
+      final color = base.withValues(alpha: (base.a * _boost).clamp(0.0, 1.0));
       canvas.drawCircle(
         c,
         r,
@@ -98,22 +121,7 @@ class _BackdropPainter extends CustomPainter {
     final m = size.shortestSide;
     if (_clean) return;
     if (_aurora) {
-      glow(Offset(size.width * 0.15, size.height * 0.0), m * 1.1, const Color(0x405EEAD4));
-      glow(Offset(size.width * 0.85, size.height * 0.1), m * 1.0, const Color(0x40C084FC));
-      glow(Offset(size.width * 0.5, size.height * 1.1), m * 1.0, const Color(0x30818CF8));
-      // Feine Lichtpunkte (deterministisch verteilt).
-      final dot = Paint();
-      var seed = 7;
-      double rnd() {
-        seed = (seed * 1103515245 + 12345) & 0x7fffffff;
-        return seed / 0x7fffffff;
-      }
-      for (var i = 0; i < 70; i++) {
-        final o = Offset(rnd() * size.width, rnd() * size.height);
-        final r = 0.6 + rnd() * 1.4;
-        dot.color = Color.fromRGBO(170, 230, 255, 0.10 + rnd() * 0.30);
-        canvas.drawCircle(o, r, dot);
-      }
+      _paintNetwork(canvas, size, glow);
       return;
     }
     glow(Offset(size.width * 0.08, size.height * 0.02), m * 0.9, const Color(0x3300E5FF));
@@ -121,8 +129,63 @@ class _BackdropPainter extends CustomPainter {
     glow(Offset(size.width * 0.75, size.height * 1.05), m * 0.9, const Color(0x26FF2BD6));
   }
 
+  /// Dunkler Grund mit weichen Randlichtern und feinem Netz aus Lichtpunkten.
+  void _paintNetwork(
+    Canvas canvas,
+    Size size,
+    void Function(Offset c, double r, Color color) glow,
+  ) {
+    final m = size.shortestSide;
+    glow(Offset(-size.width * 0.05, size.height * 1.05), m * 0.9, const Color(0x2E2DD4BF));
+    glow(Offset(size.width * 1.05, -size.height * 0.05), m * 0.9, const Color(0x337C3AED));
+    glow(Offset(size.width * 0.55, size.height * 0.45), m * 0.8, const Color(0x0F818CF8));
+
+    var seed = 11;
+    double rnd() {
+      seed = (seed * 1103515245 + 12345) & 0x7fffffff;
+      return seed / 0x7fffffff;
+    }
+
+    // Punkte gleichmäßig über ein Raster streuen, damit keine Klumpen entstehen.
+    const cols = 11, rows = 7;
+    final cw = size.width / cols, ch = size.height / rows;
+    final nodes = <(Offset, double)>[];
+    for (var y = 0; y < rows; y++) {
+      for (var x = 0; x < cols; x++) {
+        if (rnd() < 0.18) continue;
+        final o = Offset((x + 0.15 + rnd() * 0.7) * cw, (y + 0.15 + rnd() * 0.7) * ch);
+        nodes.add((o, 1.2 + rnd() * 2.2));
+      }
+    }
+
+    final maxDist = (cw + ch) * 0.75;
+    final line = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 0.8;
+    for (var i = 0; i < nodes.length; i++) {
+      for (var j = i + 1; j < nodes.length; j++) {
+        final d = (nodes[i].$1 - nodes[j].$1).distance;
+        if (d > maxDist) continue;
+        final a = ((1 - d / maxDist) * 0.16 * _boost).clamp(0.0, 1.0);
+        line.color = Color.fromRGBO(120, 200, 230, a);
+        canvas.drawLine(nodes[i].$1, nodes[j].$1, line);
+      }
+    }
+
+    final halo = Paint();
+    final dot = Paint();
+    for (final (o, r) in nodes) {
+      final bright = r > 2.8;
+      halo.color = Color.fromRGBO(110, 200, 230, ((bright ? 0.10 : 0.05) * _boost).clamp(0.0, 1.0));
+      canvas.drawCircle(o, r * 3.2, halo);
+      dot.color = Color.fromRGBO(150, 215, 240, ((bright ? 0.55 : 0.32) * _boost).clamp(0.0, 1.0));
+      canvas.drawCircle(o, r, dot);
+    }
+  }
+
   @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+  bool shouldRepaint(covariant _BackdropPainter oldDelegate) =>
+      oldDelegate.brightness != brightness;
 }
 
 /// Text mit Neon-Verlauf (z. B. Logo-Schriftzug).

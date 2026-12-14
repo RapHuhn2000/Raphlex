@@ -3,6 +3,15 @@
 Alle wichtigen Änderungen an Raphlex. Downloads gibt es unter
 [Releases](https://github.com/RapHuhn2000/Raphlex/releases).
 
+## [1.5.2] – 2026-12-14
+
+### Neu
+- **Neuer Look:** dunkler Hintergrund mit leuchtendem Punkt-Netz; Startkacheln aus dunklem Glas mit Leuchtrand und Lichtschein.
+- **Helligkeit im Player:** neuer Knopf unten („Helligkeit“) hellt das Bild auf oder dunkelt es ab – auch auf Fire TV und PC. Die Einstellung bleibt erhalten.
+- **Helligkeit des Hintergrunds** in den Einstellungen (sehr dunkel bis sehr hell).
+- **Favoritenliste hoch- und herunterladen** direkt in den Einstellungen – als Datei oder per Internet-Link (z. B. Dropbox, OneDrive).
+- **Windows:** eigene Titelleiste im App-Design statt der grauen Systemleiste.
+
 ## [1.5.1] – 2026-12-14
 
 ### Verbessert
