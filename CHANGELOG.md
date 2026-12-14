@@ -3,6 +3,11 @@
 Alle wichtigen Änderungen an Raphlex. Downloads gibt es unter
 [Releases](https://github.com/RapHuhn2000/Raphlex/releases).
 
+## [1.5.7] – 2026-12-14
+
+### Verbessert
+- **Fire TV:** kleinere Schrift in der Senderliste; lange Sendernamen gehen über zwei Zeilen und haben mehr Platz.
+
 ## [1.5.6] – 2026-12-14
 
 ### Verbessert
