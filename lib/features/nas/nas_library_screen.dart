@@ -6,6 +6,7 @@ import '../../ui/nav.dart';
 import '../../ui/theme/raphlex_theme.dart';
 import '../../ui/widgets/common.dart';
 import '../../ui/widgets/detail_scaffold.dart';
+import '../../ui/widgets/filter_field.dart';
 import '../../ui/widgets/focusable.dart';
 import '../../ui/widgets/net_image.dart';
 import '../../ui/widgets/poster_grid.dart';
@@ -18,7 +19,14 @@ import 'nas_server.dart';
 
 typedef _UrlFor = String Function(String serverId, String path);
 
-PlayItem _item(_UrlFor url, NasServer s, String path, String title, {String? subtitle, String? poster}) {
+PlayItem _item(
+  _UrlFor url,
+  NasServer s,
+  String path,
+  String title, {
+  String? subtitle,
+  String? poster,
+}) {
   final dot = path.lastIndexOf('.');
   return PlayItem(
     url: url(s.id, path),
@@ -46,13 +54,14 @@ class NasLibraryScreen extends ConsumerStatefulWidget {
 
 class _NasLibraryScreenState extends ConsumerState<NasLibraryScreen> {
   late bool _shows = widget.initialShows;
+  String _query = '';
 
   Future<void> _scan() async {
     final lib = await ref.read(nasScanProvider.notifier).scan(widget.server);
     if (!mounted || lib == null) return;
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-      content: Text('Eingelesen: ${lib.movies.length} Filme, ${lib.shows.length} Serien'),
-    ));
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('Eingelesen: ${lib.movies.length} Filme, ${lib.shows.length} Serien')),
+    );
   }
 
   @override
@@ -72,7 +81,8 @@ class _NasLibraryScreenState extends ConsumerState<NasLibraryScreen> {
           ? _ScanProgress(progress: progress)
           : MessageView(
               icon: Icons.video_library_outlined,
-              message: progress?.error ??
+              message:
+                  progress?.error ??
                   'Die Mediathek wurde noch nicht eingelesen.\n'
                       'Raphlex durchsucht dabei alle Ordner der Freigabe nach Filmen und Serien '
                       'und nutzt vorhandene Cover und .nfo-Dateien.',
@@ -84,9 +94,19 @@ class _NasLibraryScreenState extends ConsumerState<NasLibraryScreen> {
               ),
             );
     } else {
+      bool hit(String title, int? year, String? genre) =>
+          matchesFilter('$title ${year ?? ''} ${genre ?? ''}', _query);
+      final shows = lib.shows.where((x) => hit(x.title, x.year, x.genre)).toList();
+      final movies = lib.movies.where((x) => hit(x.title, x.year, x.genre)).toList();
+      final wideHeader = MediaQuery.sizeOf(context).width >= 700;
+      final filter = FilterField(
+        hint: _shows ? 'Serien durchsuchen …' : 'Filme durchsuchen …',
+        width: wideHeader ? 280 : double.infinity,
+        onChanged: (v) => setState(() => _query = v),
+      );
       final items = _shows
           ? [
-              for (final show in lib.shows)
+              for (final show in shows)
                 PosterData(
                   title: show.title,
                   image: show.poster == null ? null : url(s.id, show.poster!),
@@ -94,7 +114,7 @@ class _NasLibraryScreenState extends ConsumerState<NasLibraryScreen> {
                 ),
             ]
           : [
-              for (final m in lib.movies)
+              for (final m in movies)
                 PosterData(
                   title: m.title,
                   image: m.poster == null ? null : url(s.id, m.poster!),
@@ -121,24 +141,32 @@ class _NasLibraryScreenState extends ConsumerState<NasLibraryScreen> {
                     onPressed: () => setState(() => _shows = true),
                   ),
                   const Spacer(),
+                  if (wideHeader) ...[filter, const SizedBox(width: 12)],
                   if (scanning)
                     Flexible(
-                      child: Text('Lese ein … ${progress.found} Videos',
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(color: RaphlexColors.textSecondary)),
+                      child: Text(
+                        'Lese ein … ${progress.found} Videos',
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(color: RaphlexColors.textSecondary),
+                      ),
                     )
                   else if (progress?.error != null)
                     Flexible(
-                      child: Text(progress!.error!,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(color: RaphlexColors.accentSoft)),
+                      child: Text(
+                        progress!.error!,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(color: RaphlexColors.accentSoft),
+                      ),
                     ),
                 ],
               ),
             ),
           ),
+          if (!wideHeader) Padding(padding: const EdgeInsets.fromLTRB(24, 0, 24, 8), child: filter),
           Expanded(
-            child: items.isEmpty
+            child: items.isEmpty && _query.trim().isNotEmpty
+                ? const MessageView(icon: Icons.search_off_rounded, message: 'Keine Treffer.')
+                : items.isEmpty
                 ? MessageView(
                     icon: _shows ? Icons.tv_off_rounded : Icons.movie_filter_outlined,
                     message: _shows
@@ -151,8 +179,8 @@ class _NasLibraryScreenState extends ConsumerState<NasLibraryScreen> {
                     onPressed: (i) => pushPage(
                       context,
                       _shows
-                          ? NasShowScreen(server: s, show: lib.shows[i])
-                          : NasMovieScreen(server: s, movie: lib.movies[i]),
+                          ? NasShowScreen(server: s, show: shows[i])
+                          : NasMovieScreen(server: s, movie: movies[i]),
                     ),
                   ),
           ),
@@ -165,22 +193,28 @@ class _NasLibraryScreenState extends ConsumerState<NasLibraryScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            PageHeader(title: s.label, actions: [
-              IconButton(
-                tooltip: 'Ordner durchsuchen',
-                icon: const Icon(Icons.folder_open_rounded),
-                onPressed: () => pushPage(context, NasFolderScreen(server: s, path: '')),
-              ),
-              if (lib != null)
+            PageHeader(
+              title: s.label,
+              actions: [
                 IconButton(
-                  tooltip: 'Neu einlesen',
-                  icon: scanning
-                      ? const SizedBox(
-                          width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
-                      : const Icon(Icons.sync_rounded),
-                  onPressed: scanning ? null : _scan,
+                  tooltip: 'Ordner durchsuchen',
+                  icon: const Icon(Icons.folder_open_rounded),
+                  onPressed: () => pushPage(context, NasFolderScreen(server: s, path: '')),
                 ),
-            ]),
+                if (lib != null)
+                  IconButton(
+                    tooltip: 'Neu einlesen',
+                    icon: scanning
+                        ? const SizedBox(
+                            width: 20,
+                            height: 20,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Icon(Icons.sync_rounded),
+                    onPressed: scanning ? null : _scan,
+                  ),
+              ],
+            ),
             Expanded(child: body),
           ],
         ),
@@ -196,24 +230,28 @@ class _ScanProgress extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Center(
-        child: Padding(
-          padding: const EdgeInsets.all(32),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const CircularProgressIndicator(),
-              const SizedBox(height: 20),
-              Text('${progress.found} Videos gefunden',
-                  style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
-              const SizedBox(height: 6),
-              Text(progress.folder.isEmpty ? 'Hauptordner' : progress.folder,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(color: RaphlexColors.textSecondary)),
-            ],
+    child: Padding(
+      padding: const EdgeInsets.all(32),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const CircularProgressIndicator(),
+          const SizedBox(height: 20),
+          Text(
+            '${progress.found} Videos gefunden',
+            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
           ),
-        ),
-      );
+          const SizedBox(height: 6),
+          Text(
+            progress.folder.isEmpty ? 'Hauptordner' : progress.folder,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(color: RaphlexColors.textSecondary),
+          ),
+        ],
+      ),
+    ),
+  );
 }
 
 class _Chip extends StatelessWidget {
@@ -225,17 +263,21 @@ class _Chip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Focusable(
-        autofocus: selected,
-        borderRadius: BorderRadius.circular(24),
-        onPressed: onPressed,
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
-          color: selected ? RaphlexColors.accent : Colors.white.withValues(alpha: 0.1),
-          child: Text(label,
-              style: TextStyle(
-                  fontWeight: FontWeight.w700, color: selected ? Colors.black : Colors.white)),
+    autofocus: selected,
+    borderRadius: BorderRadius.circular(24),
+    onPressed: onPressed,
+    child: Container(
+      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+      color: selected ? RaphlexColors.accent : Colors.white.withValues(alpha: 0.1),
+      child: Text(
+        label,
+        style: TextStyle(
+          fontWeight: FontWeight.w700,
+          color: selected ? Colors.black : Colors.white,
         ),
-      );
+      ),
+    ),
+  );
 }
 
 /// Film-Details mit Abspielen.
@@ -262,10 +304,7 @@ class NasMovieScreen extends ConsumerWidget {
         'NAS · ${server.label}',
       ],
       plot: m.plot,
-      extra: [
-        if (m.director != null) ('Regie', m.director!),
-        ('Datei', m.path),
-      ],
+      extra: [if (m.director != null) ('Regie', m.director!), ('Datei', m.path)],
       actions: [
         ActionPill(
           autofocus: true,
@@ -275,13 +314,13 @@ class NasMovieScreen extends ConsumerWidget {
           onPressed: url == null
               ? null
               : () => pushPage(
-                    context,
-                    PlayerScreen(
-                      queue: PlayQueue([
-                        _item(url, server, m.path, m.title, poster: img(m.poster)),
-                      ], 0),
-                    ),
+                  context,
+                  PlayerScreen(
+                    queue: PlayQueue([
+                      _item(url, server, m.path, m.title, poster: img(m.poster)),
+                    ], 0),
                   ),
+                ),
         ),
       ],
     );
@@ -310,9 +349,14 @@ class _NasShowScreenState extends ConsumerState<NasShowScreen> {
       PlayerScreen(
         queue: PlayQueue([
           for (final e in eps)
-            _item(url, s, e.path, e.title,
-                subtitle: '${show.title} · S${e.season} E${e.episode}',
-                poster: show.poster == null ? null : url(s.id, show.poster!)),
+            _item(
+              url,
+              s,
+              e.path,
+              e.title,
+              subtitle: '${show.title} · S${e.season} E${e.episode}',
+              poster: show.poster == null ? null : url(s.id, show.poster!),
+            ),
         ], index),
       ),
     );
@@ -417,7 +461,11 @@ class _EpisodeRow extends StatelessWidget {
                 child: SizedBox(
                   width: 160,
                   height: 90,
-                  child: NetImage(thumb, cacheWidth: 200, placeholderIcon: Icons.play_circle_outline),
+                  child: NetImage(
+                    thumb,
+                    cacheWidth: 200,
+                    placeholderIcon: Icons.play_circle_outline,
+                  ),
                 ),
               ),
               const SizedBox(width: 16),
@@ -425,18 +473,24 @@ class _EpisodeRow extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('${e.episode}. ${e.title}',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+                    Text(
+                      '${e.episode}. ${e.title}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+                    ),
                     if (e.runtime != null && e.runtime! > 0)
-                      Text('${e.runtime} Min.',
-                          style: const TextStyle(color: RaphlexColors.textSecondary)),
+                      Text(
+                        '${e.runtime} Min.',
+                        style: const TextStyle(color: RaphlexColors.textSecondary),
+                      ),
                     if (e.plot != null)
-                      Text(e.plot!,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(color: RaphlexColors.textSecondary)),
+                      Text(
+                        e.plot!,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(color: RaphlexColors.textSecondary),
+                      ),
                   ],
                 ),
               ),

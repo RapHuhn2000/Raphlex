@@ -5,6 +5,7 @@ import '../../state/providers.dart';
 import '../../ui/nav.dart';
 import '../../ui/theme/raphlex_theme.dart';
 import '../../ui/widgets/common.dart';
+import '../../ui/widgets/filter_field.dart';
 import '../../ui/widgets/focusable.dart';
 import '../../ui/widgets/net_image.dart';
 import '../nas/nas_screen.dart';
@@ -14,8 +15,15 @@ import 'download_manager.dart';
 import 'download_widgets.dart';
 
 /// Übersicht aller Downloads des aktiven Profils, inkl. Offline-Wiedergabe.
-class DownloadsScreen extends ConsumerWidget {
+class DownloadsScreen extends ConsumerStatefulWidget {
   const DownloadsScreen({super.key});
+
+  @override
+  ConsumerState<DownloadsScreen> createState() => _DownloadsScreenState();
+}
+
+class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
+  String _query = '';
 
   void _play(BuildContext context, DownloadTask t) {
     pushPage(
@@ -37,16 +45,21 @@ class DownloadsScreen extends ConsumerWidget {
     );
   }
 
-  Future<void> _confirmRemove(BuildContext context, WidgetRef ref, DownloadTask t) async {
+  Future<void> _confirmRemove(BuildContext context, DownloadTask t) async {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('Download löschen?'),
-        content: Text('„${t.title}${t.subtitle != null ? ' · ${t.subtitle}' : ''}“ wird vom Gerät entfernt.'),
+        content: Text(
+          '„${t.title}${t.subtitle != null ? ' · ${t.subtitle}' : ''}“ wird vom Gerät entfernt.',
+        ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Abbrechen')),
           FilledButton(
-              autofocus: true, onPressed: () => Navigator.pop(ctx, true), child: const Text('Löschen')),
+            autofocus: true,
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Löschen'),
+          ),
         ],
       ),
     );
@@ -54,37 +67,62 @@ class DownloadsScreen extends ConsumerWidget {
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final profileId = ref.watch(activeProfileIdProvider);
-    final all = ref.watch(downloadsProvider).where((t) => t.profileId == profileId).toList()
+    final mine = ref.watch(downloadsProvider).where((t) => t.profileId == profileId).toList();
+    final all = mine.where((t) => matchesFilter('${t.title} ${t.subtitle ?? ''}', _query)).toList()
       ..sort((a, b) => (b.addedAt ?? DateTime(0)).compareTo(a.addedAt ?? DateTime(0)));
-    final used = all.where((t) => t.isDone).fold<int>(0, (a, t) => a + t.total);
+    final used = mine.where((t) => t.isDone).fold<int>(0, (a, t) => a + t.total);
 
     return Scaffold(
       body: SafeArea(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            PageHeader(title: 'Downloads', actions: [
-              if (used > 0)
-                Padding(
-                  padding: const EdgeInsets.only(right: 8),
-                  child: Text('${formatBytes(used)} belegt',
-                      style: const TextStyle(color: RaphlexColors.textSecondary)),
+            PageHeader(
+              title: 'Downloads',
+              actions: [
+                if (used > 0)
+                  Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: Text(
+                      '${formatBytes(used)} belegt',
+                      style: const TextStyle(color: RaphlexColors.textSecondary),
+                    ),
+                  ),
+                if (mine.length > 3 && MediaQuery.sizeOf(context).width >= 700)
+                  Padding(
+                    padding: const EdgeInsets.only(right: 12),
+                    child: FilterField(
+                      hint: 'Downloads durchsuchen …',
+                      width: 260,
+                      onChanged: (v) => setState(() => _query = v),
+                    ),
+                  ),
+                OutlinedButton.icon(
+                  autofocus: mine.isEmpty,
+                  onPressed: () => pushPage(context, const NasScreen()),
+                  icon: const Icon(Icons.dns_rounded),
+                  label: const Text('NAS'),
                 ),
-              OutlinedButton.icon(
-                autofocus: all.isEmpty,
-                onPressed: () => pushPage(context, const NasScreen()),
-                icon: const Icon(Icons.dns_rounded),
-                label: const Text('NAS'),
+              ],
+            ),
+            if (mine.length > 3 && MediaQuery.sizeOf(context).width < 700)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
+                child: FilterField(
+                  hint: 'Downloads durchsuchen …',
+                  width: double.infinity,
+                  onChanged: (v) => setState(() => _query = v),
+                ),
               ),
-            ]),
             Expanded(
-              child: all.isEmpty
+              child: all.isEmpty && mine.isNotEmpty
+                  ? const MessageView(icon: Icons.search_off_rounded, message: 'Keine Treffer.')
+                  : all.isEmpty
                   ? const MessageView(
                       icon: Icons.download_for_offline_outlined,
-                      message:
-                          'Noch keine Downloads.\nBei Filmen und Serien-Folgen auf „Herunterladen“ tippen, um sie offline anzusehen.\nVideos vom eigenen NAS findest du oben unter „NAS“.',
+                      message: 'Noch keine Downloads.\nBei Filmen und Serien-Folgen auf „Herunterladen“ tippen, um sie offline anzusehen.\nVideos vom eigenen NAS findest du oben unter „NAS“.',
                     )
                   : FocusTraversalGroup(
                       child: ListView.separated(
@@ -100,9 +138,9 @@ class DownloadsScreen extends ConsumerWidget {
                             onToggle: t.isDone
                                 ? null
                                 : () => t.isActive
-                                    ? ref.read(downloadsProvider.notifier).pause(t)
-                                    : ref.read(downloadsProvider.notifier).resume(t),
-                            onRemove: () => _confirmRemove(context, ref, t),
+                                      ? ref.read(downloadsProvider.notifier).pause(t)
+                                      : ref.read(downloadsProvider.notifier).resume(t),
+                            onRemove: () => _confirmRemove(context, t),
                           );
                         },
                       ),
@@ -135,9 +173,10 @@ class _DownloadRow extends StatelessWidget {
     final t = task;
     final status = switch (t.status) {
       DownloadStatus.done => formatBytes(t.total),
-      DownloadStatus.running => t.total > 0
-          ? '${formatBytes(t.received)} von ${formatBytes(t.total)}'
-          : formatBytes(t.received),
+      DownloadStatus.running =>
+        t.total > 0
+            ? '${formatBytes(t.received)} von ${formatBytes(t.total)}'
+            : formatBytes(t.received),
       DownloadStatus.queued => 'In Warteschlange',
       DownloadStatus.paused => 'Pausiert · ${formatBytes(t.received)}',
       DownloadStatus.failed => t.error ?? 'Fehlgeschlagen',
@@ -169,15 +208,19 @@ class _DownloadRow extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(t.title,
+                  Text(
+                    t.title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+                  ),
+                  if (t.subtitle != null)
+                    Text(
+                      t.subtitle!,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
-                  if (t.subtitle != null)
-                    Text(t.subtitle!,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(color: RaphlexColors.textSecondary)),
+                      style: const TextStyle(color: RaphlexColors.textSecondary),
+                    ),
                   const SizedBox(height: 8),
                   if (!t.isDone)
                     Padding(
@@ -199,13 +242,19 @@ class _DownloadRow extends StatelessWidget {
                       if (t.isDone)
                         const Padding(
                           padding: EdgeInsets.only(right: 6),
-                          child: Icon(Icons.offline_pin_rounded, size: 16, color: RaphlexColors.success),
+                          child: Icon(
+                            Icons.offline_pin_rounded,
+                            size: 16,
+                            color: RaphlexColors.success,
+                          ),
                         ),
                       Flexible(
-                        child: Text(status,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(color: RaphlexColors.textSecondary, fontSize: 13)),
+                        child: Text(
+                          status,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(color: RaphlexColors.textSecondary, fontSize: 13),
+                        ),
                       ),
                     ],
                   ),
@@ -235,20 +284,20 @@ class _RoundAction extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Tooltip(
-        message: label,
-        child: Focusable(
-          borderRadius: BorderRadius.circular(24),
-          focusScale: 1.12,
-          onPressed: onPressed,
-          child: Container(
-            width: 44,
-            height: 44,
-            decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.08),
-              shape: BoxShape.circle,
-            ),
-            child: Icon(icon, size: 22),
-          ),
+    message: label,
+    child: Focusable(
+      borderRadius: BorderRadius.circular(24),
+      focusScale: 1.12,
+      onPressed: onPressed,
+      child: Container(
+        width: 44,
+        height: 44,
+        decoration: BoxDecoration(
+          color: Colors.white.withValues(alpha: 0.08),
+          shape: BoxShape.circle,
         ),
-      );
+        child: Icon(icon, size: 22),
+      ),
+    ),
+  );
 }
