@@ -9,16 +9,16 @@
 Kostenloser IPTV-Player für **Xtream-Codes**: Live-TV mit TV-Guide und Catch-up, Filme, Serien und Downloads.<br>
 Für **Android TV, Fire TV, Android, Windows und Linux**. Open Source, ohne Werbung, ohne Konto.
 
-[![Neueste Version](https://img.shields.io/github/v/release/RapHuhn2000/Raphlex?style=flat-square&label=Version&color=7C4DFF)](https://github.com/RapHuhn2000/Raphlex/releases/latest)
-[![Downloads](https://img.shields.io/github/downloads/RapHuhn2000/Raphlex/total?style=flat-square&label=Downloads&color=00E5FF)](https://github.com/RapHuhn2000/Raphlex/releases)
-[![Lizenz: MIT](https://img.shields.io/badge/Lizenz-MIT-FF2BD6?style=flat-square)](LICENSE)
+[![Neueste Version](https://img.shields.io/github/v/release/RapHuhn2000/Raphlex?style=flat-square&label=Version&color=818CF8)](https://github.com/RapHuhn2000/Raphlex/releases/latest)
+[![Downloads](https://img.shields.io/github/downloads/RapHuhn2000/Raphlex/total?style=flat-square&label=Downloads&color=5EEAD4)](https://github.com/RapHuhn2000/Raphlex/releases)
+[![Lizenz: MIT](https://img.shields.io/badge/Lizenz-MIT-C084FC?style=flat-square)](LICENSE)
 
 ## ⬇️ Download
 
-[![Android TV & Fire TV](https://img.shields.io/badge/Android_TV_%26_Fire_TV-APK_laden-00E5FF?style=for-the-badge&logo=android&logoColor=white)](https://github.com/RapHuhn2000/Raphlex/releases/download/v1.0.0/Raphlex-1.0.0-android-universal.apk)
-[![Android](https://img.shields.io/badge/Android-APK_laden-3DDC84?style=for-the-badge&logo=android&logoColor=white)](https://github.com/RapHuhn2000/Raphlex/releases/download/v1.0.0/Raphlex-1.0.0-android-arm64-v8a.apk)<br>
-[![Windows](https://img.shields.io/badge/Windows-Installer_laden-7C4DFF?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/RapHuhn2000/Raphlex/releases/download/v1.0.0/Raphlex-1.0.0-windows-x64-setup.exe)
-[![Linux](https://img.shields.io/badge/Linux-AppImage_laden-FF2BD6?style=for-the-badge&logo=linux&logoColor=white)](https://github.com/RapHuhn2000/Raphlex/releases/download/v1.0.0/Raphlex-1.0.0-linux-x86_64.AppImage)
+[![Android TV & Fire TV](https://img.shields.io/badge/Android_TV_%26_Fire_TV-APK_laden-22D3EE?style=for-the-badge&logo=android&logoColor=white)](https://github.com/RapHuhn2000/Raphlex/releases/latest/download/Raphlex-android-universal.apk)
+[![Android](https://img.shields.io/badge/Android-APK_laden-2DD4BF?style=for-the-badge&logo=android&logoColor=white)](https://github.com/RapHuhn2000/Raphlex/releases/latest/download/Raphlex-android-arm64-v8a.apk)<br>
+[![Windows](https://img.shields.io/badge/Windows-Installer_laden-818CF8?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/RapHuhn2000/Raphlex/releases/latest/download/Raphlex-windows-x64-setup.exe)
+[![Linux](https://img.shields.io/badge/Linux-AppImage_laden-C084FC?style=for-the-badge&logo=linux&logoColor=white)](https://github.com/RapHuhn2000/Raphlex/releases/latest/download/Raphlex-linux-x86_64.AppImage)
 
 **[🌐 Zur Website](https://raphuhn2000.github.io/Raphlex/)** · [Alle Dateien der neuesten Version](https://github.com/RapHuhn2000/Raphlex/releases/latest) · [Ältere Versionen](https://github.com/RapHuhn2000/Raphlex/releases)
 
@@ -66,7 +66,7 @@ Für **Android TV, Fire TV, Android, Windows und Linux**. Open Source, ohne Werb
 2. **Installieren:** unter Android „Unbekannte Apps installieren“ erlauben, unter Windows den Installer starten, unter Linux `chmod +x` und starten.
 3. **Anmelden:** Server-URL, Benutzername und Passwort deines Xtream-Codes-Anbieters eingeben.
 
-> **Welche APK?** Im Zweifel die Universal-APK (Button „Android TV & Fire TV“). Ältere Fire TV Sticks: [armeabi-v7a](https://github.com/RapHuhn2000/Raphlex/releases/download/v1.0.0/Raphlex-1.0.0-android-armeabi-v7a.apk). Windows ohne Installation: [ZIP](https://github.com/RapHuhn2000/Raphlex/releases/download/v1.0.0/Raphlex-1.0.0-windows-x64.zip). Prüfsummen: [SHA256SUMS.txt](https://github.com/RapHuhn2000/Raphlex/releases/download/v1.0.0/SHA256SUMS.txt).
+> **Welche APK?** Im Zweifel die Universal-APK (Button „Android TV & Fire TV“). Ältere Fire TV Sticks: [armeabi-v7a](https://github.com/RapHuhn2000/Raphlex/releases/latest/download/Raphlex-android-armeabi-v7a.apk). Windows ohne Installation: [ZIP](https://github.com/RapHuhn2000/Raphlex/releases/latest/download/Raphlex-windows-x64.zip). Prüfsummen: [SHA256SUMS.txt](https://github.com/RapHuhn2000/Raphlex/releases/latest/download/SHA256SUMS.txt).
 
 > Raphlex bringt keine Sender oder Inhalte mit. Du brauchst einen eigenen Xtream-Codes-Zugang. Bitte nutze nur Inhalte, für die du die Rechte hast.
 
@@ -91,7 +91,7 @@ Für **Android TV, Fire TV, Android, Windows und Linux**. Open Source, ohne Werb
 - Mehrere Xtream-Profile mit Status, Ablaufdatum und Verbindungen
 - Dashboard mit Live-TV, Filmen, Serien, TV-Guide, Downloads, Suche, Einstellungen und „Weitersehen“
 - Downloads von Filmen und Folgen zum Offline-Ansehen (pausieren, fortsetzen, löschen)
-- Futuristisches Neon-Design (Orbitron / Exo 2, beide SIL Open Font License)
+- Aurora-Design mit Schrift Exo 2 (SIL Open Font License)
 - Live-TV in 3 Spalten (Kategorien → Sender mit aktueller Sendung → Vorschau + EPG)
 - EPG-Timeline mit Catch-up/Timeshift
 - Filme und Serien mit Cover-Gitter, Sortierung, Details, Staffeln/Episoden und Auto-Next
@@ -174,4 +174,4 @@ Ohne diese Secrets wird mit einem Debug-Key signiert. Dann lässt sich ein Updat
 
 ---
 
-<p align="center">© 2026 RapHuhn2000 · <a href="LICENSE">MIT-Lizenz</a> · Schriften Orbitron & Exo 2 unter SIL Open Font License</p>
+<p align="center">© 2026 RapHuhn2000 · <a href="LICENSE">MIT-Lizenz</a> · Schrift Exo 2 unter SIL Open Font License</p>
