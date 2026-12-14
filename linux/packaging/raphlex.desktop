@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Raphlex
+GenericName=IPTV Player
+Comment=Xtream-Codes-IPTV-Player
+Exec=raphlex
+Icon=raphlex
+Terminal=false
+Categories=AudioVideo;Video;Player;TV;
+Keywords=IPTV;Xtream;TV;Live;VOD;
+StartupWMClass=raphlex

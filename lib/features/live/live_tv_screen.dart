@@ -1,0 +1,617 @@
+import 'dart:async';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:media_kit/media_kit.dart';
+import 'package:media_kit_video/media_kit_video.dart';
+
+import '../../data/db/database.dart';
+import '../../data/xtream/xtream_client.dart';
+import '../../state/providers.dart';
+import '../../state/settings.dart';
+import '../../ui/device.dart';
+import '../../ui/nav.dart';
+import '../../ui/theme/raphlex_theme.dart';
+import '../../ui/widgets/category_panel.dart';
+import '../../ui/widgets/common.dart';
+import '../../ui/widgets/focusable.dart';
+import '../../ui/widgets/net_image.dart';
+import '../../ui/widgets/pin_dialog.dart';
+import '../epg/epg_guide_screen.dart';
+import '../player/play_item.dart';
+import '../player/player_screen.dart';
+import 'live_items.dart';
+
+/// Live-TV: Kategorien → Sender (mit aktueller Sendung) → Vorschau & EPG.
+class LiveTvScreen extends ConsumerStatefulWidget {
+  const LiveTvScreen({super.key});
+
+  @override
+  ConsumerState<LiveTvScreen> createState() => _LiveTvScreenState();
+}
+
+class _LiveTvScreenState extends ConsumerState<LiveTvScreen> {
+  String _categoryId = VirtualCategory.all;
+  String _categoryName = 'Alle';
+  List<LiveChannelRow> _channels = const [];
+  Map<String, List<EpgProgramRow>> _nowNext = const {};
+  bool _loading = true;
+  bool _narrowShowCategories = true;
+
+  LiveChannelRow? _focused;
+  List<EpgProgramRow> _focusedEpg = const [];
+  Timer? _previewTimer;
+  Player? _previewPlayer;
+  VideoController? _previewController;
+  int? _previewStreamId;
+  Timer? _clockTimer;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+    _clockTimer =
+        Timer.periodic(const Duration(minutes: 1), (_) => _refreshNowNext());
+  }
+
+  @override
+  void dispose() {
+    _previewTimer?.cancel();
+    _clockTimer?.cancel();
+    _previewPlayer?.dispose();
+    super.dispose();
+  }
+
+  int? get _profileId => ref.read(activeProfileIdProvider);
+
+  Future<void> _load() async {
+    final profileId = _profileId;
+    if (profileId == null) return;
+    setState(() => _loading = true);
+    final db = ref.read(databaseProvider);
+    final channels = switch (_categoryId) {
+      VirtualCategory.favorites => await db.favoriteLiveChannels(profileId),
+      VirtualCategory.all => await db.liveChannelsIn(profileId, null),
+      _ => await db.liveChannelsIn(profileId, _categoryId),
+    };
+    if (!mounted) return;
+    setState(() {
+      _channels = channels;
+      _loading = false;
+      _nowNext = const {};
+    });
+    await _refreshNowNext();
+  }
+
+  Future<void> _refreshNowNext() async {
+    final profileId = _profileId;
+    if (profileId == null || _channels.isEmpty) return;
+    // Bei riesigen Listen nur die ersten 3000 Sender (Performance auf Fire TV).
+    final ids = _channels
+        .take(3000)
+        .map((c) => c.epgChannelId)
+        .whereType<String>();
+    final map = await ref.read(databaseProvider).nowNext(profileId, ids);
+    if (mounted) setState(() => _nowNext = map);
+  }
+
+  Future<void> _selectCategory(CategoryRow? row) async {
+    if (row == null) return;
+    if (row.locked && !await verifyPin(context, ref)) return;
+    setState(() {
+      _categoryId = row.categoryId;
+      _categoryName = row.name;
+      _narrowShowCategories = false;
+    });
+    await _load();
+  }
+
+  void _onChannelFocused(LiveChannelRow channel, bool wide) {
+    _focused = channel;
+    _previewTimer?.cancel();
+    _previewTimer = Timer(const Duration(milliseconds: 650), () async {
+      if (!mounted || _focused != channel) return;
+      await _loadFocusedEpg(channel);
+      if (wide) await _startPreview(channel);
+    });
+  }
+
+  Future<void> _loadFocusedEpg(LiveChannelRow channel) async {
+    final profileId = _profileId;
+    final epgId = channel.epgChannelId;
+    if (profileId == null || epgId == null) {
+      setState(() => _focusedEpg = const []);
+      return;
+    }
+    final now = DateTime.now();
+    final days = channel.hasArchive ? (channel.archiveDays.clamp(1, 7)) : 0;
+    final from = days > 0
+        ? now.subtract(Duration(days: days))
+        : now.subtract(const Duration(hours: 1));
+    final rows = await ref
+        .read(databaseProvider)
+        .epgForChannel(profileId, epgId, from, now.add(const Duration(hours: 18)));
+    if (mounted && _focused == channel) setState(() => _focusedEpg = rows);
+  }
+
+  Future<void> _startPreview(LiveChannelRow channel) async {
+    final creds = ref.read(activeCredentialsProvider);
+    if (creds == null || _previewStreamId == channel.streamId) return;
+    final format = ref.read(settingsProvider).liveFormat;
+    final hw = ref.read(settingsProvider).hardwareDecoding;
+    if (_previewPlayer == null) {
+      final player = Player();
+      _previewPlayer = player;
+      _previewController = VideoController(
+        player,
+        configuration: VideoControllerConfiguration(
+          enableHardwareAcceleration: hw,
+          hwdec: hw ? null : 'no',
+        ),
+      );
+      await player.setVolume(0);
+    }
+    _previewStreamId = channel.streamId;
+    await _previewPlayer!.open(Media(
+      creds.liveUrl(channel.streamId, extension: format.name),
+      httpHeaders: const {'User-Agent': XtreamClient.userAgent},
+    ));
+    if (mounted) setState(() {});
+  }
+
+  Future<void> _stopPreview() async {
+    _previewTimer?.cancel();
+    await _previewPlayer?.stop();
+    _previewStreamId = null;
+  }
+
+  Future<void> _play(int index) async {
+    final creds = ref.read(activeCredentialsProvider);
+    if (creds == null) return;
+    final format = ref.read(settingsProvider).liveFormat;
+    await _stopPreview();
+    if (!mounted) return;
+    await pushPage(
+      context,
+      PlayerScreen(
+        queue: PlayQueue(
+          [for (final c in _channels) liveItem(c, creds, format)],
+          index,
+        ),
+      ),
+    );
+    if (!mounted) return;
+    final wide = MediaQuery.sizeOf(context).width >= 900;
+    await _refreshNowNext();
+    final f = _focused;
+    if (f != null && wide && mounted) await _startPreview(f);
+  }
+
+  Future<void> _playProgram(LiveChannelRow channel, EpgProgramRow program) async {
+    final creds = ref.read(activeCredentialsProvider);
+    final profile = ref.read(activeProfileProvider).value;
+    if (creds == null || profile == null) return;
+    final now = DateTime.now();
+    if (program.start.isBefore(now) && program.stop.isAfter(now)) {
+      final idx = _channels.indexWhere((c) => c.streamId == channel.streamId);
+      if (idx >= 0) await _play(idx);
+      return;
+    }
+    if (!isCatchupAvailable(channel, program)) return;
+    await _stopPreview();
+    if (!mounted) return;
+    await pushPage(
+      context,
+      PlayerScreen(
+          queue: PlayQueue([catchupItem(channel, program, creds, profile)], 0)),
+    );
+  }
+
+  Future<void> _toggleFavorite(LiveChannelRow channel) async {
+    final profileId = _profileId;
+    if (profileId == null) return;
+    await ref
+        .read(databaseProvider)
+        .toggleFavorite(profileId, ContentKind.live, '${channel.streamId}');
+    final favs = ref.read(favoriteIdsProvider(ContentKind.live)).value ?? {};
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      content: Text(favs.contains('${channel.streamId}')
+          ? '${channel.name} aus Favoriten entfernt'
+          : '${channel.name} zu Favoriten hinzugefügt'),
+      duration: const Duration(seconds: 2),
+    ));
+    if (_categoryId == VirtualCategory.favorites) await _load();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final categories = ref.watch(categoriesProvider(ContentKind.live)).value ?? const [];
+    final favorites = ref.watch(favoriteIdsProvider(ContentKind.live)).value ?? const {};
+    final width = MediaQuery.sizeOf(context).width;
+    final wide = width >= 900;
+    final narrow = width < 700;
+    final tv = ref.watch(deviceTypeProvider) == DeviceType.tv;
+
+    final channelList = _ChannelList(
+      channels: _channels,
+      nowNext: _nowNext,
+      favorites: favorites,
+      loading: _loading,
+      autofocusFirst: !narrow || !_narrowShowCategories,
+      onFocused: (c) => _onChannelFocused(c, wide),
+      onPressed: _play,
+      onLongPress: _toggleFavorite,
+      emptyText: _categoryId == VirtualCategory.favorites
+          ? 'Noch keine Favoriten.\nMenü-Taste / langes Drücken auf einem Sender fügt ihn hinzu.'
+          : 'Keine Sender in dieser Kategorie.',
+    );
+
+    return PopScope(
+      canPop: !(narrow && !_narrowShowCategories),
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) setState(() => _narrowShowCategories = true);
+      },
+      child: Scaffold(
+        body: SafeArea(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              PageHeader(
+                title: narrow && !_narrowShowCategories ? _categoryName : 'Live-TV',
+                actions: [
+                  IconButton(
+                    tooltip: 'TV-Guide',
+                    icon: const Icon(Icons.view_timeline_outlined),
+                    onPressed: () async {
+                      await _stopPreview();
+                      if (context.mounted) {
+                        await pushPage(context,
+                            EpgGuideScreen(
+                                initialCategoryId: _categoryId,
+                                initialCategoryName: _categoryName));
+                      }
+                    },
+                  ),
+                ],
+              ),
+              Expanded(
+                child: narrow
+                    ? (_narrowShowCategories
+                        ? CategoryPanel(
+                            width: width,
+                            categories: categories,
+                            selected: _categoryId,
+                            onSelected: _selectCategory,
+                          )
+                        : channelList)
+                    : Row(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          CategoryPanel(
+                            width: wide && width < 1300 ? 220 : (tv ? 300 : 260),
+                            categories: categories,
+                            selected: _categoryId,
+                            onSelected: _selectCategory,
+                            autofocusSelected: false,
+                          ),
+                          Expanded(flex: 5, child: channelList),
+                          if (wide)
+                            SizedBox(
+                              width: width * (width < 1300 ? 0.38 : 0.34),
+                              child: _PreviewPanel(
+                                channel: _focused,
+                                controller: _previewStreamId != null
+                                    ? _previewController
+                                    : null,
+                                epg: _focusedEpg,
+                                onPlay: () {
+                                  final f = _focused;
+                                  if (f == null) return;
+                                  final i = _channels.indexOf(f);
+                                  if (i >= 0) _play(i);
+                                },
+                                onProgram: (p) {
+                                  final f = _focused;
+                                  if (f != null) _playProgram(f, p);
+                                },
+                              ),
+                            ),
+                        ],
+                      ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ChannelList extends StatelessWidget {
+  const _ChannelList({
+    required this.channels,
+    required this.nowNext,
+    required this.favorites,
+    required this.loading,
+    required this.autofocusFirst,
+    required this.onFocused,
+    required this.onPressed,
+    required this.onLongPress,
+    required this.emptyText,
+  });
+
+  final List<LiveChannelRow> channels;
+  final Map<String, List<EpgProgramRow>> nowNext;
+  final Set<String> favorites;
+  final bool loading;
+  final bool autofocusFirst;
+  final ValueChanged<LiveChannelRow> onFocused;
+  final ValueChanged<int> onPressed;
+  final ValueChanged<LiveChannelRow> onLongPress;
+  final String emptyText;
+
+  @override
+  Widget build(BuildContext context) {
+    if (loading) return const LoadingView();
+    if (channels.isEmpty) {
+      return MessageView(icon: Icons.live_tv_outlined, message: emptyText);
+    }
+    final now = DateTime.now();
+    return FocusTraversalGroup(
+      child: ListView.builder(
+        padding: const EdgeInsets.fromLTRB(8, 4, 16, 24),
+        itemCount: channels.length,
+        itemExtent: 78,
+        itemBuilder: (context, i) {
+          final c = channels[i];
+          final programs = c.epgChannelId == null ? null : nowNext[c.epgChannelId];
+          final current = programs != null && programs.isNotEmpty &&
+                  programs.first.start.isBefore(now)
+              ? programs.first
+              : null;
+          return Padding(
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            child: Focusable(
+              autofocus: autofocusFirst && i == 0,
+              focusScale: 1.03,
+              onFocusChange: (f) {
+                if (f) onFocused(c);
+              },
+              onPressed: () => onPressed(i),
+              onLongPress: () => onLongPress(c),
+              borderRadius: BorderRadius.circular(12),
+              child: Container(
+                color: RaphlexColors.surface,
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                child: Row(
+                  children: [
+                    SizedBox(
+                      width: 44,
+                      child: Text(
+                        c.number > 0 ? '${c.number}' : '',
+                        style: const TextStyle(
+                            color: RaphlexColors.textSecondary,
+                            fontWeight: FontWeight.w600),
+                      ),
+                    ),
+                    Container(
+                      width: 64,
+                      height: 48,
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.06),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      clipBehavior: Clip.antiAlias,
+                      padding: const EdgeInsets.all(4),
+                      child: NetImage(c.icon,
+                          fit: BoxFit.contain,
+                          cacheWidth: 96,
+                          placeholderIcon: Icons.tv_rounded),
+                    ),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(c.name,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                  fontSize: 16, fontWeight: FontWeight.w700)),
+                          if (current != null) ...[
+                            const SizedBox(height: 3),
+                            Text(
+                              '${formatTime(current.start)}  ${current.title}',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                  color: RaphlexColors.textSecondary,
+                                  fontSize: 13),
+                            ),
+                            const SizedBox(height: 4),
+                            LinearProgressIndicator(
+                              value: _progress(current, now),
+                              minHeight: 3,
+                              color: RaphlexColors.accent,
+                              backgroundColor: Colors.white12,
+                              borderRadius: BorderRadius.circular(2),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                    if (c.hasArchive)
+                      const Padding(
+                        padding: EdgeInsets.only(left: 8),
+                        child: Icon(Icons.history_rounded,
+                            size: 18, color: RaphlexColors.textSecondary),
+                      ),
+                    if (favorites.contains('${c.streamId}'))
+                      const Padding(
+                        padding: EdgeInsets.only(left: 8),
+                        child: Icon(Icons.star_rounded,
+                            size: 20, color: RaphlexColors.warning),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  static double _progress(EpgProgramRow p, DateTime now) {
+    final total = p.stop.difference(p.start).inSeconds;
+    if (total <= 0) return 0;
+    return (now.difference(p.start).inSeconds / total).clamp(0.0, 1.0);
+  }
+}
+
+class _PreviewPanel extends StatelessWidget {
+  const _PreviewPanel({
+    required this.channel,
+    required this.controller,
+    required this.epg,
+    required this.onPlay,
+    required this.onProgram,
+  });
+
+  final LiveChannelRow? channel;
+  final VideoController? controller;
+  final List<EpgProgramRow> epg;
+  final VoidCallback onPlay;
+  final ValueChanged<EpgProgramRow> onProgram;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = channel;
+    if (c == null) {
+      return const MessageView(
+          icon: Icons.tv_rounded, message: 'Sender auswählen für Vorschau');
+    }
+    final now = DateTime.now();
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(8, 4, 24, 24),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          ClipRRect(
+            borderRadius: BorderRadius.circular(14),
+            child: AspectRatio(
+              aspectRatio: 16 / 9,
+              child: Container(
+                color: Colors.black,
+                child: controller == null
+                    ? Center(
+                        child: SizedBox(
+                            width: 96,
+                            height: 72,
+                            child: NetImage(c.icon,
+                                fit: BoxFit.contain, cacheWidth: 128)))
+                    : Video(
+                        controller: controller!,
+                        controls: null,
+                        wakelock: false,
+                        fill: Colors.black,
+                      ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+          Text(c.name,
+              style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis),
+          const SizedBox(height: 4),
+          Text(
+            c.hasArchive
+                ? 'Catch-up: ${c.archiveDays} Tag(e) · OK = Vollbild'
+                : 'OK = Vollbild · Menü = Favorit',
+            style: const TextStyle(color: RaphlexColors.textSecondary),
+          ),
+          const SizedBox(height: 12),
+          Expanded(
+            child: epg.isEmpty
+                ? const MessageView(
+                    icon: Icons.event_busy_outlined,
+                    message: 'Keine EPG-Daten für diesen Sender')
+                : FocusTraversalGroup(
+                    child: ListView.builder(
+                      itemCount: epg.length,
+                      itemBuilder: (context, i) {
+                        final p = epg[i];
+                        final live = p.start.isBefore(now) && p.stop.isAfter(now);
+                        final past = p.stop.isBefore(now);
+                        final catchup = isCatchupAvailable(c, p, now: now);
+                        final playable = live || catchup;
+                        return Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 2),
+                          child: Focusable(
+                            focusScale: 1.02,
+                            borderRadius: BorderRadius.circular(8),
+                            onPressed: playable ? () => onProgram(p) : null,
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 10, vertical: 8),
+                              color: live
+                                  ? RaphlexColors.accent.withValues(alpha: 0.2)
+                                  : Colors.transparent,
+                              child: Row(
+                                children: [
+                                  SizedBox(
+                                    width: 92,
+                                    child: Text(
+                                      '${p.start.toLocal().day == now.day ? '' : '${formatDate(p.start).substring(0, 6)} '}${formatTime(p.start)}',
+                                      style: TextStyle(
+                                          color: past && !catchup
+                                              ? Colors.white30
+                                              : RaphlexColors.textSecondary),
+                                    ),
+                                  ),
+                                  Expanded(
+                                    child: Text(p.title,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(
+                                          fontWeight: live
+                                              ? FontWeight.w700
+                                              : FontWeight.w500,
+                                          color: past && !catchup
+                                              ? Colors.white38
+                                              : RaphlexColors.textPrimary,
+                                        )),
+                                  ),
+                                  if (catchup)
+                                    const Icon(Icons.replay_rounded,
+                                        size: 16,
+                                        color: RaphlexColors.accentSoft),
+                                  if (live)
+                                    const Text('LIVE',
+                                        style: TextStyle(
+                                            color: RaphlexColors.accentSoft,
+                                            fontWeight: FontWeight.w800,
+                                            fontSize: 12)),
+                                ],
+                              ),
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+          ),
+          const SizedBox(height: 8),
+          FilledButton.icon(
+            onPressed: onPlay,
+            icon: const Icon(Icons.fullscreen_rounded),
+            label: const Text('Vollbild'),
+          ),
+        ],
+      ),
+    );
+  }
+}
