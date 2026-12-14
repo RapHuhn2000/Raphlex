@@ -12,6 +12,7 @@ import '../../ui/widgets/filter_field.dart';
 import '../../ui/widgets/focusable.dart';
 import '../../ui/widgets/pin_dialog.dart';
 import '../live/channel_logos.dart';
+import '../../ui/widgets/tv_text_gate.dart';
 
 final _favoriteFolderMapProvider = StreamProvider.autoDispose<Map<String, int?>>((ref) {
   final id = ref.watch(activeProfileIdProvider);
@@ -338,12 +339,12 @@ Future<String?> _askName(BuildContext context, String title, String initial) {
     context: context,
     builder: (context) => AlertDialog(
       title: Text(title),
-      content: TextField(
+      content: TvTextGate(autofocus: true, child: TextField(
         controller: controller,
         autofocus: true,
         decoration: const InputDecoration(hintText: 'z. B. Fußball, Kinder, Nachrichten'),
         onSubmitted: (v) => Navigator.pop(context, v.trim()),
-      ),
+      )),
       actions: [
         TextButton(onPressed: () => Navigator.pop(context), child: const Text('Abbrechen')),
         FilledButton(

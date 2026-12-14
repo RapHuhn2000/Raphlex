@@ -11,6 +11,7 @@ import '../remote/remote_control.dart' show localAddresses;
 import 'favorites_share.dart';
 import 'favorites_sync.dart';
 import 'favorites_transfer.dart';
+import '../../ui/widgets/tv_text_gate.dart';
 
 /// Dialog „Für anderes Gerät freigeben“: läuft, solange er offen ist.
 Future<void> showShareFavoritesDialog(BuildContext context, int profileId) {
@@ -155,14 +156,14 @@ Future<String?> _askPin(BuildContext context, String deviceName) {
         children: [
           Text('Die PIN steht auf „$deviceName“.'),
           const SizedBox(height: 12),
-          TextField(
+          TvTextGate(autofocus: true, child: TextField(
             controller: c,
             autofocus: true,
             keyboardType: TextInputType.number,
             maxLength: 4,
             style: const TextStyle(fontSize: 28, letterSpacing: 8),
             onSubmitted: (v) => Navigator.pop(ctx, v.trim()),
-          ),
+          )),
         ],
       ),
       actions: [
@@ -209,12 +210,12 @@ class _DevicePickerState extends State<_DevicePicker> {
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('Adresse eingeben'),
-        content: TextField(
+        content: TvTextGate(autofocus: true, child: TextField(
           controller: c,
           autofocus: true,
           decoration: const InputDecoration(hintText: 'z. B. 192.168.178.20:40123'),
           onSubmitted: (v) => Navigator.pop(ctx, v.trim()),
-        ),
+        )),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Abbrechen')),
           FilledButton(onPressed: () => Navigator.pop(ctx, c.text.trim()), child: const Text('OK')),

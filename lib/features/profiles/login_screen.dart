@@ -10,6 +10,7 @@ import '../../data/xtream/xtream_models.dart';
 import '../../state/providers.dart';
 import '../../ui/theme/raphlex_theme.dart';
 import '../../ui/widgets/focusable.dart';
+import '../../ui/widgets/tv_text_gate.dart';
 
 /// Xtream-Login: neues Profil anlegen oder bestehendes bearbeiten.
 class LoginScreen extends ConsumerStatefulWidget {
@@ -112,7 +113,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         SingleActivator(LogicalKeyboardKey.arrowDown):
             DirectionalFocusIntent(TraversalDirection.down),
       },
-      child: TextFormField(
+      child: TvTextGate(autofocus: autofocus, child: TextFormField(
         controller: controller,
         autofocus: autofocus,
         obscureText: obscure,
@@ -129,7 +130,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           prefixIcon: Icon(icon),
           suffixIcon: suffix,
         ),
-      ),
+      )),
     );
   }
 

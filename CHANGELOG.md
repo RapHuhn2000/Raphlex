@@ -17,6 +17,8 @@ Alle wichtigen Änderungen an Raphlex. Downloads gibt es unter
     werden beim Start und kurz nach dem Bearbeiten übernommen.
 
 ### Verbessert
+- **Fire TV / Android TV:** Textfelder werden beim Navigieren nur markiert – geschrieben wird erst nach OK.
+  Hoch/Runter verlässt das Feld, Zurück beendet das Schreiben.
 - Aufnahmen: robuster, wenn das Gerät das Wachhalten des Bildschirms nicht unterstützt.
 - Windows: Nach dem Update zeigt die Taskleiste sofort das neue App-Symbol (Symbol-Cache wird aufgefrischt).
 
@@ -40,6 +42,8 @@ Alle wichtigen Änderungen an Raphlex. Downloads gibt es unter
 - **Neues App-Icon** im Aurora-Stil.
 
 ### Verbessert
+- **Fire TV / Android TV:** Textfelder werden beim Navigieren nur markiert – geschrieben wird erst nach OK.
+  Hoch/Runter verlässt das Feld, Zurück beendet das Schreiben.
 - Live-TV: ein Klick zeigt den Sender rechts in der Vorschau, Doppelklick öffnet Vollbild.
 - TV-Guide wird regelmäßig im Hintergrund aktualisiert, im Player jede Minute.
 
@@ -51,6 +55,8 @@ Alle wichtigen Änderungen an Raphlex. Downloads gibt es unter
 - **Update-Prüfung bei jedem Start:** Neue Versionen werden sofort beim Öffnen der App angeboten.
 
 ### Verbessert
+- **Fire TV / Android TV:** Textfelder werden beim Navigieren nur markiert – geschrieben wird erst nach OK.
+  Hoch/Runter verlässt das Feld, Zurück beendet das Schreiben.
 - Der Updater meldet ein neues Release erst, wenn die Installationsdateien fertig gebaut sind.
 
 ## [1.2.0] – 2026-12-14
@@ -66,6 +72,8 @@ Alle wichtigen Änderungen an Raphlex. Downloads gibt es unter
 ## [1.1.1] – 2026-12-14
 
 ### Verbessert
+- **Fire TV / Android TV:** Textfelder werden beim Navigieren nur markiert – geschrieben wird erst nach OK.
+  Hoch/Runter verlässt das Feld, Zurück beendet das Schreiben.
 - Feste Download-Links: Jede Version gibt es zusätzlich ohne Versionsnummer im Dateinamen
   (z. B. `Raphlex-android-universal.apk`).
 
@@ -76,6 +84,8 @@ Alle wichtigen Änderungen an Raphlex. Downloads gibt es unter
 - **Downloads:** Filme und Serien-Folgen herunterladen und offline ansehen.
 
 ### Verbessert
+- **Fire TV / Android TV:** Textfelder werden beim Navigieren nur markiert – geschrieben wird erst nach OK.
+  Hoch/Runter verlässt das Feld, Zurück beendet das Schreiben.
 - Zurück-Button im Player immer sichtbar; am PC verlässt Esc den Player.
 
 ## [1.0.0] – 2026-12-14

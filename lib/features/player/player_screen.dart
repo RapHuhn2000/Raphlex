@@ -24,6 +24,7 @@ import '../../ui/widgets/net_image.dart';
 import '../downloads/download_manager.dart';
 import '../live/channel_logos.dart';
 import 'play_item.dart';
+import '../../ui/widgets/tv_text_gate.dart';
 
 /// Bildformat-Modi.
 enum AspectMode {
@@ -501,13 +502,13 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('Untertitel-URL (.srt / .vtt / .ass)'),
-        content: TextField(
+        content: TvTextGate(autofocus: true, child: TextField(
           controller: controller,
           autofocus: true,
           keyboardType: TextInputType.url,
           decoration: const InputDecoration(hintText: 'https://…'),
           onSubmitted: (v) => Navigator.pop(ctx, v.trim()),
-        ),
+        )),
         actions: [
           TextButton(
               onPressed: () => Navigator.pop(ctx), child: const Text('Abbrechen')),

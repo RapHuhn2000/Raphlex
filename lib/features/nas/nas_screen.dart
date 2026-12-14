@@ -12,6 +12,7 @@ import '../player/player_screen.dart';
 import 'nas_library_screen.dart';
 import 'nas_server.dart';
 import 'nas_service.dart';
+import '../../ui/widgets/tv_text_gate.dart';
 
 /// Liste der eingerichteten NAS-Freigaben.
 class NasScreen extends ConsumerWidget {
@@ -325,7 +326,7 @@ class _NasEditorState extends ConsumerState<_NasEditor> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              TextField(
+              TvTextGate(autofocus: true, child: TextField(
                 controller: _address,
                 autofocus: true,
                 decoration: const InputDecoration(
@@ -333,27 +334,27 @@ class _NasEditorState extends ConsumerState<_NasEditor> {
                   hintText: r'\\192.168.1.10\Filme',
                   helperText: 'IP oder Name des NAS, optional mit Freigabe',
                 ),
-              ),
+              )),
               const SizedBox(height: 12),
-              TextField(
+              TvTextGate(child: TextField(
                 controller: _user,
                 decoration: const InputDecoration(labelText: 'Benutzername (optional)'),
-              ),
+              )),
               const SizedBox(height: 12),
-              TextField(
+              TvTextGate(child: TextField(
                 controller: _password,
                 obscureText: true,
                 decoration: const InputDecoration(labelText: 'Passwort (optional)'),
-              ),
+              )),
               const SizedBox(height: 12),
-              TextField(
+              TvTextGate(child: TextField(
                 controller: _name,
                 decoration: const InputDecoration(
                   labelText: 'Anzeigename (optional)',
                   hintText: 'z. B. Wohnzimmer-NAS',
                 ),
                 onSubmitted: (_) => _busy ? null : _save(),
-              ),
+              )),
               if (shares != null && shares.isNotEmpty) ...[
                 const SizedBox(height: 16),
                 Text('Freigabe auf $_host wählen:',

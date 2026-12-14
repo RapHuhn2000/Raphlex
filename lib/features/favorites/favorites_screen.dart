@@ -18,6 +18,7 @@ import '../settings/settings_screen.dart';
 import 'favorites_editor_screen.dart';
 import 'favorites_share_ui.dart';
 import 'favorites_transfer.dart';
+import '../../ui/widgets/tv_text_gate.dart';
 
 /// Ordner der automatischen Favoriten-Sicherungen (eine Datei pro Profil).
 Future<Directory> favoritesBackupDir() async =>
@@ -52,12 +53,12 @@ class FavoritesScreen extends ConsumerWidget {
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text(title),
-        content: TextField(
+        content: TvTextGate(autofocus: true, child: TextField(
           controller: c,
           autofocus: true,
           decoration: const InputDecoration(hintText: 'z. B. Sport, Kinder, Nachrichten'),
           onSubmitted: (v) => Navigator.pop(ctx, v),
-        ),
+        )),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Abbrechen')),
           FilledButton(onPressed: () => Navigator.pop(ctx, c.text), child: const Text('Speichern')),
