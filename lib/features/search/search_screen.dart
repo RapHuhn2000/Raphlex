@@ -10,8 +10,8 @@ import '../../ui/nav.dart';
 import '../../ui/theme/raphlex_theme.dart';
 import '../../ui/widgets/common.dart';
 import '../../ui/widgets/focusable.dart';
-import '../../ui/widgets/net_image.dart';
 import '../../ui/widgets/poster_grid.dart';
+import '../live/channel_logos.dart';
 import '../live/live_items.dart';
 import '../player/play_item.dart';
 import '../player/player_screen.dart';
@@ -141,10 +141,10 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                                         child: Column(
                                           children: [
                                             Expanded(
-                                              child: NetImage(_live[i].icon,
-                                                  fit: BoxFit.contain,
-                                                  cacheWidth: 120,
-                                                  placeholderIcon: Icons.tv_rounded),
+                                              child: ChannelLogo(
+                                                  name: _live[i].name,
+                                                  icon: _live[i].icon,
+                                                  cacheWidth: 120),
                                             ),
                                             const SizedBox(height: 4),
                                             Text(_live[i].name,

@@ -22,6 +22,7 @@ import '../../ui/widgets/common.dart';
 import '../../ui/widgets/focusable.dart';
 import '../../ui/widgets/net_image.dart';
 import '../downloads/download_manager.dart';
+import '../live/channel_logos.dart';
 import 'play_item.dart';
 
 /// Bildformat-Modi.
@@ -766,7 +767,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
                     onPressed: _exit,
                   ),
                 ),
-                if (item.channel?.icon != null || item.poster != null)
+                if (item.channel != null || item.poster != null)
                   Container(
                     width: 64,
                     height: 64,
@@ -776,8 +777,9 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
                       borderRadius: BorderRadius.circular(12),
                     ),
                     clipBehavior: Clip.antiAlias,
-                    child: NetImage(item.channel?.icon ?? item.poster,
-                        fit: BoxFit.contain, cacheWidth: 96),
+                    child: item.channel != null
+                        ? ChannelLogo(name: item.channel!.name, icon: item.channel!.icon)
+                        : NetImage(item.poster, fit: BoxFit.contain, cacheWidth: 96),
                   ),
                 Expanded(
                   child: Column(

@@ -12,9 +12,9 @@ import '../../ui/theme/raphlex_theme.dart';
 import '../../ui/widgets/category_panel.dart';
 import '../../ui/widgets/common.dart';
 import '../../ui/widgets/focusable.dart';
-import '../../ui/widgets/net_image.dart';
 import '../../ui/widgets/pin_dialog.dart';
 import '../live/live_items.dart';
+import '../live/channel_logos.dart';
 import '../player/play_item.dart';
 import '../player/player_screen.dart';
 
@@ -450,8 +450,8 @@ class _GuideRow extends StatelessWidget {
                 SizedBox(
                   width: 44,
                   height: 36,
-                  child: NetImage(channel.icon,
-                      fit: BoxFit.contain, cacheWidth: 72, placeholderIcon: Icons.tv),
+                  child: ChannelLogo(
+                      name: channel.name, icon: channel.icon, cacheWidth: 72, placeholderIcon: Icons.tv),
                 ),
                 const SizedBox(width: 8),
                 Expanded(

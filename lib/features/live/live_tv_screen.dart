@@ -15,12 +15,12 @@ import '../../ui/theme/raphlex_theme.dart';
 import '../../ui/widgets/category_panel.dart';
 import '../../ui/widgets/common.dart';
 import '../../ui/widgets/focusable.dart';
-import '../../ui/widgets/net_image.dart';
 import '../../ui/widgets/pin_dialog.dart';
 import '../epg/epg_guide_screen.dart';
 import '../favorites/favorites_screen.dart';
 import '../player/play_item.dart';
 import '../player/player_screen.dart';
+import 'channel_logos.dart';
 import 'live_items.dart';
 
 /// Live-TV: Kategorien → Sender (mit aktueller Sendung) → Vorschau & EPG.
@@ -421,10 +421,7 @@ class _ChannelList extends StatelessWidget {
                       ),
                       clipBehavior: Clip.antiAlias,
                       padding: const EdgeInsets.all(4),
-                      child: NetImage(c.icon,
-                          fit: BoxFit.contain,
-                          cacheWidth: 96,
-                          placeholderIcon: Icons.tv_rounded),
+                      child: ChannelLogo(name: c.name, icon: c.icon),
                     ),
                     const SizedBox(width: 14),
                     Expanded(
@@ -527,8 +524,7 @@ class _PreviewPanel extends StatelessWidget {
                         child: SizedBox(
                             width: 96,
                             height: 72,
-                            child: NetImage(c.icon,
-                                fit: BoxFit.contain, cacheWidth: 128)))
+                            child: ChannelLogo(name: c.name, icon: c.icon, cacheWidth: 128)))
                     : Video(
                         controller: controller!,
                         controls: null,
