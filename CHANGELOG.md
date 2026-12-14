@@ -3,6 +3,13 @@
 Alle wichtigen Änderungen an Raphlex. Downloads gibt es unter
 [Releases](https://github.com/RapHuhn2000/Raphlex/releases).
 
+## [1.5.1] – 2026-12-14
+
+### Verbessert
+- **Besser lesbar auf dem Fernseher:** Sicherheitsabstand zum Bildrand (Overscan), größere und hellere Schrift in den Kategorien.
+- Kategorienamen aufgeräumt: gemeinsames Länderkürzel wie „DE - “ entfällt, hochgestellte Zeichen (²¹⁶⁰ᵖ) werden normal geschrieben.
+- Markierte Kategorie ist hell hinterlegt, die geöffnete hat einen farbigen Balken links.
+
 ## [1.5.0] – 2026-12-14
 
 ### Neu
