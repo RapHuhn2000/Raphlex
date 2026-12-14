@@ -12,6 +12,7 @@ import '../../ui/widgets/common.dart';
 import '../../ui/widgets/focusable.dart';
 import '../../ui/widgets/net_image.dart';
 import '../epg/epg_guide_screen.dart';
+import '../update/update_dialog.dart';
 import '../live/live_tv_screen.dart';
 import '../player/play_item.dart';
 import '../player/player_screen.dart';
@@ -44,6 +45,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
     // Automatische Hintergrund-Aktualisierung (Katalog > 12 h, EPG > 12 h).
     WidgetsBinding.instance.addPostFrameCallback((_) {
       ref.read(syncControllerProvider.notifier).syncIfStale(widget.profile);
+      autoCheckForUpdate(context, ref);
     });
   }
 

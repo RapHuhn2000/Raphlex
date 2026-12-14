@@ -13,6 +13,7 @@ import '../../ui/widgets/common.dart';
 import '../../ui/widgets/focusable.dart';
 import '../../ui/widgets/pin_dialog.dart';
 import '../profiles/profiles_screen.dart';
+import '../update/update_dialog.dart';
 import 'category_manager_screen.dart';
 
 class SettingsScreen extends ConsumerWidget {
@@ -130,6 +131,12 @@ class SettingsScreen extends ConsumerWidget {
                             },
                           ),
                           const _Header('Info'),
+                          SettingsTile(
+                            icon: Icons.system_update_rounded,
+                            title: 'Nach Updates suchen',
+                            subtitle: 'Neue Versionen von GitHub laden und installieren',
+                            onPressed: () => manualCheckForUpdate(context, ref),
+                          ),
                           SettingsTile(
                             icon: Icons.info_outline_rounded,
                             title: 'Über ${AppInfo.name}',
@@ -270,11 +277,11 @@ class SettingsTile extends StatelessWidget {
 }
 
 /// "Über Raphlex" mit Version, Copyright und vollständiger MIT-Lizenz.
-class AboutScreen extends StatelessWidget {
+class AboutScreen extends ConsumerWidget {
   const AboutScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     return Scaffold(
       body: BackKeyScope(
         child: SafeArea(
@@ -328,6 +335,11 @@ class AboutScreen extends StatelessWidget {
                                         mode: LaunchMode.externalApplication),
                                     icon: const Icon(Icons.code_rounded),
                                     label: const Text('GitHub'),
+                                  ),
+                                  OutlinedButton.icon(
+                                    onPressed: () => manualCheckForUpdate(context, ref),
+                                    icon: const Icon(Icons.system_update_rounded),
+                                    label: const Text('Nach Updates suchen'),
                                   ),
                                   OutlinedButton.icon(
                                     onPressed: () => showLicensePage(
