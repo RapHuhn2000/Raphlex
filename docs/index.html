@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Raphlex – IPTV-Player für Xtream Codes</title>
+<meta name="description" content="Raphlex: schneller, kostenloser Xtream-Codes-IPTV-Player für Android TV, Fire TV, Smartphone und Desktop. Live-TV mit EPG, Filme, Serien, Weitersehen. Open Source (MIT).">
+<meta property="og:title" content="Raphlex – IPTV-Player für Xtream Codes">
+<meta property="og:description" content="Live-TV, EPG, Filme & Serien. Für Android TV, Fire TV, Smartphone und Desktop. Kostenlos & Open Source.">
+<meta property="og:image" content="assets/icon.png">
+<meta name="theme-color" content="#0d0b12">
+<link rel="icon" href="assets/favicon.png">
+<style>
+:root{
+  --bg:#0d0b12;--bg2:#15111c;--card:#1b1624;--line:#2a2335;
+  --text:#f2eef7;--muted:#a59db3;--red:#ee2a23;--red2:#f5482f;
+  --radius:18px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--text);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,Ubuntu,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+a{color:inherit;text-decoration:none}
+.wrap{max-width:1160px;margin:0 auto;padding:0 24px}
+.grad{background:linear-gradient(135deg,var(--red),var(--red2) 60%,#ff8a3d);-webkit-background-clip:text;background-clip:text;color:transparent}
+
+/* Nav */
+nav{position:sticky;top:0;z-index:20;backdrop-filter:blur(14px);background:rgba(13,11,18,.72);border-bottom:1px solid rgba(255,255,255,.05)}
+nav .wrap{display:flex;align-items:center;gap:28px;height:64px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:20px;letter-spacing:.2px}
+.brand img{width:32px;height:32px;border-radius:8px}
+nav .links{display:flex;gap:22px;margin-left:auto;color:var(--muted);font-size:15px}
+nav .links a:hover{color:var(--text)}
+@media(max-width:760px){nav .links{display:none}nav .gh{margin-left:auto}}
+
+/* Buttons */
+.btn{display:inline-flex;align-items:center;gap:10px;padding:14px 24px;border-radius:999px;font-weight:700;font-size:16px;transition:transform .15s,box-shadow .15s,background .15s;cursor:pointer;border:0}
+.btn-primary{background:linear-gradient(135deg,var(--red),var(--red2));color:#fff;box-shadow:0 10px 30px -8px rgba(238,42,35,.65)}
+.btn-primary:hover{transform:translateY(-2px);box-shadow:0 14px 36px -8px rgba(238,42,35,.8)}
+.btn-ghost{background:rgba(255,255,255,.06);border:1px solid var(--line);color:var(--text)}
+.btn-ghost:hover{background:rgba(255,255,255,.1)}
+.btn svg{width:20px;height:20px}
+
+/* Hero */
+.hero{position:relative;padding:90px 0 60px;text-align:center}
+.hero::before{content:"";position:absolute;inset:-200px 0 auto;height:700px;background:radial-gradient(600px 340px at 50% 30%,rgba(238,42,35,.28),transparent 70%),radial-gradient(500px 300px at 85% 10%,rgba(140,60,255,.16),transparent 70%);pointer-events:none;z-index:-1}
+.pill{display:inline-flex;align-items:center;gap:8px;padding:6px 14px;border:1px solid var(--line);border-radius:999px;background:rgba(255,255,255,.04);color:var(--muted);font-size:14px;margin-bottom:26px}
+.pill b{color:var(--text);font-weight:600}
+.dot{width:8px;height:8px;border-radius:50%;background:#3ddc84;box-shadow:0 0 10px #3ddc84}
+h1{font-size:clamp(40px,7vw,76px);line-height:1.05;font-weight:850;letter-spacing:-1.5px;margin-bottom:22px}
+.lead{font-size:clamp(17px,2.2vw,21px);color:var(--muted);max-width:720px;margin:0 auto 36px}
+.lead b{color:var(--text)}
+.cta{display:flex;gap:14px;justify-content:center;flex-wrap:wrap}
+.meta{margin-top:18px;color:var(--muted);font-size:14px}
+
+/* TV mockup */
+.tv{margin:70px auto 0;max-width:980px;position:relative}
+.tv-frame{background:#050407;border-radius:22px;padding:14px;box-shadow:0 40px 120px -30px rgba(238,42,35,.45),0 0 0 1px rgba(255,255,255,.06)}
+.screen{border-radius:12px;overflow:hidden;background:linear-gradient(160deg,#1a1222,#0e0b14);aspect-ratio:16/9;display:grid;grid-template-rows:auto 1fr;text-align:left;font-size:clamp(6px,1.25vw,13px)}
+.tv-stand{width:24%;height:14px;margin:0 auto;background:linear-gradient(#1a1620,#0b0a0f);border-radius:0 0 14px 14px}
+.s-top{display:flex;align-items:center;gap:1.2em;padding:1.4em 2em}
+.s-top .logo{width:2.4em;height:2.4em;border-radius:.6em;background:url(assets/icon.png) center/cover}
+.s-top .hello{font-weight:700;font-size:1.3em}
+.s-top .clock{margin-left:auto;color:var(--muted);font-weight:600}
+.s-body{display:grid;grid-template-columns:repeat(6,1fr);align-content:start;gap:1em;padding:0 2em 2em}
+.tile{border-radius:.9em;padding:1em;background:var(--card);border:1px solid var(--line);display:flex;flex-direction:column;justify-content:flex-end;gap:.2em;min-height:6.5em;position:relative;overflow:hidden}
+.tile .ic{font-size:1.9em;line-height:1}
+.tile b{font-size:1.1em}
+.tile small{color:var(--muted);font-size:.85em}
+.tile.focus{outline:.22em solid #fff;outline-offset:.15em;background:linear-gradient(135deg,var(--red),#b0141a);border-color:transparent;transform:scale(1.04);box-shadow:0 1em 2.5em -1em rgba(238,42,35,.8)}
+.tile.focus small{color:#ffd9d6}
+.row-title{grid-column:1/-1;font-weight:700;color:var(--muted);margin-top:.6em}
+.posters{grid-column:1/-1;display:grid;grid-template-columns:repeat(6,1fr);gap:1em}
+.poster{border-radius:.7em;aspect-ratio:16/10;position:relative;overflow:hidden;border:1px solid var(--line)}
+.poster::after{content:"";position:absolute;left:0;bottom:0;height:.35em;width:var(--p);background:var(--red)}
+.poster span{position:absolute;left:.7em;bottom:.8em;font-weight:700;font-size:.9em;text-shadow:0 1px 4px #000}
+.p1{background:linear-gradient(135deg,#1f3b73,#0b1430)}.p2{background:linear-gradient(135deg,#6b1d4e,#200a1b)}
+.p3{background:linear-gradient(135deg,#1d5f4b,#08201a)}.p4{background:linear-gradient(135deg,#7a4a14,#24160a)}
+.p5{background:linear-gradient(135deg,#3c2a78,#120c27)}.p6{background:linear-gradient(135deg,#7a1f1f,#260a0a)}
+.live{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,1fr);gap:1em}
+.lv{background:var(--card);border:1px solid var(--line);border-radius:.8em;padding:.9em 1em;display:flex;gap:.8em;align-items:center}
+.lv i{width:2.6em;height:2.6em;border-radius:.6em;flex:0 0 2.6em;display:grid;place-items:center;font-style:normal;font-weight:800;font-size:.85em}
+.lv b{display:block;font-size:.95em}
+.lv small{color:var(--muted);font-size:.8em}
+.lv .pg{height:.25em;border-radius:.2em;background:rgba(255,255,255,.12);margin-top:.4em;position:relative;overflow:hidden}
+.lv .pg::after{content:"";position:absolute;inset:0;width:var(--p);background:var(--red)}
+.lv div{flex:1;min-width:0}
+@media(max-width:700px){.live,.lt{display:none}}
+
+/* Sections */
+section{padding:90px 0}
+.kicker{color:var(--red2);font-weight:700;letter-spacing:2px;text-transform:uppercase;font-size:13px;margin-bottom:10px}
+h2{font-size:clamp(30px,4.4vw,46px);line-height:1.12;letter-spacing:-.8px;margin-bottom:16px;font-weight:800}
+.sub{color:var(--muted);font-size:18px;max-width:640px}
+.head{margin-bottom:46px}
+.center{text-align:center}.center .sub{margin:0 auto}
+
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+@media(max-width:960px){.grid{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:620px){.grid{grid-template-columns:1fr}}
+.card{background:linear-gradient(180deg,rgba(255,255,255,.035),rgba(255,255,255,.01));border:1px solid var(--line);border-radius:var(--radius);padding:26px;transition:border-color .2s,transform .2s}
+.card:hover{border-color:rgba(238,42,35,.5);transform:translateY(-3px)}
+.card .icon{width:46px;height:46px;border-radius:12px;display:grid;place-items:center;background:rgba(238,42,35,.12);color:var(--red2);margin-bottom:16px}
+.card .icon svg{width:24px;height:24px}
+.card h3{font-size:19px;margin-bottom:6px}
+.card p{color:var(--muted);font-size:15px}
+
+/* Split showcase */
+.split{display:grid;grid-template-columns:1fr 1fr;gap:56px;align-items:center}
+.split+.split{margin-top:90px}
+.split.rev .mock{order:-1}
+@media(max-width:880px){.split{grid-template-columns:1fr}.split.rev .mock{order:0}}
+.checks{list-style:none;margin-top:22px;display:grid;gap:12px}
+.checks li{display:flex;gap:12px;color:var(--muted)}
+.checks li::before{content:"";flex:0 0 22px;height:22px;border-radius:50%;background:rgba(238,42,35,.15) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23f5482f' stroke-width='3'%3E%3Cpath d='M5 12l5 5L20 7'/%3E%3C/svg%3E") center/14px no-repeat;margin-top:2px}
+.checks b{color:var(--text);font-weight:600}
+.mock{background:var(--bg2);border:1px solid var(--line);border-radius:var(--radius);padding:18px;box-shadow:0 30px 80px -40px rgba(0,0,0,.9);font-size:13px;min-width:0}
+
+/* EPG mock */
+.epg{display:grid;grid-template-columns:100px 1fr;gap:6px}
+.epg .t{grid-column:2;display:flex;justify-content:space-between;color:var(--muted);font-size:11px;padding:0 4px 4px}
+.epg .ch{background:var(--card);border-radius:8px;padding:10px;font-weight:700;display:flex;align-items:center;gap:8px;white-space:nowrap;overflow:hidden}
+.epg .ch i{width:18px;height:18px;border-radius:5px;flex:0 0 18px}
+.epg .prog{display:flex;gap:6px;position:relative;min-width:0}
+.epg .prog div{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--muted);min-width:0}
+.epg .prog .now{background:rgba(238,42,35,.16);border-color:rgba(238,42,35,.55);color:var(--text)}
+.epg .prog .past{opacity:.6}
+.epg .prog .past::before{content:"⟲ ";color:var(--red2)}
+.nowline{position:absolute;top:-4px;bottom:-4px;left:38%;width:2px;background:var(--red);box-shadow:0 0 8px var(--red);opacity:.75;pointer-events:none}
+
+/* Player mock */
+.player{aspect-ratio:16/9;border-radius:12px;background:radial-gradient(circle at 70% 35%,rgba(255,170,90,.35),transparent 35%),radial-gradient(circle at 30% 40%,#3a2860,#120d1d 70%);position:relative;overflow:hidden}
+.player .bar{position:absolute;left:0;right:0;bottom:0;padding:16px;background:linear-gradient(transparent,rgba(0,0,0,.85))}
+.player .title{font-weight:700;font-size:15px}
+.player .track{height:5px;border-radius:5px;background:rgba(255,255,255,.2);margin:10px 0 12px;position:relative}
+.player .track::after{content:"";position:absolute;left:0;top:0;bottom:0;width:62%;background:var(--red);border-radius:5px}
+.player .ctl{display:flex;gap:8px;flex-wrap:wrap}
+.player .ctl span{background:rgba(255,255,255,.12);padding:5px 10px;border-radius:999px;font-size:12px}
+.player .next{position:absolute;right:16px;top:16px;background:rgba(0,0,0,.6);border:1px solid rgba(255,255,255,.15);border-radius:10px;padding:10px 12px;font-size:12px}
+.player .next b{color:var(--red2)}
+
+/* Platforms */
+.plats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:16px}
+.plat{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:24px 18px;text-align:center}
+.plat svg{width:40px;height:40px;margin-bottom:12px;color:var(--text)}
+.plat h3{font-size:17px}
+.plat p{color:var(--muted);font-size:13.5px;margin-top:4px}
+.tag{display:inline-block;margin-top:10px;font-size:12px;font-weight:700;padding:3px 10px;border-radius:999px;background:rgba(61,220,132,.12);color:#3ddc84}
+.tag.src{background:rgba(255,255,255,.07);color:var(--muted)}
+
+/* Steps */
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:26px 18px;counter-reset:s}
+.step{position:relative;padding:30px 24px 24px;border-radius:var(--radius);border:1px solid var(--line);background:var(--bg2)}
+.step::before{counter-increment:s;content:counter(s);position:absolute;top:-16px;left:24px;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-weight:800;background:linear-gradient(135deg,var(--red),var(--red2))}
+.step h3{margin-bottom:6px}
+.step p{color:var(--muted);font-size:15px}
+.step b{color:var(--text)}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:rgba(255,255,255,.07);padding:2px 6px;border-radius:6px;font-size:.9em}
+
+/* Download */
+.dl{border-radius:28px;padding:56px 32px;text-align:center;background:radial-gradient(500px 260px at 50% 0%,rgba(238,42,35,.3),transparent 70%),var(--bg2);border:1px solid var(--line)}
+.assets{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;margin:34px auto 0;max-width:900px;text-align:left}
+.assets:empty{display:none}
+.asset{display:flex;align-items:center;gap:14px;padding:14px 16px;border-radius:14px;background:var(--card);border:1px solid var(--line);transition:border-color .2s}
+.asset:hover{border-color:var(--red)}
+.asset svg{width:28px;height:28px;flex:0 0 28px}
+.asset b{display:block;font-size:15px}
+.asset small{color:var(--muted);font-size:12.5px}
+
+/* FAQ */
+details{border:1px solid var(--line);border-radius:14px;background:var(--bg2);padding:18px 22px;margin-bottom:12px}
+summary{cursor:pointer;font-weight:700;list-style:none;display:flex;justify-content:space-between;gap:16px}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"+";color:var(--red2);font-size:22px;line-height:1}
+details[open] summary::after{content:"–"}
+details p{color:var(--muted);margin-top:10px}
+details b{color:var(--text)}
+
+footer{border-top:1px solid var(--line);padding:40px 0;color:var(--muted);font-size:14px}
+footer .wrap{display:flex;gap:20px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+footer a:hover{color:var(--text)}
+footer .brand{color:var(--text)}
+
+.reveal{opacity:0;transform:translateY(24px);transition:opacity .7s ease,transform .7s ease}
+.reveal.in{opacity:1;transform:none}
+@media(prefers-reduced-motion:reduce){.reveal{opacity:1;transform:none;transition:none}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-dl" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0l-5-5m5 5l5-5M4 19h16"/></symbol>
+  <symbol id="i-gh" viewBox="0 0 24 24" fill="currentColor"><path d="M12 .5a11.5 11.5 0 00-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.53-1.33-1.28-1.69-1.28-1.690-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.550-.29-5.24-1.28-5.24-5.68 0-1.25.45-2.28 1.18-3.08-.12-.29-.51-1.46.11-3.04 0 0 .97-.31 3.17 1.18a11 11 0 015.77 0c2.2-1.49 3.170-1.18 3.170-1.18.62 1.58.23 2.75.11 3.04.74.8 1.18 1.83 1.18 3.08 0 4.41-2.69 5.38-5.26 5.67.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0012 .5z"/></symbol>
+  <symbol id="i-tv" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="13" rx="2"/><path d="M8 21h8M8 2l4 3 4-3"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M11 18h2"/></symbol>
+  <symbol id="i-win" viewBox="0 0 24 24" fill="currentColor"><path d="M3 5.5l7.5-1v7H3zM11.5 4.3L21 3v8.5h-9.5zM3 12.5h7.5v7L3 18.5zM11.5 12.5H21V21l-9.5-1.3z"/></symbol>
+  <symbol id="i-linux" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2c-2.2 0-3.5 1.8-3.5 4.2 0 1.5.3 2.4-.6 3.8C6.4 12.3 5 14.3 5 16.6c0 .7.1 1.3.4 1.8M12 2c2.2 0 3.5 1.8 3.5 4.2 0 1.5-.3 2.4.6 3.8 1.5 2.3 2.9 4.3 2.9 6.6 0 .7-.1 1.3-.4 1.8"/><path d="M4 19.5c1.5.6 3 .5 4-.5l1 1.5h6l1-1.5c1 1 2.5 1.1 4 .5"/><circle cx="10.5" cy="7" r=".6" fill="currentColor"/><circle cx="13.5" cy="7" r=".6" fill="currentColor"/></symbol>
+  <symbol id="i-apple" viewBox="0 0 24 24" fill="currentColor"><path d="M16.4 12.6c0-2.6 2.1-3.8 2.2-3.9-1.2-1.8-3.1-2-3.7-2-1.6-.2-3.1.9-3.9.9-.8 0-2-.9-3.3-.9-1.7 0-3.3 1-4.2 2.5-1.8 3.1-.5 7.7 1.3 10.2.8 1.2 1.8 2.6 3.1 2.6 1.3-.1 1.7-.8 3.300-.8 1.5 0 1.9.8 3.3.8 1.4 0 2.2-1.3 3-2.5 1-1.4 1.3-2.7 1.4-2.8-.1 0-2.6-1-2.5-4.1zM13.9 5c.7-.8 1.2-2 1-3.1-1 0-2.2.7-2.9 1.5-.6.7-1.2 1.9-1 3 1.1.1 2.2-.6 2.9-1.4z"/></symbol>
+  <symbol id="i-file" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><path d="M14 2v6h6"/></symbol>
+</svg>
+
+<nav>
+  <div class="wrap">
+    <a class="brand" href="#"><img src="assets/icon.png" alt="">Raphlex</a>
+    <div class="links">
+      <a href="#funktionen">Funktionen</a>
+      <a href="#einblick">Einblick</a>
+      <a href="#plattformen">Plattformen</a>
+      <a href="#download">Download</a>
+      <a href="#faq">FAQ</a>
+    </div>
+    <a class="btn btn-ghost gh" style="padding:9px 16px;font-size:14px" href="https://github.com/RapHuhn2000/Raphlex"><svg><use href="#i-gh"/></svg><span>GitHub</span></a>
+  </div>
+</nav>
+
+<header class="hero">
+  <div class="wrap">
+    <div class="pill"><span class="dot"></span><b>Kostenlos</b> · Open Source · keine Werbung</div>
+    <h1>Dein IPTV.<br><span class="grad">Endlich schön.</span></h1>
+    <p class="lead">Raphlex ist ein schneller IPTV-Player für <b>Xtream-Codes</b>-Zugänge. Live-TV mit Programmführer, Filme, Serien und „Weitersehen“, gebaut für die Fernbedienung und genauso gut auf Handy und PC.</p>
+    <div class="cta">
+      <a class="btn btn-primary" href="#download"><svg><use href="#i-dl"/></svg>Jetzt herunterladen</a>
+      <a class="btn btn-ghost" href="https://github.com/RapHuhn2000/Raphlex"><svg><use href="#i-gh"/></svg>Quellcode ansehen</a>
+    </div>
+    <p class="meta" id="hero-meta">Android TV · Fire TV · Android · Windows · Linux</p>
+
+    <div class="tv reveal" aria-hidden="true">
+      <div class="tv-frame">
+        <div class="screen">
+          <div class="s-top"><div class="logo"></div><div class="hello">Guten Abend</div><div class="clock" id="mock-clock">20:15</div></div>
+          <div class="s-body">
+            <div class="tile focus"><span class="ic">📺</span><b>Live-TV</b><small>1.284 Sender</small></div>
+            <div class="tile"><span class="ic">🎬</span><b>Filme</b><small>8.930 Titel</small></div>
+            <div class="tile"><span class="ic">🍿</span><b>Serien</b><small>2.415 Serien</small></div>
+            <div class="tile"><span class="ic">🗓️</span><b>TV-Guide</b><small>7 Tage EPG</small></div>
+            <div class="tile"><span class="ic">🔍</span><b>Suche</b><small>Überall</small></div>
+            <div class="tile"><span class="ic">⚙️</span><b>Einstellungen</b><small>Profile, PIN</small></div>
+            <div class="row-title">Weitersehen</div>
+            <div class="posters">
+              <div class="poster p1" style="--p:72%"><span>Nordlicht S2 E5</span></div>
+              <div class="poster p2" style="--p:35%"><span>Die Stadt</span></div>
+              <div class="poster p3" style="--p:88%"><span>Wildes Land</span></div>
+              <div class="poster p4" style="--p:15%"><span>Wüstenfeuer</span></div>
+              <div class="poster p5" style="--p:54%"><span>Orbit S1 E3</span></div>
+              <div class="poster p6" style="--p:40%"><span>Rotlicht</span></div>
+            </div>
+            <div class="row-title lt">Live jetzt</div>
+            <div class="live">
+              <div class="lv"><i style="background:#2563eb">K1</i><div><b>Kanal 1 HD</b><small>Krimi: Spurlos</small><div class="pg" style="--p:45%"></div></div></div>
+              <div class="lv"><i style="background:#16a34a">SP</i><div><b>Sport HD</b><small>Highlights</small><div class="pg" style="--p:70%"></div></div></div>
+              <div class="lv"><i style="background:#9333ea">KN</i><div><b>Kino HD</b><small>Abendfilm: Das Echo</small><div class="pg" style="--p:20%"></div></div></div>
+              <div class="lv"><i style="background:#dc2626">DO</i><div><b>Doku</b><small>Tiefsee</small><div class="pg" style="--p:60%"></div></div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="tv-stand"></div>
+    </div>
+  </div>
+</header>
+
+<section id="funktionen">
+  <div class="wrap">
+    <div class="head center reveal">
+      <div class="kicker">Was dich erwartet</div>
+      <h2>Alles, was ein IPTV-Player können muss.<br>Nichts, was nervt.</h2>
+      <p class="sub">Einmal Server, Benutzername und Passwort eingeben. Raphlex lädt Sender, Filme, Serien und Programm und hält alles lokal zwischengespeichert, damit es flott bleibt.</p>
+    </div>
+    <div class="grid">
+      <div class="card reveal"><div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="2" y="5" width="20" height="13" rx="2"/><path d="M8 21h8"/></svg></div><h3>Live-TV in 3 Spalten</h3><p>Kategorie, Sender mit laufender Sendung, Vorschau mit Programm. Zappen per Hoch/Runter, letzter Sender mit einem Klick.</p></div>
+      <div class="card reveal"><div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4M7 13h4M7 17h8"/></svg></div><h3>TV-Guide &amp; Catch-up</h3><p>EPG-Timeline über mehrere Tage. Verpasste Sendungen nachträglich ansehen, sofern dein Anbieter Catch-up/Timeshift unterstützt.</p></div>
+      <div class="card reveal"><div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="9" rx="1.5"/><rect x="3" y="15" width="7" height="6" rx="1.5"/><rect x="14" y="15" width="7" height="6" rx="1.5"/></svg></div><h3>Filme &amp; Serien</h3><p>Cover-Gitter mit Sortierung, Detailseiten, Staffeln und Episoden. Die nächste Folge startet automatisch.</p></div>
+      <div class="card reveal"><div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div><h3>Weitersehen</h3><p>Raphlex merkt sich, wo du aufgehört hast, und bietet es direkt auf dem Startbildschirm an.</p></div>
+      <div class="card reveal"><div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4l14 8-14 8z"/></svg></div><h3>Starker Player</h3><p>Hardware-Decoding über libmpv, Tonspur- und Untertitelwahl (auch externe Untertitel), Bildformat, Spulen per Taste.</p></div>
+      <div class="card reveal"><div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></div><h3>Globale Suche</h3><p>Ein Suchfeld für Sender, Filme und Serien. Dazu Favoriten für alles, was du oft schaust.</p></div>
+      <div class="card reveal"><div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 018 0v3"/></svg></div><h3>PIN &amp; Kategorien</h3><p>Kategorien ausblenden oder per PIN sperren. Ideal, wenn Kinder mitschauen.</p></div>
+      <div class="card reveal"><div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0113 0"/><circle cx="17.5" cy="9" r="2.5"/><path d="M16 14.2A5 5 0 0121.5 19"/></svg></div><h3>Mehrere Profile</h3><p>Mehrere Xtream-Zugänge verwalten, mit Status, Ablaufdatum und erlaubten Verbindungen auf einen Blick.</p></div>
+      <div class="card reveal"><div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12a9 9 0 11-3-6.7"/><path d="M21 4v5h-5"/></svg></div><h3>Automatische Updates</h3><p>Neue Versionen erscheinen auf GitHub. Raphlex erkennt sie und aktualisiert sich auf Wunsch selbst.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="einblick" style="background:linear-gradient(180deg,transparent,rgba(255,255,255,.02),transparent)">
+  <div class="wrap">
+    <div class="split">
+      <div class="reveal">
+        <div class="kicker">TV-Guide</div>
+        <h2>Programm im Blick. Und das Verpasste auch.</h2>
+        <p class="sub">Die Timeline zeigt, was jetzt läuft und was danach kommt. Mit ⏪ ⏩ springst du stundenweise, mit OK schaltest du um.</p>
+        <ul class="checks">
+          <li><span><b>XMLTV-EPG</b> wird im Hintergrund geladen, ohne die Bedienung zu bremsen.</span></li>
+          <li><span><b>Catch-up</b>: vergangene Sendungen mit ⟲ direkt abspielen.</span></li>
+          <li><span><b>Vorschau</b> des Senders neben der Liste, bevor du umschaltest.</span></li>
+        </ul>
+      </div>
+      <div class="mock reveal" aria-hidden="true">
+        <div class="epg">
+          <div class="t"><span>19:00</span><span>20:00</span><span>21:00</span><span>22:00</span></div>
+          <div class="ch"><i style="background:#2563eb"></i>Kanal 1</div>
+          <div class="prog"><div class="past" style="flex:1.1">Nachrichten</div><div class="now" style="flex:2">Krimi: Spurlos</div><div style="flex:1.2">Magazin</div><span class="nowline"></span></div>
+          <div class="ch"><i style="background:#f97316"></i>Kanal 2</div>
+          <div class="prog"><div class="past" style="flex:.8">Wetter</div><div class="now" style="flex:2.2">Bergklinik</div><div style="flex:1.3">Journal</div><span class="nowline"></span></div>
+          <div class="ch"><i style="background:#16a34a"></i>Sport</div>
+          <div class="prog"><div class="past" style="flex:1.5">Fußball live</div><div class="now" style="flex:1.4">Highlights</div><div style="flex:1.4">Talk</div><span class="nowline"></span></div>
+          <div class="ch"><i style="background:#9333ea"></i>Kino HD</div>
+          <div class="prog"><div class="past" style="flex:.9">Trailer</div><div class="now" style="flex:2.6">Abendfilm: Das Echo</div><div style="flex:.8">News</div><span class="nowline"></span></div>
+          <div class="ch"><i style="background:#dc2626"></i>Doku</div>
+          <div class="prog"><div class="past" style="flex:1.2">Planet Erde</div><div class="now" style="flex:1.6">Tiefsee</div><div style="flex:1.5">Vulkane</div><span class="nowline"></span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="split rev">
+      <div class="reveal">
+        <div class="kicker">Player</div>
+        <h2>Einfach abspielen. Auch 4K.</h2>
+        <p class="sub">Der Player basiert auf libmpv und nutzt die Hardware deines Geräts. Ruckelt ein Stream, wechselst du im Menü auf Software-Decoding.</p>
+        <ul class="checks">
+          <li><span><b>Tonspur &amp; Untertitel</b> wählen, auch Untertitel per URL nachladen.</span></li>
+          <li><span><b>Bildformat</b> anpassen: Original, Füllen, 16:9, 4:3.</span></li>
+          <li><span><b>Auto-Next</b> bei Serien und Fortschritt für „Weitersehen“.</span></li>
+          <li><span><b>Gesten</b> auf dem Handy, Tasten auf Fernbedienung und PC.</span></li>
+        </ul>
+      </div>
+      <div class="mock reveal" aria-hidden="true">
+        <div class="player">
+          <div class="next">Nächste Folge in <b>8 s</b><br>S2 E6 · „Polarnacht“</div>
+          <div class="bar">
+            <div class="title">Nordlicht · S2 E5 „Eisgang“</div>
+            <div class="track"></div>
+            <div class="ctl"><span>⏮</span><span>⏸</span><span>⏭</span><span>🔊 Deutsch 5.1</span><span>💬 Untertitel: Aus</span><span>▭ 16:9</span><span>HW</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="plattformen">
+  <div class="wrap">
+    <div class="head center reveal">
+      <div class="kicker">Plattformen</div>
+      <h2>Ein Player. Jeder Bildschirm.</h2>
+      <p class="sub">Eine gemeinsame Codebasis in Flutter. Auf dem Fernseher per D-Pad, auf dem Handy per Touch, am PC mit Maus und Tastatur.</p>
+    </div>
+    <div class="plats">
+      <div class="plat reveal"><svg><use href="#i-tv"/></svg><h3>Android TV</h3><p>Google TV, Shield, Android-Boxen</p><span class="tag">APK</span></div>
+      <div class="plat reveal"><svg><use href="#i-tv"/></svg><h3>Fire TV</h3><p>Fire TV Stick, 4K Max, Cube</p><span class="tag">APK</span></div>
+      <div class="plat reveal"><svg><use href="#i-phone"/></svg><h3>Android</h3><p>Smartphone &amp; Tablet</p><span class="tag">APK</span></div>
+      <div class="plat reveal"><svg><use href="#i-win"/></svg><h3>Windows</h3><p>Windows 10 &amp; 11, x64</p><span class="tag">Installer &amp; portabel</span></div>
+      <div class="plat reveal"><svg><use href="#i-linux"/></svg><h3>Linux</h3><p>Die meisten Distributionen</p><span class="tag">AppImage</span></div>
+      <div class="plat reveal"><svg><use href="#i-apple"/></svg><h3>iOS &amp; macOS</h3><p>Unterstützt im Code</p><span class="tag src">selbst bauen</span></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="head center reveal">
+      <div class="kicker">In 3 Schritten</div>
+      <h2>Installiert in zwei Minuten.</h2>
+    </div>
+    <div class="steps">
+      <div class="step reveal"><h3>Herunterladen</h3><p>Passende Datei unten wählen. Für Fire TV: App <b>Downloader</b> installieren und den Link zur <code>.apk</code> eingeben.</p></div>
+      <div class="step reveal"><h3>Installieren</h3><p>Unter Android „Unbekannte Quellen“ für Downloader bzw. Browser erlauben. Unter Windows den Installer starten, unter Linux das AppImage ausführbar machen.</p></div>
+      <div class="step reveal"><h3>Anmelden</h3><p>Server-URL, Benutzername und Passwort deines Xtream-Codes-Anbieters eingeben. Fertig, das Dashboard füllt sich.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="download">
+  <div class="wrap">
+    <div class="dl reveal">
+      <div class="kicker">Download</div>
+      <h2>Hol dir Raphlex.</h2>
+      <p class="sub" style="margin:0 auto" id="rel-info">Die aktuelle Version findest du immer unter GitHub Releases.</p>
+      <div class="cta" style="margin-top:28px">
+        <a class="btn btn-primary" id="rel-btn" href="https://github.com/RapHuhn2000/Raphlex/releases/latest"><svg><use href="#i-dl"/></svg>Neueste Version</a>
+        <a class="btn btn-ghost" href="https://github.com/RapHuhn2000/Raphlex/releases">Alle Versionen</a>
+      </div>
+      <div class="assets" id="assets"></div>
+    </div>
+  </div>
+</section>
+
+<section id="faq" style="padding-top:20px">
+  <div class="wrap" style="max-width:820px">
+    <div class="head center reveal"><div class="kicker">FAQ</div><h2>Gut zu wissen</h2></div>
+    <details class="reveal"><summary>Bringt Raphlex Sender oder Inhalte mit?</summary><p>Nein. Raphlex ist nur ein Player. Du brauchst einen eigenen Xtream-Codes-Zugang (Server, Benutzername, Passwort) von einem Anbieter. Bitte nutze nur Inhalte, für die du die Rechte hast.</p></details>
+    <details class="reveal"><summary>Was kostet Raphlex?</summary><p>Nichts. Raphlex ist Open Source unter der MIT-Lizenz, ohne Werbung, ohne Tracking, ohne Konto.</p></details>
+    <details class="reveal"><summary>Welche APK brauche ich?</summary><p>Im Zweifel die <b>universal</b>-APK. Für Fire TV Sticks und ältere Boxen passt <b>armeabi-v7a</b>, für moderne Handys, Fire TV 4K Max und Shield <b>arm64-v8a</b>.</p></details>
+    <details class="reveal"><summary>Werden M3U-Listen unterstützt?</summary><p>Raphlex konzentriert sich bewusst auf die Xtream-Codes-API. Nur so gibt es saubere Kategorien, Cover, Serien mit Staffeln, EPG und Catch-up.</p></details>
+    <details class="reveal"><summary>Wo werden meine Zugangsdaten gespeichert?</summary><p>Nur lokal auf deinem Gerät. Raphlex spricht ausschließlich mit deinem Anbieter und, für Update-Prüfungen, mit GitHub.</p></details>
+    <details class="reveal"><summary>Ich habe einen Fehler gefunden.</summary><p>Gerne als <a href="https://github.com/RapHuhn2000/Raphlex/issues" style="color:var(--red2)">Issue auf GitHub</a> melden, am besten mit Gerät und App-Version.</p></details>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <a class="brand" href="#"><img src="assets/icon.png" alt="">Raphlex</a>
+    <span>© 2026 RapHuhn2000 · <a href="https://github.com/RapHuhn2000/Raphlex/blob/main/LICENSE">MIT-Lizenz</a></span>
+    <span><a href="https://github.com/RapHuhn2000/Raphlex">GitHub</a> · <a href="https://github.com/RapHuhn2000/Raphlex/releases">Releases</a> · <a href="https://github.com/RapHuhn2000/Raphlex/issues">Issues</a></span>
+  </div>
+</footer>
+
+<script>
+// Scroll-Animationen
+const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { threshold: .12 });
+document.querySelectorAll('.reveal').forEach(el => io.observe(el));
+
+// Uhr im Mockup
+const clock = document.getElementById('mock-clock');
+const tick = () => { clock.textContent = new Date().toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }); };
+tick(); setInterval(tick, 30000);
+
+// Neueste Version von GitHub laden
+const KINDS = [
+  [/android-universal\.apk$/i, 'Android / Fire TV', 'Universal-APK, empfohlen', 'i-tv'],
+  [/armeabi-v7a\.apk$/i, 'Fire TV Stick', 'APK armeabi-v7a', 'i-tv'],
+  [/arm64-v8a\.apk$/i, 'Android (64-Bit)', 'APK arm64-v8a', 'i-phone'],
+  [/x86_64\.apk$/i, 'Android x86_64', 'Emulator, x86-Boxen', 'i-phone'],
+  [/setup\.exe$/i, 'Windows', 'Installer (.exe)', 'i-win'],
+  [/windows.*\.zip$/i, 'Windows portabel', 'ZIP ohne Installation', 'i-win'],
+  [/\.AppImage$/i, 'Linux', 'AppImage', 'i-linux'],
+  [/SHA256SUMS/i, 'Prüfsummen', 'SHA256SUMS.txt', 'i-file'],
+];
+const mb = b => (b / 1048576).toFixed(1).replace('.', ',') + ' MB';
+fetch('https://api.github.com/repos/RapHuhn2000/Raphlex/releases/latest', { headers: { Accept: 'application/vnd.github+json' } })
+  .then(r => r.ok ? r.json() : Promise.reject(r.status))
+  .then(rel => {
+    const d = new Date(rel.published_at).toLocaleDateString('de-DE', { day: 'numeric', month: 'long', year: 'numeric' });
+    document.getElementById('rel-info').textContent = `Version ${rel.tag_name} vom ${d}.`;
+    document.getElementById('rel-btn').href = rel.html_url;
+    document.getElementById('hero-meta').textContent = `Version ${rel.tag_name} · Android TV · Fire TV · Android · Windows · Linux`;
+    const box = document.getElementById('assets');
+    KINDS.forEach(([re, name, desc, icon]) => {
+      const a = rel.assets.find(x => re.test(x.name));
+      if (!a) return;
+      const el = document.createElement('a');
+      el.className = 'asset'; el.href = a.browser_download_url;
+      el.innerHTML = `<svg><use href="#${icon}"/></svg><span><b></b><small></small></span>`;
+      el.querySelector('b').textContent = name;
+      el.querySelector('small').textContent = `${desc} · ${mb(a.size)}`;
+      box.appendChild(el);
+    });
+  })
+  .catch(() => {
+    document.getElementById('rel-info').textContent = 'Die erste Version ist in Arbeit. Sobald sie veröffentlicht ist, erscheinen hier die Downloads.';
+  });
+</script>
+</body>
+</html>
