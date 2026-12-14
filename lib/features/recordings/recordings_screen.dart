@@ -31,7 +31,7 @@ Future<void> scheduleRecording(
   final where = recordingTargetLabel(ref, ctrl.target);
   ScaffoldMessenger.of(context).showSnackBar(SnackBar(
     content: Text(added
-        ? 'Aufnahme vorgemerkt: ${program.title} (${formatTime(program.start)}) → $where'
+        ? 'Aufnahme vorgemerkt: ${program.title} (${formatTime(program.start)}), Ziel: $where'
         : 'Diese Sendung ist schon vorgemerkt.'),
   ));
 }
@@ -102,7 +102,7 @@ class RecordingsScreen extends ConsumerWidget {
             const Padding(
               padding: EdgeInsets.fromLTRB(24, 0, 24, 12),
               child: Text(
-                'Vormerken: im TV-Guide eine Sendung lange drücken → „Aufnehmen“. '
+                'Vormerken: im TV-Guide eine Sendung lange drücken und „Aufnehmen“ wählen. '
                 'Die App muss zur Sendezeit laufen (auch im Hintergrund).',
                 style: TextStyle(color: RaphlexColors.textSecondary, fontSize: 13),
               ),

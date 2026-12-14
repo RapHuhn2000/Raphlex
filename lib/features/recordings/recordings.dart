@@ -420,7 +420,7 @@ class RecordingsController extends Notifier<List<Recording>> {
     final recorder = Recorder();
     _running[r.id] = recorder;
     _update(r.id, (x) => x.copyWith(status: RecordingStatus.recording, error: () => null));
-    unawaited(WakelockPlus.enable());
+    _wakelock(true);
     var lastSave = DateTime.now();
     try {
       final profile = await ref.read(databaseProvider).profileById(r.profileId);
@@ -462,10 +462,15 @@ class RecordingsController extends Notifier<List<Recording>> {
     } finally {
       _running.remove(r.id);
       if (!state.any((x) => x.status == RecordingStatus.recording)) {
-        unawaited(WakelockPlus.disable());
+        _wakelock(false);
       }
     }
   }
+}
+
+/// Bildschirm wach halten, solange aufgenommen wird (Fehler der Plattform egal).
+void _wakelock(bool on) {
+  unawaited(WakelockPlus.toggle(enable: on).catchError((Object _) {}));
 }
 
 String recordingErrorText(Object e) {
