@@ -129,7 +129,7 @@ h2{font-size:clamp(28px,4.2vw,46px);line-height:1.15;margin-bottom:16px;font-wei
 .shot img{transition:opacity .25s}
 .cap{text-align:center;color:var(--muted);margin-top:16px;min-height:1.6em}
 .phones{display:flex;gap:28px;justify-content:center;margin-top:80px;flex-wrap:wrap;align-items:center}
-.phone{width:230px;border-radius:34px;padding:9px;background:#07051a;box-shadow:0 0 0 1px rgba(94,234,212,.25),0 30px 80px -30px rgba(129,140,248,.7)}
+.phone{width:210px;border-radius:34px;padding:9px;background:#07051a;box-shadow:0 0 0 1px rgba(94,234,212,.25),0 30px 80px -30px rgba(129,140,248,.7)}
 .phone:nth-child(2){transform:translateY(30px)}
 .phone img{display:block;width:100%;height:auto;border-radius:26px}
 .phones .txt{max-width:360px}
@@ -217,7 +217,7 @@ footer .brand{color:var(--text);font-size:17px}
   <div class="wrap">
     <div class="pill"><span class="dot"></span><b id="ver">Neueste Version</b> · kostenlos · Open Source · ohne Werbung</div>
     <h1>IPTV.<br><span class="grad">Neu gedacht.</span></h1>
-    <p class="lead">Raphlex ist dein Player für <b>Xtream-Codes</b>: Live-TV mit TV-Guide und Catch-up, Filme, Serien, Downloads und Videos von deinem NAS. Gebaut für die Fernbedienung, genauso stark auf Handy und PC.</p>
+    <p class="lead">Raphlex ist dein Player für <b>Xtream-Codes</b>: Live-TV mit TV-Guide, Catch-up und Aufnahmen, Filme, Serien, Multiview und deine eigene NAS-Mediathek. Gebaut für die Fernbedienung, genauso stark auf Handy und PC.</p>
     <div class="cta">
       <a class="btn btn-primary btn-big js-main" href="https://github.com/RapHuhn2000/Raphlex/releases/latest/download/Raphlex-android-universal.apk">
         <svg><use href="#i-dl"/></svg><span><span class="js-main-label">Download für Android &amp; Fire TV</span><small class="js-main-sub">APK · direkt installieren</small></span>
@@ -234,7 +234,7 @@ footer .brand{color:var(--text);font-size:17px}
 
     <div class="tv reveal">
       <div class="tv-frame">
-        <div class="screen"><img src="assets/screens/tv-dashboard.webp" width="1920" height="1080" alt="Raphlex-Startbildschirm auf dem Fernseher mit Kacheln für Live-TV, Filme, Serien, TV-Guide, Downloads, Suche und Einstellungen"></div>
+        <div class="screen"><img src="assets/screens/tv-dashboard.webp" width="1920" height="1080" alt="Raphlex-Startbildschirm auf dem Fernseher mit großen Kacheln für Live-TV, Filme und Serien"></div>
       </div>
       <div class="tv-stand"></div>
     </div>
@@ -242,7 +242,7 @@ footer .brand{color:var(--text);font-size:17px}
     <div class="stats">
       <div class="stat reveal"><b class="grad">5</b><span>Plattformen</span></div>
       <div class="stat reveal"><b class="grad">7 Tage</b><span>TV-Guide &amp; Catch-up</span></div>
-      <div class="stat reveal"><b class="grad">4K</b><span>Hardware-Decoding</span></div>
+      <div class="stat reveal"><b class="grad">4×</b><span>Multiview</span></div>
       <div class="stat reveal"><b class="grad">0 €</b><span>keine Werbung, kein Konto</span></div>
     </div>
   </div>
@@ -256,15 +256,18 @@ footer .brand{color:var(--text);font-size:17px}
       <p class="sub">Einmal Server, Benutzername und Passwort eingeben. Raphlex lädt Sender, Filme, Serien und Programm und hält alles lokal bereit, damit es flott bleibt.</p>
     </div>
     <div class="grid">
-      <div class="card reveal" style="--c1:#22D3EE;--c2:#6366F1"><div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="2" y="5" width="20" height="13" rx="2"/><path d="M8 21h8"/></svg></div><h3>Live-TV</h3><p>Kategorien, Sender mit laufender Sendung und Vorschau mit Programm. Zappen per Hoch/Runter, letzter Sender mit einem Klick.</p></div>
-      <div class="card reveal" style="--c1:#FBBF24;--c2:#F97316"><div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4M7 13h4M7 17h8"/></svg></div><h3>TV-Guide &amp; Catch-up</h3><p>Zeitleiste über alle Sender. Verpasste Sendungen nachträglich ansehen, wenn dein Anbieter Catch-up unterstützt.</p></div>
-      <div class="card reveal" style="--c1:#F472B6;--c2:#A855F7"><div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="9" rx="1.5"/><rect x="3" y="15" width="7" height="6" rx="1.5"/><rect x="14" y="15" width="7" height="6" rx="1.5"/></svg></div><h3>Filme &amp; Serien</h3><p>Cover-Gitter mit Bewertung, Staffeln und Episoden. Weitersehen, wo du aufgehört hast, die nächste Folge startet automatisch.</p></div>
-      <div class="card reveal" style="--c1:#818CF8;--c2:#6366F1"><div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0l-5-5m5 5l5-5M4 20h16"/></svg></div><h3>Downloads</h3><p>Filme und Folgen offline schauen. Pausieren, fortsetzen, löschen, Speicherort frei wählbar.</p></div>
-      <div class="card new reveal" style="--c1:#5EEAD4;--c2:#818CF8"><div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="7" rx="1.5"/><rect x="3" y="13" width="18" height="7" rx="1.5"/><path d="M7 7.5h.01M7 16.5h.01M11 7.5h6M11 16.5h6"/></svg></div><h3>NAS &amp; Netzwerk</h3><p>Eigene Videos vom NAS, Windows-PC oder Samba-Server (SMB) durchsuchen und direkt abspielen, inklusive Spulen.</p></div>
-      <div class="card reveal" style="--c1:#C084FC;--c2:#F472B6"><div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4l14 8-14 8z"/></svg></div><h3>Starker Player</h3><p>Hardware-Decoding über libmpv, Tonspur und Untertitel (auch per URL), Bildformat, Spulen per Taste oder Geste.</p></div>
-      <div class="card reveal" style="--c1:#2DD4BF;--c2:#22C55E"><div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></div><h3>Suche &amp; Favoriten</h3><p>Ein Suchfeld für Sender, Filme und Serien. Favoriten für alles, was du oft schaust.</p></div>
-      <div class="card reveal" style="--c1:#A855F7;--c2:#818CF8"><div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 018 0v3"/></svg></div><h3>Profile &amp; PIN</h3><p>Mehrere Xtream-Zugänge mit Status und Ablaufdatum. Kategorien ausblenden oder per PIN sperren.</p></div>
-      <div class="card reveal" style="--c1:#22D3EE;--c2:#2DD4BF"><div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12a9 9 0 11-3-6.7"/><path d="M21 4v5h-5"/></svg></div><h3>Auto-Updates</h3><p>Bei jedem Start prüft Raphlex auf neue Versionen und aktualisiert sich auf Wunsch mit einem Klick.</p></div>
+      <div class="card reveal" style="--c1:#22D3EE;--c2:#6366F1"><div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="13" rx="2"/><path d="M8 21h8"/></svg></div><h3>Live-TV</h3><p>Kategorien, Sender mit laufender Sendung und Vorschau. Ein Klick zeigt die Vorschau, Doppelklick öffnet Vollbild. Fehlende Senderlogos werden ergänzt.</p></div>
+      <div class="card reveal" style="--c1:#FBBF24;--c2:#F97316"><div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4M7 13h4M7 17h8"/></svg></div><h3>TV-Guide &amp; Catch-up</h3><p>Zeitleiste über alle Sender, aktualisiert sich selbst. Verpasste Sendungen nachträglich ansehen, wenn dein Anbieter Catch-up unterstützt.</p></div>
+      <div class="card reveal" style="--c1:#F472B6;--c2:#A855F7"><div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="9" rx="1.5"/><rect x="3" y="15" width="7" height="6" rx="1.5"/><rect x="14" y="15" width="7" height="6" rx="1.5"/></svg></div><h3>Filme &amp; Serien</h3><p>Cover-Gitter mit Bewertung, Staffeln und Episoden. Weitersehen, wo du aufgehört hast, die nächste Folge startet automatisch.</p></div>
+      <div class="card new reveal" style="--c1:#5EEAD4;--c2:#818CF8"><div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="7" rx="1.5"/><rect x="3" y="13" width="18" height="7" rx="1.5"/><path d="M7 7.5h.01M7 16.5h.01M11 7.5h6M11 16.5h6"/></svg></div><h3>NAS-Mediathek</h3><p>Deine eigenen Filme und Serien vom NAS oder PC (SMB) mit Cover, Beschreibung und Staffeln. Nur aus lokalen Infos, ohne Internetdienst.</p></div>
+      <div class="card new reveal" style="--c1:#F87171;--c2:#F472B6"><div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4" fill="currentColor"/></svg></div><h3>Aufnahmen</h3><p>Sendung im TV-Guide vormerken, Raphlex nimmt sie automatisch aufs NAS oder das Gerät auf.</p></div>
+      <div class="card new reveal" style="--c1:#818CF8;--c2:#22D3EE"><div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="8" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/><rect x="13" y="13" width="8" height="8" rx="1.5"/></svg></div><h3>Multiview</h3><p>Zwei oder vier Sender gleichzeitig, der Ton kommt vom ausgewählten Bild. Ideal für Sport.</p></div>
+      <div class="card new reveal" style="--c1:#2DD4BF;--c2:#22C55E"><div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="2.5"/><circle cx="12" cy="12" r="3"/><path d="M12 6v1M12 17v1"/></svg></div><h3>Handy als Fernbedienung</h3><p>Adresse im Handy-Browser öffnen, PIN eingeben: Steuerkreuz, OK, Kanal ± und Texteingabe für die Suche.</p></div>
+      <div class="card reveal" style="--c1:#C084FC;--c2:#F472B6"><div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4l14 8-14 8z"/></svg></div><h3>Starker Player</h3><p>Hardware-Decoding, Tonspur, Untertitel, Bildformat. Dazu Sleep-Timer, Tempo von 0,75× bis 2× und „Intro überspringen“.</p></div>
+      <div class="card reveal" style="--c1:#818CF8;--c2:#6366F1"><div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0l-5-5m5 5l5-5M4 20h16"/></svg></div><h3>Downloads</h3><p>Filme und Folgen offline schauen. Pausieren, fortsetzen, durchsuchen, Speicherort frei wählbar.</p></div>
+      <div class="card reveal" style="--c1:#FBBF24;--c2:#F472B6"><div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.5 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/></svg></div><h3>Favoriten-Ordner</h3><p>Eigene Ordner, Sicherung als Datei und Übertragen auf andere Profile, auch nach einem Anbieterwechsel.</p></div>
+      <div class="card reveal" style="--c1:#A855F7;--c2:#818CF8"><div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 018 0v3"/></svg></div><h3>Profile, PIN &amp; Suche</h3><p>Mehrere Xtream-Zugänge, Kategorien ausblenden oder per PIN sperren. Ein Suchfeld für alles.</p></div>
+      <div class="card reveal" style="--c1:#22D3EE;--c2:#2DD4BF"><div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 11-3-6.7"/><path d="M21 4v5h-5"/></svg></div><h3>Auto-Updates</h3><p>Bei jedem Start prüft Raphlex auf neue Versionen und aktualisiert sich auf Wunsch mit einem Klick.</p></div>
     </div>
   </div>
 </section>
@@ -278,22 +281,26 @@ footer .brand{color:var(--text);font-size:17px}
     </div>
     <div class="tabs reveal" role="tablist" id="tabs">
       <button role="tab" aria-selected="true" data-img="tv-live" data-cap="Live-TV: Kategorien, Sender mit laufender Sendung, Vorschau mit Programm und Catch-up.">Live-TV</button>
-      <button role="tab" aria-selected="false" data-img="tv-guide" data-cap="TV-Guide: Zeitleiste über alle Sender, vergangene Sendungen per Catch-up abspielbar.">TV-Guide</button>
+      <button role="tab" aria-selected="false" data-img="tv-guide" data-cap="TV-Guide: Zeitleiste über alle Sender, vergangene Sendungen per Catch-up, Aufnahmen per langem Druck.">TV-Guide</button>
       <button role="tab" aria-selected="false" data-img="tv-filme" data-cap="Filme: Cover-Gitter mit Bewertung, Kategorien und Sortierung.">Filme</button>
       <button role="tab" aria-selected="false" data-img="tv-serien" data-cap="Serien: alle Staffeln und Episoden, die nächste Folge startet automatisch.">Serien</button>
+      <button role="tab" aria-selected="false" data-img="nas-2-filme" data-cap="NAS-Mediathek: eigene Filme und Serien vom NAS mit Cover und Bewertung.">NAS-Mediathek</button>
+      <button role="tab" aria-selected="false" data-img="nas-4-film" data-cap="NAS-Details: Beschreibung, Laufzeit und Genre aus lokalen .nfo-Dateien.">NAS-Details</button>
+      <button role="tab" aria-selected="false" data-img="tv-aufnahmen" data-cap="Aufnahmen: geplante und fertige Aufnahmen, gespeichert auf NAS oder Gerät.">Aufnahmen</button>
       <button role="tab" aria-selected="false" data-img="tv-downloads" data-cap="Downloads: Filme und Folgen offline speichern, pausieren und fortsetzen.">Downloads</button>
-      <button role="tab" aria-selected="false" data-img="tv-einstellungen" data-cap="Einstellungen: Profile, Aktualisierung, Decoder, Auto-Next und mehr.">Einstellungen</button>
+      <button role="tab" aria-selected="false" data-img="tv-einstellungen" data-cap="Einstellungen: Profile, Aktualisierung, Decoder, Fernbedienung und mehr.">Einstellungen</button>
     </div>
     <div class="shot reveal"><img id="shot" src="assets/screens/tv-live.webp" width="1920" height="1080" loading="lazy" alt="Raphlex Live-TV"></div>
     <p class="cap" id="cap">Live-TV: Kategorien, Sender mit laufender Sendung, Vorschau mit Programm und Catch-up.</p>
 
     <div class="phones">
       <div class="phone reveal"><img src="assets/screens/phone-dashboard.webp" width="780" height="1688" loading="lazy" alt="Raphlex auf dem Smartphone: Startbildschirm"></div>
-      <div class="phone reveal"><img src="assets/screens/phone-login.webp" width="780" height="1688" loading="lazy" alt="Raphlex auf dem Smartphone: Xtream-Login"></div>
+      <div class="phone reveal"><img src="assets/screens/phone-fernbedienung.webp" width="780" height="1328" loading="lazy" alt="Handy als Fernbedienung: Steuerkreuz, OK, Kanal und Suche"></div>
+      <div class="phone reveal"><img src="assets/screens/nas-6-phone.webp" width="780" height="1688" loading="lazy" alt="NAS-Mediathek auf dem Smartphone"></div>
       <div class="txt reveal">
-        <div class="kicker">Unterwegs</div>
-        <h2 style="font-size:30px">Auch auf dem <span class="grad">Handy</span> zu Hause.</h2>
-        <p class="sub" style="font-size:17px">Gleiche App, angepasstes Layout. Anmelden mit Server, Benutzername und Passwort, dann geht es los.</p>
+        <div class="kicker">Unterwegs &amp; auf dem Sofa</div>
+        <h2 style="font-size:30px">Dein <span class="grad">Handy</span> kann mehr.</h2>
+        <p class="sub" style="font-size:17px">Raphlex läuft als App auf dem Handy, mit NAS-Mediathek und Downloads. Und es wird zur Fernbedienung für den Fernseher: Adresse im Browser öffnen, PIN eingeben, fertig.</p>
       </div>
     </div>
   </div>
