@@ -91,7 +91,8 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
   /// Bildhelligkeit (Faktor), bleibt zwischen Videos erhalten.
   late double _picture = ref.read(sharedPreferencesProvider).getDouble(_kPicture) ?? 1.0;
   static const _kPicture = 'player.pictureBrightness';
-  static const _pictureSteps = [1.0, 1.15, 1.3, 1.5, 0.7, 0.85];
+  // Nach der hellsten Stufe geht es bei 5 % weiter und wieder hoch bis 100 %.
+  static const _pictureSteps = [1.0, 1.15, 1.3, 1.5, 0.05, 0.1, 0.2, 0.35, 0.5, 0.7, 0.85];
   Timer? _sleepTimer;
   DateTime? _sleepUntil;
 
@@ -282,13 +283,13 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
 
   void _showOverlay({bool focusPlay = true}) {
     _hideTimer?.cancel();
-    if (!_overlay) {
-      setState(() => _overlay = true);
-      if (focusPlay) {
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (mounted) _playButtonFocus.requestFocus();
-        });
-      }
+    // Auch bei schon sichtbarem Menü (Streamstart) braucht ein Knopf den Fokus.
+    final needsFocus = focusPlay && (!_overlay || _rootFocus.hasPrimaryFocus);
+    if (!_overlay) setState(() => _overlay = true);
+    if (needsFocus) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _playButtonFocus.requestFocus();
+      });
     }
     _hideTimer = Timer(const Duration(seconds: 5), _hideOverlay);
   }
@@ -355,11 +356,12 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
     _flashGesture('Helligkeit ${(next * 100).round()} %');
   }
 
-  /// Hellt das Bild auf bzw. dunkelt es ab – funktioniert auf TV, Handy und PC.
+  /// Hellt das Bild auf – funktioniert auf TV, Handy und PC. Abgedunkelt wird
+  /// über eine schwarze Fläche im Stack, das kostet weniger als ein Filter.
   Widget _withPicture(Widget video) {
-    if (_picture == 1.0) return video;
+    if (_picture <= 1.0) return video;
     final m = _picture;
-    final lift = m > 1 ? (m - 1) * 24 : 0.0;
+    final lift = (m - 1) * 24;
     return ColorFiltered(
       colorFilter: ColorFilter.matrix([
         m, 0, 0, 0, lift, //
@@ -615,6 +617,19 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
     if (_overlay) {
       // Navigation im Menü übernimmt das Fokus-System.
       _bumpOverlay();
+      // Ohne fokussierten Knopf (z. B. Menü per Tippen geöffnet) liefen
+      // Pfeile und OK ins Leere.
+      if (_rootFocus.hasPrimaryFocus &&
+          (key == LogicalKeyboardKey.arrowUp ||
+              key == LogicalKeyboardKey.arrowDown ||
+              key == LogicalKeyboardKey.arrowLeft ||
+              key == LogicalKeyboardKey.arrowRight ||
+              key == LogicalKeyboardKey.select ||
+              key == LogicalKeyboardKey.enter ||
+              key == LogicalKeyboardKey.numpadEnter)) {
+        _playButtonFocus.requestFocus();
+        return KeyEventResult.handled;
+      }
       return KeyEventResult.ignored;
     }
 
@@ -728,6 +743,10 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
                     pauseUponEnteringBackgroundMode: !item.isLive,
                   )),
                 ),
+                if (_picture < 1.0)
+                  IgnorePointer(
+                    child: ColoredBox(color: Colors.black.withValues(alpha: 1 - _picture)),
+                  ),
                 StreamBuilder<bool>(
                   stream: _player.stream.buffering,
                   initialData: true,
@@ -758,7 +777,10 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
                   child: AnimatedOpacity(
                     opacity: _overlay ? 1 : 0,
                     duration: const Duration(milliseconds: 200),
-                    child: _buildOverlay(context),
+                    child: Listener(
+                      onPointerDown: (_) => _bumpOverlay(),
+                      child: _buildOverlay(context),
+                    ),
                   ),
                 ),
               ],
@@ -774,148 +796,158 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
     final now = _epg.isNotEmpty ? _epg.first : null;
     final next = _epg.length > 1 ? _epg[1] : null;
     return FocusTraversalGroup(
-      child: Container(
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [Color(0xCC000000), Colors.transparent, Colors.transparent, Color(0xE6000000)],
-            stops: [0, 0.25, 0.6, 1],
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          // Der Verlauf lässt Tippen und Wischen zum Video durch.
+          const IgnorePointer(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [Color(0xCC000000), Colors.transparent, Colors.transparent, Color(0xE6000000)],
+                  stops: [0, 0.25, 0.6, 1],
+                ),
+              ),
+            ),
           ),
-        ),
-        padding: const EdgeInsets.fromLTRB(32, 24, 32, 24),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
+          Padding(
+            padding: const EdgeInsets.fromLTRB(32, 24, 32, 24),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Padding(
-                  padding: const EdgeInsets.only(right: 16),
-                  child: _CtrlButton(
-                    icon: Icons.arrow_back_rounded,
-                    label: 'Zurück',
-                    onPressed: _exit,
-                  ),
-                ),
-                if (item.channel != null || item.poster != null)
-                  Container(
-                    width: 64,
-                    height: 64,
-                    margin: const EdgeInsets.only(right: 16),
-                    decoration: BoxDecoration(
-                      color: Colors.white10,
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    clipBehavior: Clip.antiAlias,
-                    child: item.channel != null
-                        ? ChannelLogo(name: item.channel!.name, icon: item.channel!.icon)
-                        : NetImage(item.poster, fit: BoxFit.contain, cacheWidth: 96),
-                  ),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        item.channel != null && item.isLive
-                            ? '${item.channel!.number > 0 ? '${item.channel!.number}  ' : ''}${item.title}'
-                            : item.title,
-                        style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
+                Row(
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.only(right: 16),
+                      child: _CtrlButton(
+                        icon: Icons.arrow_back_rounded,
+                        label: 'Zurück',
+                        onPressed: _exit,
                       ),
-                      if (item.subtitle != null)
-                        Text(item.subtitle!,
-                            style: const TextStyle(color: RaphlexColors.textSecondary, fontSize: 16),
+                    ),
+                    if (item.channel != null || item.poster != null)
+                      Container(
+                        width: 64,
+                        height: 64,
+                        margin: const EdgeInsets.only(right: 16),
+                        decoration: BoxDecoration(
+                          color: Colors.white10,
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        clipBehavior: Clip.antiAlias,
+                        child: item.channel != null
+                            ? ChannelLogo(name: item.channel!.name, icon: item.channel!.icon)
+                            : NetImage(item.poster, fit: BoxFit.contain, cacheWidth: 96),
+                      ),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            item.channel != null && item.isLive
+                                ? '${item.channel!.number > 0 ? '${item.channel!.number}  ' : ''}${item.title}'
+                                : item.title,
+                            style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800),
                             maxLines: 1,
-                            overflow: TextOverflow.ellipsis),
-                    ],
-                  ),
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          if (item.subtitle != null)
+                            Text(item.subtitle!,
+                                style: const TextStyle(color: RaphlexColors.textSecondary, fontSize: 16),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis),
+                        ],
+                      ),
+                    ),
+                    const _Clock(),
+                  ],
                 ),
-                const _Clock(),
+                const Spacer(),
+                if (item.isLive && now != null) _LiveEpgInfo(now: now, next: next),
+                if (!item.isLive) _SeekBar(player: _player, onInteract: _bumpOverlay),
+                const SizedBox(height: 12),
+                Wrap(
+                  spacing: 10,
+                  runSpacing: 10,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    if (item.isLive)
+                      _CtrlButton(icon: Icons.keyboard_arrow_up_rounded, label: 'Vorheriger', onPressed: () => _zap(-1)),
+                    if (!item.isLive && widget.queue.items.length > 1)
+                      _CtrlButton(
+                        icon: Icons.skip_previous_rounded,
+                        label: 'Zurück',
+                        onPressed: _index > 0 ? () => _open(_index - 1, start: Duration.zero) : null,
+                      ),
+                    if (!item.isLive)
+                      _CtrlButton(icon: Icons.replay_10_rounded, label: '−10 s',
+                          onPressed: () => _seek(const Duration(seconds: -10))),
+                    StreamBuilder<bool>(
+                      stream: _player.stream.playing,
+                      initialData: _player.state.playing,
+                      builder: (context, snap) => _CtrlButton(
+                        focusNode: _playButtonFocus,
+                        autofocus: true,
+                        icon: snap.data == true ? Icons.pause_rounded : Icons.play_arrow_rounded,
+                        label: snap.data == true ? 'Pause' : 'Abspielen',
+                        primary: true,
+                        onPressed: _player.playOrPause,
+                      ),
+                    ),
+                    if (!item.isLive)
+                      _CtrlButton(icon: Icons.forward_10_rounded, label: '+10 s',
+                          onPressed: () => _seek(const Duration(seconds: 10))),
+                    if (!item.isLive && widget.queue.items.length > 1)
+                      _CtrlButton(
+                        icon: Icons.skip_next_rounded,
+                        label: 'Weiter',
+                        onPressed: _index + 1 < widget.queue.items.length
+                            ? () => _open(_index + 1, start: Duration.zero)
+                            : null,
+                      ),
+                    if (item.isLive)
+                      _CtrlButton(icon: Icons.keyboard_arrow_down_rounded, label: 'Nächster', onPressed: () => _zap(1)),
+                    if (item.isLive && _previousIndex != null)
+                      _CtrlButton(icon: Icons.swap_horiz_rounded, label: 'Letzter Sender', onPressed: _lastChannel),
+                    if (!item.isLive && _player.state.position < const Duration(minutes: 10))
+                      _CtrlButton(icon: Icons.fast_forward_rounded, label: 'Intro überspringen', onPressed: _skipIntro),
+                    const SizedBox(width: 12),
+                    if (!item.isLive)
+                      _CtrlButton(icon: Icons.speed_rounded, label: _rateLabel(_rate), onPressed: _cycleRate),
+                    _CtrlButton(
+                      icon: Icons.brightness_6_rounded,
+                      label: 'Helligkeit ${(_picture * 100).round()} %',
+                      onPressed: _cyclePicture,
+                    ),
+                    _CtrlButton(
+                      icon: Icons.bedtime_rounded,
+                      label: _sleepUntil == null ? 'Sleep' : '$_sleepMinutesLeft min',
+                      onPressed: _cycleSleep,
+                    ),
+                    _CtrlButton(icon: Icons.audiotrack_rounded, label: 'Tonspur', onPressed: _chooseAudio),
+                    _CtrlButton(icon: Icons.subtitles_rounded, label: 'Untertitel', onPressed: _chooseSubtitle),
+                    _CtrlButton(icon: Icons.aspect_ratio_rounded, label: _aspect.label, onPressed: _cycleAspect),
+                    _CtrlButton(
+                      icon: _hw ? Icons.memory_rounded : Icons.developer_board_off_rounded,
+                      label: _hw ? 'HW' : 'SW',
+                      onPressed: () => _setHw(!_hw),
+                    ),
+                    if (item.channel != null && item.isLive)
+                      _CtrlButton(icon: Icons.star_outline_rounded, label: 'Favorit', onPressed: _toggleFavorite),
+                    if (_isDesktop)
+                      _CtrlButton(
+                        icon: _fullscreen ? Icons.fullscreen_exit_rounded : Icons.fullscreen_rounded,
+                        label: 'Vollbild',
+                        onPressed: _toggleFullscreen,
+                      ),
+                  ],
+                ),
               ],
             ),
-            const Spacer(),
-            if (item.isLive && now != null) _LiveEpgInfo(now: now, next: next),
-            if (!item.isLive) _SeekBar(player: _player, onInteract: _bumpOverlay),
-            const SizedBox(height: 12),
-            Wrap(
-              spacing: 10,
-              runSpacing: 10,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                if (item.isLive)
-                  _CtrlButton(icon: Icons.keyboard_arrow_up_rounded, label: 'Vorheriger', onPressed: () => _zap(-1)),
-                if (!item.isLive && widget.queue.items.length > 1)
-                  _CtrlButton(
-                    icon: Icons.skip_previous_rounded,
-                    label: 'Zurück',
-                    onPressed: _index > 0 ? () => _open(_index - 1, start: Duration.zero) : null,
-                  ),
-                if (!item.isLive)
-                  _CtrlButton(icon: Icons.replay_10_rounded, label: '−10 s',
-                      onPressed: () => _seek(const Duration(seconds: -10))),
-                StreamBuilder<bool>(
-                  stream: _player.stream.playing,
-                  initialData: _player.state.playing,
-                  builder: (context, snap) => _CtrlButton(
-                    focusNode: _playButtonFocus,
-                    autofocus: true,
-                    icon: snap.data == true ? Icons.pause_rounded : Icons.play_arrow_rounded,
-                    label: snap.data == true ? 'Pause' : 'Abspielen',
-                    primary: true,
-                    onPressed: _player.playOrPause,
-                  ),
-                ),
-                if (!item.isLive)
-                  _CtrlButton(icon: Icons.forward_10_rounded, label: '+10 s',
-                      onPressed: () => _seek(const Duration(seconds: 10))),
-                if (!item.isLive && widget.queue.items.length > 1)
-                  _CtrlButton(
-                    icon: Icons.skip_next_rounded,
-                    label: 'Weiter',
-                    onPressed: _index + 1 < widget.queue.items.length
-                        ? () => _open(_index + 1, start: Duration.zero)
-                        : null,
-                  ),
-                if (item.isLive)
-                  _CtrlButton(icon: Icons.keyboard_arrow_down_rounded, label: 'Nächster', onPressed: () => _zap(1)),
-                if (item.isLive && _previousIndex != null)
-                  _CtrlButton(icon: Icons.swap_horiz_rounded, label: 'Letzter Sender', onPressed: _lastChannel),
-                if (!item.isLive && _player.state.position < const Duration(minutes: 10))
-                  _CtrlButton(icon: Icons.fast_forward_rounded, label: 'Intro überspringen', onPressed: _skipIntro),
-                const SizedBox(width: 12),
-                if (!item.isLive)
-                  _CtrlButton(icon: Icons.speed_rounded, label: _rateLabel(_rate), onPressed: _cycleRate),
-                _CtrlButton(
-                  icon: Icons.brightness_6_rounded,
-                  label: 'Helligkeit ${(_picture * 100).round()} %',
-                  onPressed: _cyclePicture,
-                ),
-                _CtrlButton(
-                  icon: Icons.bedtime_rounded,
-                  label: _sleepUntil == null ? 'Sleep' : '$_sleepMinutesLeft min',
-                  onPressed: _cycleSleep,
-                ),
-                _CtrlButton(icon: Icons.audiotrack_rounded, label: 'Tonspur', onPressed: _chooseAudio),
-                _CtrlButton(icon: Icons.subtitles_rounded, label: 'Untertitel', onPressed: _chooseSubtitle),
-                _CtrlButton(icon: Icons.aspect_ratio_rounded, label: _aspect.label, onPressed: _cycleAspect),
-                _CtrlButton(
-                  icon: _hw ? Icons.memory_rounded : Icons.developer_board_off_rounded,
-                  label: _hw ? 'HW' : 'SW',
-                  onPressed: () => _setHw(!_hw),
-                ),
-                if (item.channel != null && item.isLive)
-                  _CtrlButton(icon: Icons.star_outline_rounded, label: 'Favorit', onPressed: _toggleFavorite),
-                if (_isDesktop)
-                  _CtrlButton(
-                    icon: _fullscreen ? Icons.fullscreen_exit_rounded : Icons.fullscreen_rounded,
-                    label: 'Vollbild',
-                    onPressed: _toggleFullscreen,
-                  ),
-              ],
-            ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
