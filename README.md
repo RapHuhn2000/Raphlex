@@ -1,10 +1,81 @@
-# Raphlex
+<div align="center">
 
-Schlanker, schneller Xtream-Codes-IPTV-Player für **Android TV / Fire TV**, **Android & iOS** sowie **Windows, macOS und Linux**, gebaut aus einer einzigen Flutter-Codebasis.
+<img src="docs/assets/icon.png" width="112" alt="Raphlex-Icon">
 
-> © 2026 RapHuhn2000 · [MIT-Lizenz](LICENSE)
+# RAPHLEX
 
-## Tech-Stack
+### IPTV. Neu gedacht.
+
+Kostenloser IPTV-Player für **Xtream-Codes**: Live-TV mit TV-Guide und Catch-up, Filme, Serien und Downloads.<br>
+Für **Android TV, Fire TV, Android, Windows und Linux**. Open Source, ohne Werbung, ohne Konto.
+
+[![Neueste Version](https://img.shields.io/github/v/release/RapHuhn2000/Raphlex?style=flat-square&label=Version&color=7C4DFF)](https://github.com/RapHuhn2000/Raphlex/releases/latest)
+[![Downloads](https://img.shields.io/github/downloads/RapHuhn2000/Raphlex/total?style=flat-square&label=Downloads&color=00E5FF)](https://github.com/RapHuhn2000/Raphlex/releases)
+[![Lizenz: MIT](https://img.shields.io/badge/Lizenz-MIT-FF2BD6?style=flat-square)](LICENSE)
+
+## ⬇️ Download
+
+[![Android TV & Fire TV](https://img.shields.io/badge/Android_TV_%26_Fire_TV-APK_laden-00E5FF?style=for-the-badge&logo=android&logoColor=white)](https://github.com/RapHuhn2000/Raphlex/releases/download/v1.0.0/Raphlex-1.0.0-android-universal.apk)
+[![Android](https://img.shields.io/badge/Android-APK_laden-3DDC84?style=for-the-badge&logo=android&logoColor=white)](https://github.com/RapHuhn2000/Raphlex/releases/download/v1.0.0/Raphlex-1.0.0-android-arm64-v8a.apk)<br>
+[![Windows](https://img.shields.io/badge/Windows-Installer_laden-7C4DFF?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/RapHuhn2000/Raphlex/releases/download/v1.0.0/Raphlex-1.0.0-windows-x64-setup.exe)
+[![Linux](https://img.shields.io/badge/Linux-AppImage_laden-FF2BD6?style=for-the-badge&logo=linux&logoColor=white)](https://github.com/RapHuhn2000/Raphlex/releases/download/v1.0.0/Raphlex-1.0.0-linux-x86_64.AppImage)
+
+**[🌐 Zur Website](https://raphuhn2000.github.io/Raphlex/)** · [Alle Dateien der neuesten Version](https://github.com/RapHuhn2000/Raphlex/releases/latest) · [Ältere Versionen](https://github.com/RapHuhn2000/Raphlex/releases)
+
+<br>
+
+<img src="docs/assets/screens/tv-dashboard.webp" width="900" alt="Raphlex-Startbildschirm auf dem Fernseher">
+
+</div>
+
+## ✨ Was dich erwartet
+
+| | |
+|---|---|
+| 📺 **Live-TV** | Kategorien, Sender mit laufender Sendung, Vorschau mit Programm. Zappen per Hoch/Runter. |
+| 🗓️ **TV-Guide & Catch-up** | Zeitleiste über alle Sender, verpasste Sendungen nachträglich ansehen. |
+| 🎬 **Filme & Serien** | Cover-Gitter mit Bewertung, Staffeln und Episoden, Auto-Next. |
+| ⬇️ **Downloads** | Filme und Folgen offline speichern, pausieren, fortsetzen. |
+| ⏯️ **Weitersehen** | Dort weiterschauen, wo du aufgehört hast. |
+| ▶️ **Starker Player** | Hardware-Decoding (libmpv), Tonspur, Untertitel, Bildformat. |
+| 🔍 **Suche & Favoriten** | Ein Suchfeld für Sender, Filme und Serien. |
+| 🔒 **Profile & PIN** | Mehrere Xtream-Zugänge, Kategorien ausblenden oder sperren. |
+| 🔄 **Auto-Updates** | Neue Versionen installiert Raphlex auf Wunsch selbst. |
+
+## 🖼️ Einblicke
+
+<table>
+<tr>
+<td><img src="docs/assets/screens/tv-live.webp" alt="Live-TV"><br><sub><b>Live-TV</b></sub></td>
+<td><img src="docs/assets/screens/tv-guide.webp" alt="TV-Guide"><br><sub><b>TV-Guide</b></sub></td>
+</tr>
+<tr>
+<td><img src="docs/assets/screens/tv-filme.webp" alt="Filme"><br><sub><b>Filme</b></sub></td>
+<td><img src="docs/assets/screens/tv-downloads.webp" alt="Downloads"><br><sub><b>Downloads</b></sub></td>
+</tr>
+</table>
+
+<p align="center">
+<img src="docs/assets/screens/phone-dashboard.webp" width="230" alt="Smartphone: Startbildschirm">&nbsp;&nbsp;
+<img src="docs/assets/screens/phone-login.webp" width="230" alt="Smartphone: Login">
+</p>
+
+## 🚀 In 3 Schritten startklar
+
+1. **Herunterladen:** passende Datei oben wählen. Auf dem Fire TV die App *Downloader* installieren und den APK-Link eingeben.
+2. **Installieren:** unter Android „Unbekannte Apps installieren“ erlauben, unter Windows den Installer starten, unter Linux `chmod +x` und starten.
+3. **Anmelden:** Server-URL, Benutzername und Passwort deines Xtream-Codes-Anbieters eingeben.
+
+> **Welche APK?** Im Zweifel die Universal-APK (Button „Android TV & Fire TV“). Ältere Fire TV Sticks: [armeabi-v7a](https://github.com/RapHuhn2000/Raphlex/releases/download/v1.0.0/Raphlex-1.0.0-android-armeabi-v7a.apk). Windows ohne Installation: [ZIP](https://github.com/RapHuhn2000/Raphlex/releases/download/v1.0.0/Raphlex-1.0.0-windows-x64.zip). Prüfsummen: [SHA256SUMS.txt](https://github.com/RapHuhn2000/Raphlex/releases/download/v1.0.0/SHA256SUMS.txt).
+
+> Raphlex bringt keine Sender oder Inhalte mit. Du brauchst einen eigenen Xtream-Codes-Zugang. Bitte nutze nur Inhalte, für die du die Rechte hast.
+
+## 🛠️ Für Entwickler
+
+<details>
+<summary>Tech-Stack, Bedienung, Projektstruktur, Build & Release</summary>
+
+### Tech-Stack
 
 | Bereich | Paket |
 |---|---|
@@ -15,7 +86,7 @@ Schlanker, schneller Xtream-Codes-IPTV-Player für **Android TV / Fire TV**, **A
 | Player | `media_kit` (libmpv, HW-Decoding) |
 | EPG | `xml` (XMLTV) |
 
-## Funktionen
+### Funktionen
 
 - Mehrere Xtream-Profile mit Status, Ablaufdatum und Verbindungen
 - Dashboard mit Live-TV, Filmen, Serien, TV-Guide, Downloads, Suche, Einstellungen und „Weitersehen“
@@ -28,7 +99,7 @@ Schlanker, schneller Xtream-Codes-IPTV-Player für **Android TV / Fire TV**, **A
 - Favoriten, globale Suche, Kategorien ausblenden/sperren, PIN-Schutz
 - Bedienung per D-Pad (Android TV / Fire TV), Touch, Maus und Tastatur
 
-## Bedienung (Fernbedienung)
+### Bedienung (Fernbedienung)
 
 | Taste | Liste | Player |
 |---|---|---|
@@ -39,7 +110,7 @@ Schlanker, schneller Xtream-Codes-IPTV-Player für **Android TV / Fire TV**, **A
 | Zurück | Zurück | Menü schließen / Player verlassen |
 | ⏪ ⏩ | TV-Guide ±1 h | ±30 s |
 
-## Projektstruktur
+### Projektstruktur
 
 ```
 lib/
@@ -64,7 +135,7 @@ Nach Änderungen an `lib/data/db/tables.dart` oder `database.dart`:
 dart run build_runner build
 ```
 
-## Entwickeln
+### Entwickeln
 
 ```bash
 flutter pub get
@@ -75,7 +146,7 @@ flutter test
 Linux-Build-Abhängigkeiten:
 `clang cmake ninja-build pkg-config libgtk-3-dev libasound2-dev libmpv-dev`
 
-## Release
+### Release
 
 Tag pushen, den Rest erledigt GitHub Actions:
 
@@ -98,3 +169,9 @@ Unter *Settings → Secrets and variables → Actions* anlegen:
 `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`.
 
 Ohne diese Secrets wird mit einem Debug-Key signiert. Dann lässt sich ein Update nicht über eine bestehende Installation installieren.
+
+</details>
+
+---
+
+<p align="center">© 2026 RapHuhn2000 · <a href="LICENSE">MIT-Lizenz</a> · Schriften Orbitron & Exo 2 unter SIL Open Font License</p>
