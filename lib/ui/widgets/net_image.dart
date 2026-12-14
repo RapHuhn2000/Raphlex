@@ -59,6 +59,8 @@ class NetImage extends StatelessWidget {
       imageUrl: u,
       cacheKey: _cacheKey(u),
       fit: fit,
+      // Logos (contain) beim Verkleinern sauber glätten, damit sie scharf bleiben.
+      filterQuality: fit == BoxFit.contain ? FilterQuality.medium : FilterQuality.low,
       memCacheWidth: (cacheWidth * dpr).round(),
       fadeInDuration: const Duration(milliseconds: 150),
       placeholder: (_, _) => placeholder,
