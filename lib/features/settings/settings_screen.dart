@@ -14,6 +14,8 @@ import '../../ui/widgets/focusable.dart';
 import '../../ui/widgets/pin_dialog.dart';
 import '../downloads/download_folder_tile.dart';
 import '../favorites/favorites_screen.dart';
+import '../recordings/recordings_screen.dart';
+import '../remote/remote_settings_tile.dart';
 import '../profiles/profiles_screen.dart';
 import '../update/update_dialog.dart';
 import 'category_manager_screen.dart';
@@ -132,8 +134,16 @@ class SettingsScreen extends ConsumerWidget {
                             subtitle: 'Eigene Ordner, sichern, einspielen, auf andere Profile übertragen',
                             onPressed: () => pushPage(context, const FavoritesScreen()),
                           ),
-                          const _Header('Downloads'),
+                          const _Header('Downloads & Aufnahmen'),
                           const DownloadFolderTile(),
+                          SettingsTile(
+                            icon: Icons.fiber_manual_record_rounded,
+                            title: 'Aufnahmen',
+                            subtitle: 'Geplante Aufnahmen, Speicherort (Gerät oder NAS)',
+                            onPressed: () => pushPage(context, const RecordingsScreen()),
+                          ),
+                          const _Header('Handy als Fernbedienung'),
+                          const RemoteSettingsTile(),
                           const _Header('Kindersicherung & Kategorien'),
                           SettingsTile(
                             icon: Icons.pin_outlined,

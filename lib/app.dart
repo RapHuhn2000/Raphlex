@@ -6,6 +6,7 @@ import 'core/constants/app_info.dart';
 import 'features/dashboard/dashboard_screen.dart';
 import 'features/profiles/login_screen.dart';
 import 'features/profiles/profiles_screen.dart';
+import 'features/remote/remote_control.dart';
 import 'state/providers.dart';
 import 'ui/theme/raphlex_theme.dart';
 import 'ui/widgets/common.dart';
@@ -20,6 +21,7 @@ class RaphlexApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
+      navigatorKey: rootNavigatorKey,
       title: AppInfo.name,
       debugShowCheckedModeBanner: false,
       themeMode: ThemeMode.dark,
