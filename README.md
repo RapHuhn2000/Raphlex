@@ -41,8 +41,8 @@ Für **Android TV, Fire TV, Android, Windows und Linux**. Open Source, ohne Werb
 | 📱 **Handy als Fernbedienung** | Im Handy-Browser mit PIN: Steuerkreuz, OK, Kanal ± und Texteingabe. |
 | ▶️ **Starker Player** | Hardware-Decoding, Tonspur, Untertitel, Bildformat, Sleep-Timer, Tempo, Intro überspringen. |
 | ⬇️ **Downloads** | Filme und Folgen offline speichern, durchsuchen, Speicherort frei wählbar. |
-| ⭐ **Favoriten-Ordner** | Eigene Ordner, Sicherung als Datei, Übertragen auf andere Profile. |
-| 🔒 **Profile, PIN & Suche** | Mehrere Xtream-Zugänge, Kategorien ausblenden oder sperren, globale Suche. |
+| ⭐ **Favoriten überall** | Eigene Ordner, Sender per Antippen hinzufügen, zwischen Geräten teilen (WLAN mit PIN oder automatisch übers NAS). |
+| 🔒 **Profile, PIN & Suche** | Mehrere Xtream-Zugänge, Kategorien ausblenden oder sperren, Suchfeld in Live-TV, Filmen und Serien. |
 | 🔄 **Auto-Updates** | Prüft bei jedem Start auf neue Versionen und installiert sie auf Wunsch. |
 
 ## 🖼️ Einblicke
@@ -58,7 +58,7 @@ Für **Android TV, Fire TV, Android, Windows und Linux**. Open Source, ohne Werb
 </tr>
 <tr>
 <td><img src="docs/assets/screens/tv-filme.webp" alt="Filme"><br><sub><b>Filme</b></sub></td>
-<td><img src="docs/assets/screens/nas-4-film.webp" alt="NAS-Details"><br><sub><b>NAS-Details</b></sub></td>
+<td><img src="docs/assets/screens/tv-favoriten-bearbeiten.webp" alt="Favoriten bearbeiten"><br><sub><b>Favoriten bearbeiten</b></sub></td>
 </tr>
 </table>
 
