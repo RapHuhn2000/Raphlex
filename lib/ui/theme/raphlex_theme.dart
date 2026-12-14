@@ -4,7 +4,7 @@ import 'package:material_ui/material_ui.dart';
 /// Design-Variante (zur Build-Zeit festgelegt).
 enum SkinVariant { neon, clean, aurora }
 
-const kSkin = SkinVariant.neon;
+const kSkin = SkinVariant.aurora;
 
 const _clean = kSkin == SkinVariant.clean;
 const _aurora = kSkin == SkinVariant.aurora;
@@ -101,6 +101,19 @@ class _BackdropPainter extends CustomPainter {
       glow(Offset(size.width * 0.15, size.height * 0.0), m * 1.1, const Color(0x405EEAD4));
       glow(Offset(size.width * 0.85, size.height * 0.1), m * 1.0, const Color(0x40C084FC));
       glow(Offset(size.width * 0.5, size.height * 1.1), m * 1.0, const Color(0x30818CF8));
+      // Feine Lichtpunkte (deterministisch verteilt).
+      final dot = Paint();
+      var seed = 7;
+      double rnd() {
+        seed = (seed * 1103515245 + 12345) & 0x7fffffff;
+        return seed / 0x7fffffff;
+      }
+      for (var i = 0; i < 70; i++) {
+        final o = Offset(rnd() * size.width, rnd() * size.height);
+        final r = 0.6 + rnd() * 1.4;
+        dot.color = Color.fromRGBO(170, 230, 255, 0.10 + rnd() * 0.30);
+        canvas.drawCircle(o, r, dot);
+      }
       return;
     }
     glow(Offset(size.width * 0.08, size.height * 0.02), m * 0.9, const Color(0x3300E5FF));

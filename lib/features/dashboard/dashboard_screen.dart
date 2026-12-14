@@ -108,21 +108,22 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
     final narrow = width < 700;
     final firstSync = profile.lastSyncAt == null;
 
-    final tiles = <_TileData>[
-      _TileData('Live-TV', Icons.live_tv_rounded, const [Color(0xFF00E5FF), Color(0xFF0077FF)],
-          () => pushPage(context, const LiveTvScreen())),
-      _TileData('Filme', Icons.movie_rounded, const [Color(0xFFFF2BD6), Color(0xFF7C4DFF)],
-          () => pushPage(context, const MoviesScreen())),
-      _TileData('Serien', Icons.video_library_rounded, const [Color(0xFF39FFB0), Color(0xFF00B8D4)],
-          () => pushPage(context, const SeriesScreen())),
-      _TileData('TV-Guide', Icons.view_timeline_rounded, const [Color(0xFFFFC93C), Color(0xFFFF6B3D)],
-          () => pushPage(context, const EpgGuideScreen())),
-      _TileData('Downloads', Icons.download_for_offline_rounded, const [Color(0xFF7C4DFF), Color(0xFF3D5AFE)],
-          () => pushPage(context, const DownloadsScreen())),
-      _TileData('Suche', Icons.search_rounded, const [Color(0xFF4FC3F7), Color(0xFF5C6BC0)],
-          () => pushPage(context, const SearchScreen())),
-      _TileData('Einstellungen', Icons.settings_rounded, const [Color(0xFFB0BEC5), Color(0xFF546E7A)],
-          () => pushPage(context, const SettingsScreen())),
+    void go(Widget page) => pushPage(context, page);
+    final hero = <_TileData>[
+      _TileData('Live-TV', 'Live-Sender & Catch-up', Icons.live_tv_rounded,
+          const [Color(0xFF22D3EE), Color(0xFF6366F1)], () => go(const LiveTvScreen())),
+      _TileData('Filme', 'Filme auf Abruf', Icons.movie_rounded,
+          const [Color(0xFFF472B6), Color(0xFFA855F7)], () => go(const MoviesScreen())),
+      _TileData('Serien', 'Staffeln & Folgen', Icons.video_library_rounded,
+          const [Color(0xFF2DD4BF), Color(0xFF22C55E)], () => go(const SeriesScreen())),
+    ];
+    final small = <_TileData>[
+      _TileData('TV-Guide', null, Icons.view_timeline_rounded,
+          const [Color(0xFFFBBF24), Color(0xFFF97316)], () => go(const EpgGuideScreen())),
+      _TileData('Downloads', null, Icons.download_for_offline_rounded,
+          const [Color(0xFF818CF8), Color(0xFF6366F1)], () => go(const DownloadsScreen())),
+      _TileData('Suche', null, Icons.search_rounded,
+          const [Color(0xFF38BDF8), Color(0xFF818CF8)], () => go(const SearchScreen())),
     ];
 
     return Scaffold(
@@ -132,77 +133,20 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
             child: ListView(
               padding: EdgeInsets.fromLTRB(narrow ? 16 : 40, 20, narrow ? 16 : 40, 32),
               children: [
-                // Kopfzeile
-                Row(
-                  children: [
-                    Image.asset(AppInfo.iconAsset, width: 44, height: 44),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Align(
-                        alignment: Alignment.centerLeft,
-                        child: GradientText(kSkin == SkinVariant.neon ? AppInfo.name.toUpperCase() : AppInfo.name,
-                            style: TextStyle(
-                                fontFamily: RaphlexFonts.display,
-                                fontSize: narrow ? 22 : 30,
-                                fontWeight: FontWeight.w900,
-                                letterSpacing: kSkin == SkinVariant.neon ? 3 : 0.5)),
-                      ),
-                    ),
-                    if (!narrow) ...[
-                      Text(formatTime(DateTime.now()),
-                          style: const TextStyle(
-                              fontFamily: RaphlexFonts.display,
-                              fontSize: 22,
-                              fontWeight: FontWeight.w600,
-                              letterSpacing: 2,
-                              color: kSkin == SkinVariant.clean ? Colors.white : RaphlexColors.accent)),
-                      const SizedBox(width: 20),
-                    ],
-                    Focusable(
-                      borderRadius: BorderRadius.circular(30),
-                      onPressed: () => pushPage(context, const ProfilesScreen()),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                        decoration: BoxDecoration(
-                          color: RaphlexColors.glass,
-                          borderRadius: BorderRadius.circular(30),
-                          border: Border.all(color: RaphlexColors.glassBorder),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Container(
-                              width: 28,
-                              height: 28,
-                              alignment: Alignment.center,
-                              decoration: const BoxDecoration(
-                                shape: BoxShape.circle,
-                                gradient: RaphlexColors.accentGradient,
-                              ),
-                              child: Text(profile.name.isEmpty ? '?' : profile.name[0].toUpperCase(),
-                                  style: const TextStyle(
-                                      fontSize: 13, fontWeight: FontWeight.w800, color: Colors.white)),
-                            ),
-                            const SizedBox(width: 8),
-                            ConstrainedBox(
-                              constraints: BoxConstraints(maxWidth: narrow ? 90 : 160),
-                              child: Text(profile.name, overflow: TextOverflow.ellipsis),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ],
+                _Header(
+                  profile: profile,
+                  narrow: narrow,
+                  onSync: () => ref.read(syncControllerProvider.notifier).syncAll(profile),
+                  onProfiles: () => go(const ProfilesScreen()),
+                  onSettings: () => go(const SettingsScreen()),
                 ),
-                const SizedBox(height: 10),
-                _AccountBar(profile: profile),
                 if (sync.running || sync.epgRunning || sync.error != null)
                   _SyncBanner(
                     state: sync,
                     onRetry: () => ref.read(syncControllerProvider.notifier).syncAll(profile),
                     onDismiss: () => ref.read(syncControllerProvider.notifier).clearError(),
                   ),
-                const SizedBox(height: 24),
+                SizedBox(height: narrow ? 16 : 24),
                 if (firstSync && sync.running)
                   const SizedBox(
                     height: 260,
@@ -211,18 +155,67 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                   )
                 else ...[
                   FocusTraversalGroup(
-                    child: GridView.count(
-                      shrinkWrap: true,
-                      physics: const NeverScrollableScrollPhysics(),
-                      crossAxisCount: narrow ? 2 : (width < 1200 ? 4 : 7),
-                      crossAxisSpacing: 18,
-                      mainAxisSpacing: 18,
-                      childAspectRatio: narrow ? 1.05 : (width < 1200 ? 1.3 : 0.95),
-                      children: [
-                        for (var i = 0; i < tiles.length; i++)
-                          _DashboardTile(data: tiles[i], autofocus: i == 0),
-                      ],
-                    ),
+                    child: narrow
+                        ? Column(
+                            children: [
+                              for (var i = 0; i < hero.length; i++)
+                                Padding(
+                                  padding: const EdgeInsets.only(bottom: 12),
+                                  child: SizedBox(
+                                    height: 108,
+                                    child: _HeroTile(data: hero[i], autofocus: i == 0, compact: true),
+                                  ),
+                                ),
+                            ],
+                          )
+                        : SizedBox(
+                            height: (width * 0.19).clamp(200.0, 300.0),
+                            child: Row(
+                              children: [
+                                for (var i = 0; i < hero.length; i++) ...[
+                                  if (i > 0) const SizedBox(width: 20),
+                                  Expanded(child: _HeroTile(data: hero[i], autofocus: i == 0)),
+                                ],
+                              ],
+                            ),
+                          ),
+                  ),
+                  SizedBox(height: narrow ? 4 : 20),
+                  FocusTraversalGroup(
+                    child: narrow
+                        ? Column(
+                            children: [
+                              Row(
+                                children: [
+                                  for (var i = 0; i < small.length; i++) ...[
+                                    if (i > 0) const SizedBox(width: 10),
+                                    Expanded(
+                                        child: SizedBox(
+                                            height: 86, child: _SmallTile(data: small[i], vertical: true))),
+                                  ],
+                                ],
+                              ),
+                              const SizedBox(height: 12),
+                              _AccountCard(profile: profile, onPressed: () => go(const ProfilesScreen())),
+                            ],
+                          )
+                        : SizedBox(
+                            height: 76,
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                Expanded(
+                                  flex: 5,
+                                  child: _AccountCard(
+                                      profile: profile, onPressed: () => go(const ProfilesScreen())),
+                                ),
+                                for (final t in small) ...[
+                                  const SizedBox(width: 20),
+                                  Expanded(flex: 3, child: _SmallTile(data: t)),
+                                ],
+                              ],
+                            ),
+                          ),
                   ),
                   if (continueItems.isNotEmpty) ...[
                     const SizedBox(height: 32),
@@ -265,101 +258,159 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
 }
 
 class _TileData {
-  const _TileData(this.label, this.icon, this.colors, this.onPressed);
+  const _TileData(this.label, this.subtitle, this.icon, this.colors, this.onPressed);
 
   final String label;
+  final String? subtitle;
   final IconData icon;
   final List<Color> colors;
   final VoidCallback onPressed;
 }
 
-class _DashboardTile extends StatelessWidget {
-  const _DashboardTile({required this.data, this.autofocus = false});
+/// Glas-Karte mit farbigem Verlaufsrahmen.
+class _GlassCard extends StatelessWidget {
+  const _GlassCard({required this.colors, required this.child, this.radius = 22, this.glow = true});
 
-  final _TileData data;
-  final bool autofocus;
+  final List<Color> colors;
+  final Widget child;
+  final double radius;
+  final bool glow;
 
   @override
   Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(1.4),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(radius),
+        gradient: LinearGradient(
+          colors: [colors.first.withValues(alpha: 0.75), colors.last.withValues(alpha: 0.35)],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+      ),
+      child: Container(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(radius - 1.4),
+          color: const Color(0xFF110E26),
+          gradient: glow
+              ? RadialGradient(
+                  center: const Alignment(0, -1.1),
+                  radius: 1.3,
+                  colors: [colors.first.withValues(alpha: 0.20), const Color(0xF0110E26)],
+                )
+              : null,
+        ),
+        child: child,
+      ),
+    );
+  }
+}
+
+class _GradientIcon extends StatelessWidget {
+  const _GradientIcon(this.icon, {required this.colors, required this.size});
+
+  final IconData icon;
+  final List<Color> colors;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => ShaderMask(
+        blendMode: BlendMode.srcIn,
+        shaderCallback: (r) => LinearGradient(
+          colors: colors,
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ).createShader(r),
+        child: Icon(icon, size: size, shadows: [
+          Shadow(color: colors.first.withValues(alpha: 0.6), blurRadius: size * 0.4),
+        ]),
+      );
+}
+
+/// Große Hauptkachel (Live-TV, Filme, Serien).
+class _HeroTile extends StatelessWidget {
+  const _HeroTile({required this.data, this.autofocus = false, this.compact = false});
+
+  final _TileData data;
+  final bool autofocus;
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context) {
+    final title = Text(data.label.toUpperCase(),
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: TextStyle(
+            fontSize: compact ? 20 : 26, fontWeight: FontWeight.w800, letterSpacing: compact ? 2 : 3.5));
+    final sub = data.subtitle == null
+        ? null
+        : Text(data.subtitle!,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(color: RaphlexColors.textSecondary, fontSize: 14));
     return Focusable(
       autofocus: autofocus,
       onPressed: data.onPressed,
-      borderRadius: BorderRadius.circular(18),
-      focusScale: 1.07,
+      borderRadius: BorderRadius.circular(22),
+      focusScale: 1.04,
       focusColor: data.colors.first,
-      child: Container(
-        decoration: switch (kSkin) {
-          SkinVariant.neon => BoxDecoration(
-              borderRadius: BorderRadius.circular(18),
-              color: RaphlexColors.surface.withValues(alpha: 0.9),
-              border: Border.all(color: data.colors.first.withValues(alpha: 0.55), width: 1.2),
-            ),
-          SkinVariant.clean => BoxDecoration(
-              borderRadius: BorderRadius.circular(18),
-              color: RaphlexColors.surface,
-            ),
-          SkinVariant.aurora => BoxDecoration(
-              borderRadius: BorderRadius.circular(22),
-              gradient: LinearGradient(
-                colors: [data.colors.first, data.colors.last],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              ),
-            ),
-        },
-        padding: const EdgeInsets.all(14),
+      child: _GlassCard(
+        colors: data.colors,
         child: Stack(
           children: [
-            Positioned(
-              right: -12,
-              bottom: -16,
-              child: Icon(data.icon,
-                  size: 100,
-                  color: kSkin == SkinVariant.aurora
-                      ? Colors.white.withValues(alpha: 0.18)
-                      : data.colors.first.withValues(alpha: 0.08)),
-            ),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(8),
-                  decoration: BoxDecoration(
-                    shape: kSkin == SkinVariant.clean ? BoxShape.rectangle : BoxShape.circle,
-                    borderRadius: kSkin == SkinVariant.clean ? BorderRadius.circular(12) : null,
-                    color: kSkin == SkinVariant.aurora
-                        ? Colors.white.withValues(alpha: 0.22)
-                        : data.colors.first.withValues(alpha: kSkin == SkinVariant.clean ? 0.18 : 0.12),
+            if (compact)
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 22),
+                child: Row(
+                  children: [
+                    _GradientIcon(data.icon, colors: data.colors, size: 52),
+                    const SizedBox(width: 20),
+                    Expanded(
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [title, ?sub],
+                      ),
+                    ),
+                  ],
+                ),
+              )
+            else
+              Center(
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      _GradientIcon(data.icon, colors: data.colors, size: 84),
+                      const SizedBox(height: 14),
+                      title,
+                      if (sub != null) ...[const SizedBox(height: 4), sub],
+                    ],
                   ),
-                  child: Icon(data.icon,
-                      size: 26,
-                      color: kSkin == SkinVariant.aurora ? Colors.white : data.colors.first),
                 ),
-                const Spacer(),
-                FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerLeft,
-                  child: Text(kSkin == SkinVariant.neon ? data.label.toUpperCase() : data.label,
-                    maxLines: 1,
-                    style: const TextStyle(
-                        fontFamily: RaphlexFonts.display,
-                        fontSize: kSkin == SkinVariant.neon ? 15 : 19,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: kSkin == SkinVariant.neon ? 1.6 : 0.2,
-                        color: Colors.white)),
-                ),
-                if (kSkin == SkinVariant.neon) ...[
-                  const SizedBox(height: 6),
-                  Container(
+              ),
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              child: Center(
+                child: FractionallySizedBox(
+                  widthFactor: 0.6,
+                  child: Container(
                     height: 3,
-                    width: 34,
                     decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(2),
-                      gradient: LinearGradient(colors: data.colors),
+                      borderRadius: BorderRadius.circular(3),
+                      gradient: LinearGradient(colors: [
+                        data.colors.first.withValues(alpha: 0),
+                        data.colors.first,
+                        data.colors.last,
+                        data.colors.last.withValues(alpha: 0),
+                      ]),
                     ),
                   ),
-                ],
-              ],
+                ),
+              ),
             ),
           ],
         ),
@@ -368,10 +419,58 @@ class _DashboardTile extends StatelessWidget {
   }
 }
 
-class _AccountBar extends StatelessWidget {
-  const _AccountBar({required this.profile});
+/// Kleine Kachel (TV-Guide, Downloads, Suche).
+class _SmallTile extends StatelessWidget {
+  const _SmallTile({required this.data, this.vertical = false});
+
+  final _TileData data;
+  final bool vertical;
+
+  @override
+  Widget build(BuildContext context) {
+    final label = Text(data.label,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700));
+    return Focusable(
+      onPressed: data.onPressed,
+      borderRadius: BorderRadius.circular(18),
+      focusScale: 1.05,
+      focusColor: data.colors.first,
+      child: _GlassCard(
+        colors: data.colors,
+        radius: 18,
+        glow: false,
+        child: Padding(
+          padding: EdgeInsets.symmetric(horizontal: vertical ? 8 : 18),
+          child: vertical
+              ? Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    _GradientIcon(data.icon, colors: data.colors, size: 30),
+                    const SizedBox(height: 6),
+                    FittedBox(fit: BoxFit.scaleDown, child: label),
+                  ],
+                )
+              : Row(
+                  children: [
+                    _GradientIcon(data.icon, colors: data.colors, size: 30),
+                    const SizedBox(width: 14),
+                    Expanded(child: label),
+                  ],
+                ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Konto-Karte: Profil, Gültigkeit, Verbindungen, Status.
+class _AccountCard extends StatelessWidget {
+  const _AccountCard({required this.profile, required this.onPressed});
 
   final ProfileRow profile;
+  final VoidCallback onPressed;
 
   @override
   Widget build(BuildContext context) {
@@ -379,33 +478,148 @@ class _AccountBar extends StatelessWidget {
     final ok = status.toLowerCase() == 'active';
     final exp = profile.expiresAt;
     final daysLeft = exp?.difference(DateTime.now()).inDays;
-    return Wrap(
-      spacing: 18,
-      runSpacing: 6,
-      children: [
-        _chip(ok ? Icons.verified_rounded : Icons.warning_amber_rounded, 'Status: $status',
-            ok ? RaphlexColors.success : RaphlexColors.warning),
-        _chip(
-          Icons.event_rounded,
-          exp == null ? 'Unbegrenzt' : 'Gültig bis ${formatDate(exp)}${daysLeft != null && daysLeft <= 14 ? ' ($daysLeft Tage)' : ''}',
-          daysLeft != null && daysLeft <= 7 ? RaphlexColors.warning : RaphlexColors.textSecondary,
+    Widget chip(IconData icon, String text, Color color) => Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(10),
+            color: Colors.white.withValues(alpha: 0.05),
+            border: Border.all(color: Colors.white.withValues(alpha: 0.10)),
+          ),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            Icon(icon, size: 15, color: color),
+            const SizedBox(width: 6),
+            Text(text, style: TextStyle(fontSize: 13, color: color)),
+          ]),
+        );
+    return Focusable(
+      onPressed: onPressed,
+      borderRadius: BorderRadius.circular(18),
+      focusScale: 1.03,
+      child: _GlassCard(
+        colors: const [Color(0xFF818CF8), Color(0xFF2DD4BF)],
+        radius: 18,
+        glow: false,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+          child: Row(
+            children: [
+              Container(
+                width: 40,
+                height: 40,
+                alignment: Alignment.center,
+                decoration: const BoxDecoration(shape: BoxShape.circle, gradient: RaphlexColors.accentGradient),
+                child: Text(profile.name.isEmpty ? '?' : profile.name[0].toUpperCase(),
+                    style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: Colors.white)),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(profile.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+                    Text(
+                      exp == null
+                          ? 'Unbegrenzt gültig'
+                          : 'Gültig bis ${formatDate(exp)}${daysLeft != null && daysLeft <= 14 ? ' ($daysLeft Tage)' : ''}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                          fontSize: 13,
+                          color: daysLeft != null && daysLeft <= 7
+                              ? RaphlexColors.warning
+                              : RaphlexColors.textSecondary),
+                    ),
+                  ],
+                ),
+              ),
+              if (profile.maxConnections != null) ...[
+                chip(Icons.devices_rounded, '${profile.activeConnections ?? 0}/${profile.maxConnections}',
+                    RaphlexColors.textSecondary),
+                const SizedBox(width: 8),
+              ],
+              chip(ok ? Icons.check_circle_rounded : Icons.warning_amber_rounded, ok ? 'Aktiv' : status,
+                  ok ? RaphlexColors.success : RaphlexColors.warning),
+            ],
+          ),
         ),
-        if (profile.maxConnections != null)
-          _chip(Icons.devices_rounded,
-              'Verbindungen: ${profile.activeConnections ?? 0}/${profile.maxConnections}',
-              RaphlexColors.textSecondary),
+      ),
+    );
+  }
+}
+
+/// Kopfzeile: Logo, Uhr mit Datum, runde Aktions-Buttons.
+class _Header extends StatelessWidget {
+  const _Header({
+    required this.profile,
+    required this.narrow,
+    required this.onSync,
+    required this.onProfiles,
+    required this.onSettings,
+  });
+
+  final ProfileRow profile;
+  final bool narrow;
+  final VoidCallback onSync;
+  final VoidCallback onProfiles;
+  final VoidCallback onSettings;
+
+  @override
+  Widget build(BuildContext context) {
+    final now = DateTime.now();
+    Widget round(IconData icon, String tip, VoidCallback onTap) => Padding(
+          padding: const EdgeInsets.only(left: 10),
+          child: Tooltip(
+            message: tip,
+            child: Focusable(
+              onPressed: onTap,
+              borderRadius: BorderRadius.circular(30),
+              focusScale: 1.1,
+              child: Container(
+                width: narrow ? 40 : 46,
+                height: narrow ? 40 : 46,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: Colors.white.withValues(alpha: 0.06),
+                  border: Border.all(color: Colors.white.withValues(alpha: 0.12)),
+                ),
+                child: Icon(icon, size: narrow ? 20 : 22),
+              ),
+            ),
+          ),
+        );
+    return Row(
+      children: [
+        Image.asset(AppInfo.iconAsset, width: narrow ? 38 : 48, height: narrow ? 38 : 48),
+        const SizedBox(width: 14),
+        Expanded(
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: GradientText(AppInfo.name.toUpperCase(),
+                style: TextStyle(
+                    fontSize: narrow ? 22 : 28, fontWeight: FontWeight.w800, letterSpacing: narrow ? 3 : 5)),
+          ),
+        ),
+        if (!narrow)
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Text(formatTime(now),
+                  style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w700, height: 1.1)),
+              Text(formatLongDate(now),
+                  style: const TextStyle(color: RaphlexColors.textSecondary, fontSize: 13)),
+            ],
+          ),
+        const SizedBox(width: 8),
+        round(Icons.sync_rounded, 'Aktualisieren', onSync),
+        round(Icons.switch_account_rounded, 'Profile', onProfiles),
+        round(Icons.settings_rounded, 'Einstellungen', onSettings),
       ],
     );
   }
-
-  static Widget _chip(IconData icon, String text, Color color) => Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: 16, color: color),
-          const SizedBox(width: 6),
-          Text(text, style: TextStyle(color: color, fontWeight: FontWeight.w600)),
-        ],
-      );
 }
 
 class _SyncBanner extends StatelessWidget {
