@@ -71,7 +71,7 @@ flutter test
 ```
 
 Linux-Build-Abhängigkeiten:
-`clang cmake ninja-build pkg-config libgtk-3-dev libmpv-dev`
+`clang cmake ninja-build pkg-config libgtk-3-dev libasound2-dev libmpv-dev`
 
 ## Release
 
