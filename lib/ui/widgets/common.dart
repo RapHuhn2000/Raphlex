@@ -116,3 +116,10 @@ String formatDuration(Duration d) {
   String two(int v) => v.toString().padLeft(2, '0');
   return h > 0 ? '$h:${two(m)}:${two(s)}' : '${two(m)}:${two(s)}';
 }
+
+String formatBytes(int bytes) {
+  if (bytes <= 0) return '0 MB';
+  const gb = 1024 * 1024 * 1024;
+  if (bytes >= gb) return '${(bytes / gb).toStringAsFixed(1).replaceAll('.', ',')} GB';
+  return '${(bytes / (1024 * 1024)).round()} MB';
+}

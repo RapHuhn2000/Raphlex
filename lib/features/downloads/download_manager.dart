@@ -1,0 +1,370 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:dio/dio.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
+
+import '../../data/xtream/xtream_client.dart';
+import '../../state/settings.dart';
+import '../player/play_item.dart';
+
+enum DownloadStatus { queued, running, paused, done, failed }
+
+/// Ein Film oder eine Episode zum Offline-Ansehen.
+class DownloadTask {
+  const DownloadTask({
+    required this.profileId,
+    required this.kind,
+    required this.itemId,
+    required this.title,
+    required this.url,
+    required this.extension,
+    required this.fileName,
+    this.subtitle,
+    this.poster,
+    this.seriesId,
+    this.status = DownloadStatus.queued,
+    this.received = 0,
+    this.total = 0,
+    this.error,
+    this.addedAt,
+  });
+
+  final int profileId;
+  final int kind;
+  final String itemId;
+  final String title;
+  final String? subtitle;
+  final String? poster;
+  final int? seriesId;
+  final String url;
+  final String extension;
+  final String fileName;
+  final DownloadStatus status;
+  final int received;
+  final int total;
+  final String? error;
+  final DateTime? addedAt;
+
+  String get key => keyFor(profileId, kind, itemId);
+  static String keyFor(int profileId, int kind, String itemId) => '$profileId:$kind:$itemId';
+
+  double? get progress => total > 0 ? (received / total).clamp(0.0, 1.0) : null;
+  bool get isDone => status == DownloadStatus.done;
+  bool get isActive => status == DownloadStatus.running || status == DownloadStatus.queued;
+
+  DownloadTask copyWith({DownloadStatus? status, int? received, int? total, String? Function()? error}) =>
+      DownloadTask(
+        profileId: profileId,
+        kind: kind,
+        itemId: itemId,
+        title: title,
+        subtitle: subtitle,
+        poster: poster,
+        seriesId: seriesId,
+        url: url,
+        extension: extension,
+        fileName: fileName,
+        status: status ?? this.status,
+        received: received ?? this.received,
+        total: total ?? this.total,
+        error: error != null ? error() : this.error,
+        addedAt: addedAt,
+      );
+
+  Map<String, Object?> toJson() => {
+        'profileId': profileId,
+        'kind': kind,
+        'itemId': itemId,
+        'title': title,
+        'subtitle': subtitle,
+        'poster': poster,
+        'seriesId': seriesId,
+        'url': url,
+        'extension': extension,
+        'fileName': fileName,
+        'status': status.name,
+        'received': received,
+        'total': total,
+        'error': error,
+        'addedAt': addedAt?.toIso8601String(),
+      };
+
+  factory DownloadTask.fromJson(Map<String, Object?> j) => DownloadTask(
+        profileId: j['profileId'] as int,
+        kind: j['kind'] as int,
+        itemId: j['itemId'] as String,
+        title: j['title'] as String,
+        subtitle: j['subtitle'] as String?,
+        poster: j['poster'] as String?,
+        seriesId: j['seriesId'] as int?,
+        url: j['url'] as String,
+        extension: j['extension'] as String,
+        fileName: j['fileName'] as String,
+        status: DownloadStatus.values.asNameMap()[j['status']] ?? DownloadStatus.failed,
+        received: (j['received'] as int?) ?? 0,
+        total: (j['total'] as int?) ?? 0,
+        error: j['error'] as String?,
+        addedAt: DateTime.tryParse((j['addedAt'] as String?) ?? ''),
+      );
+
+  /// Aus einem abspielbaren Eintrag (Film/Episode) ableiten.
+  factory DownloadTask.fromPlayItem(int profileId, PlayItem item) {
+    final base = [item.title, if (item.subtitle != null) item.subtitle!]
+        .join(' - ')
+        .replaceAll(RegExp(r'[\\/:*?"<>|]+'), ' ')
+        .replaceAll(RegExp(r'\s+'), ' ')
+        .trim();
+    final short = base.length > 90 ? base.substring(0, 90).trim() : base;
+    return DownloadTask(
+      profileId: profileId,
+      kind: item.kind,
+      itemId: item.itemId,
+      title: item.title,
+      subtitle: item.subtitle,
+      poster: item.poster,
+      seriesId: item.seriesId,
+      url: item.url,
+      extension: item.extension,
+      fileName: '$short [${item.itemId}].${item.extension}',
+      addedAt: DateTime.now(),
+    );
+  }
+}
+
+/// Ordner für Downloads. Android: app-eigener externer Speicher (keine Berechtigung nötig),
+/// Desktop: Downloads/Raphlex.
+Future<Directory> downloadDirectory() async {
+  Directory? base;
+  if (Platform.isAndroid) {
+    base = await getExternalStorageDirectory();
+  } else if (Platform.isWindows || Platform.isLinux || Platform.isMacOS) {
+    final dl = await getDownloadsDirectory();
+    if (dl != null) base = Directory(p.join(dl.path, 'Raphlex'));
+  }
+  base ??= Directory(p.join((await getApplicationDocumentsDirectory()).path, 'Raphlex'));
+  final dir = Directory(p.join(base.path, 'Downloads'));
+  await dir.create(recursive: true);
+  return dir;
+}
+
+/// Verwaltet die Download-Warteschlange (nacheinander, fortsetzbar per HTTP-Range).
+class DownloadController extends Notifier<List<DownloadTask>> {
+  static const _kPrefs = 'downloads.v1';
+
+  final Dio _dio = Dio(BaseOptions(
+    headers: {'User-Agent': XtreamClient.userAgent},
+    connectTimeout: const Duration(seconds: 20),
+    receiveTimeout: const Duration(seconds: 60),
+    followRedirects: true,
+  ));
+  CancelToken? _cancel;
+  String? _runningKey;
+  Directory? _dir;
+
+  /// Für Tests überschreibbar.
+  Future<Directory> Function() resolveDirectory = downloadDirectory;
+
+  @override
+  List<DownloadTask> build() {
+    final raw = ref.watch(sharedPreferencesProvider).getString(_kPrefs);
+    var list = <DownloadTask>[];
+    if (raw != null) {
+      try {
+        list = [
+          for (final e in jsonDecode(raw) as List) DownloadTask.fromJson((e as Map).cast<String, Object?>())
+        ];
+      } catch (_) {}
+    }
+    // Abgebrochene Läufe (App beendet) wieder einreihen.
+    list = [
+      for (final t in list)
+        t.status == DownloadStatus.running ? t.copyWith(status: DownloadStatus.queued) : t
+    ];
+    ref.onDispose(() => _cancel?.cancel());
+    if (list.any((t) => t.status == DownloadStatus.queued)) {
+      Future.microtask(_pump);
+    }
+    return list;
+  }
+
+  DownloadTask? find(int profileId, int kind, String itemId) {
+    final key = DownloadTask.keyFor(profileId, kind, itemId);
+    for (final t in state) {
+      if (t.key == key) return t;
+    }
+    return null;
+  }
+
+  Future<String> filePath(DownloadTask t) async {
+    _dir ??= await resolveDirectory();
+    return p.join(_dir!.path, t.fileName);
+  }
+
+  /// Lokale Datei, wenn fertig heruntergeladen und vorhanden.
+  Future<String?> localFile(int profileId, int kind, String itemId) async {
+    final t = find(profileId, kind, itemId);
+    if (t == null || !t.isDone) return null;
+    final path = await filePath(t);
+    return File(path).existsSync() ? path : null;
+  }
+
+  void enqueue(DownloadTask task) {
+    final existing = find(task.profileId, task.kind, task.itemId);
+    if (existing != null) {
+      if (existing.status == DownloadStatus.failed || existing.status == DownloadStatus.paused) {
+        _replace(existing.copyWith(status: DownloadStatus.queued, error: () => null));
+        _pump();
+      }
+      return;
+    }
+    _set([...state, task]);
+    _pump();
+  }
+
+  void pause(DownloadTask t) {
+    if (t.key == _runningKey) _cancel?.cancel('pause');
+    _replace(t.copyWith(status: DownloadStatus.paused));
+  }
+
+  void resume(DownloadTask t) {
+    _replace(t.copyWith(status: DownloadStatus.queued, error: () => null));
+    _pump();
+  }
+
+  Future<void> remove(DownloadTask t) async {
+    if (t.key == _runningKey) _cancel?.cancel('remove');
+    _set([for (final x in state) if (x.key != t.key) x]);
+    try {
+      final f = File(await filePath(t));
+      if (f.existsSync()) await f.delete();
+      final part = File('${f.path}.part');
+      if (part.existsSync()) await part.delete();
+    } catch (_) {}
+  }
+
+  int get usedBytes => state.where((t) => t.isDone).fold(0, (a, t) => a + t.total);
+
+  // ------------------------------------------------------------ intern
+
+  void _set(List<DownloadTask> list) {
+    state = list;
+    ref.read(sharedPreferencesProvider).setString(_kPrefs, jsonEncode([for (final t in list) t.toJson()]));
+  }
+
+  void _replace(DownloadTask t, {bool persist = true}) {
+    final list = [for (final x in state) x.key == t.key ? t : x];
+    if (persist) {
+      _set(list);
+    } else {
+      state = list;
+    }
+  }
+
+  DownloadTask? _byKey(String key) {
+    for (final t in state) {
+      if (t.key == key) return t;
+    }
+    return null;
+  }
+
+  Future<void> _pump() async {
+    if (_runningKey != null) return;
+    final next = state.where((t) => t.status == DownloadStatus.queued).firstOrNull;
+    if (next == null) return;
+    _runningKey = next.key;
+    try {
+      await _run(next);
+    } finally {
+      _runningKey = null;
+      _cancel = null;
+    }
+    unawaited(_pump());
+  }
+
+  Future<void> _run(DownloadTask task) async {
+    final path = await filePath(task);
+    final part = File('$path.part');
+    var have = part.existsSync() ? part.lengthSync() : 0;
+    _replace(task.copyWith(status: DownloadStatus.running, received: have, error: () => null));
+    _cancel = CancelToken();
+    var lastSave = DateTime.now();
+    try {
+      final resp = await _dio.get<ResponseBody>(
+        task.url,
+        cancelToken: _cancel,
+        options: Options(
+          responseType: ResponseType.stream,
+          headers: {if (have > 0) 'Range': 'bytes=$have-'},
+          validateStatus: (s) => s != null && s < 400,
+        ),
+      );
+      final body = resp.data!;
+      final partial = resp.statusCode == 206;
+      if (!partial) have = 0;
+      final len = int.tryParse(resp.headers.value(Headers.contentLengthHeader) ?? '') ?? -1;
+      final total = len > 0 ? have + len : 0;
+      final sink = part.openWrite(mode: partial ? FileMode.append : FileMode.write);
+      var received = have;
+      try {
+        await for (final chunk in body.stream) {
+          sink.add(chunk);
+          received += chunk.length;
+          final cur = _byKey(task.key);
+          if (cur == null) break;
+          final now = DateTime.now();
+          final persist = now.difference(lastSave) > const Duration(seconds: 5);
+          if (persist) lastSave = now;
+          _replace(cur.copyWith(received: received, total: total), persist: persist);
+        }
+      } finally {
+        await sink.flush();
+        await sink.close();
+      }
+      final cur = _byKey(task.key);
+      if (cur == null) return; // entfernt
+      if (total > 0 && received < total) {
+        throw const HttpException('Verbindung abgebrochen');
+      }
+      final target = File(path);
+      if (target.existsSync()) await target.delete();
+      await part.rename(path);
+      _replace(cur.copyWith(status: DownloadStatus.done, received: received, total: received));
+    } on DioException catch (e) {
+      final cur = _byKey(task.key);
+      if (cur == null) return;
+      if (CancelToken.isCancel(e)) {
+        if (cur.status == DownloadStatus.running) {
+          _replace(cur.copyWith(status: DownloadStatus.paused));
+        }
+        return;
+      }
+      _replace(cur.copyWith(
+          status: DownloadStatus.failed,
+          error: () => e.response?.statusCode != null
+              ? 'Server-Fehler ${e.response!.statusCode}'
+              : 'Netzwerkfehler'));
+    } catch (e) {
+      final cur = _byKey(task.key);
+      if (cur == null) return;
+      _replace(cur.copyWith(status: DownloadStatus.failed, error: () => '$e'));
+    }
+  }
+}
+
+final downloadsProvider =
+    NotifierProvider<DownloadController, List<DownloadTask>>(DownloadController.new);
+
+extension DownloadLookup on List<DownloadTask> {
+  DownloadTask? forItem(int? profileId, int kind, String itemId) {
+    if (profileId == null) return null;
+    final key = DownloadTask.keyFor(profileId, kind, itemId);
+    for (final t in this) {
+      if (t.key == key) return t;
+    }
+    return null;
+  }
+}

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../downloads/downloads_screen.dart';
 import '../../core/constants/app_info.dart';
 import '../../data/db/database.dart';
 import '../../state/providers.dart';
@@ -116,6 +117,8 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
           () => pushPage(context, const SeriesScreen())),
       _TileData('TV-Guide', Icons.view_timeline_rounded, const [Color(0xFFF7971E), Color(0xFFFFD200)],
           () => pushPage(context, const EpgGuideScreen())),
+      _TileData('Downloads', Icons.download_for_offline_rounded, const [Color(0xFF0F2027), Color(0xFF2C5364)],
+          () => pushPage(context, const DownloadsScreen())),
       _TileData('Suche', Icons.search_rounded, const [Color(0xFF434343), Color(0xFF6B6B83)],
           () => pushPage(context, const SearchScreen())),
       _TileData('Einstellungen', Icons.settings_rounded, const [Color(0xFF2C3E50), Color(0xFF4CA1AF)],
@@ -204,10 +207,10 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                     child: GridView.count(
                       shrinkWrap: true,
                       physics: const NeverScrollableScrollPhysics(),
-                      crossAxisCount: narrow ? 2 : (width < 1200 ? 3 : 6),
+                      crossAxisCount: narrow ? 2 : (width < 1200 ? 4 : 7),
                       crossAxisSpacing: 18,
                       mainAxisSpacing: 18,
-                      childAspectRatio: narrow ? 1.05 : (width < 1200 ? 1.6 : 1.05),
+                      childAspectRatio: narrow ? 1.05 : (width < 1200 ? 1.3 : 0.95),
                       children: [
                         for (var i = 0; i < tiles.length; i++)
                           _DashboardTile(data: tiles[i], autofocus: i == 0),
