@@ -55,36 +55,23 @@ h1{font-size:clamp(40px,7vw,76px);line-height:1.05;font-weight:850;letter-spacin
 /* TV mockup */
 .tv{margin:70px auto 0;max-width:980px;position:relative}
 .tv-frame{background:#050407;border-radius:22px;padding:14px;box-shadow:0 40px 120px -30px rgba(238,42,35,.45),0 0 0 1px rgba(255,255,255,.06)}
-.screen{border-radius:12px;overflow:hidden;background:linear-gradient(160deg,#1a1222,#0e0b14);aspect-ratio:16/9;display:grid;grid-template-rows:auto 1fr;text-align:left;font-size:clamp(6px,1.25vw,13px)}
+.screen{border-radius:12px;overflow:hidden;background:#0e0b14;aspect-ratio:16/9}
+.screen img,.shot img{display:block;width:100%;height:auto}
 .tv-stand{width:24%;height:14px;margin:0 auto;background:linear-gradient(#1a1620,#0b0a0f);border-radius:0 0 14px 14px}
-.s-top{display:flex;align-items:center;gap:1.2em;padding:1.4em 2em}
-.s-top .logo{width:2.4em;height:2.4em;border-radius:.6em;background:url(assets/icon.png) center/cover}
-.s-top .hello{font-weight:700;font-size:1.3em}
-.s-top .clock{margin-left:auto;color:var(--muted);font-weight:600}
-.s-body{display:grid;grid-template-columns:repeat(6,1fr);align-content:start;gap:1em;padding:0 2em 2em}
-.tile{border-radius:.9em;padding:1em;background:var(--card);border:1px solid var(--line);display:flex;flex-direction:column;justify-content:flex-end;gap:.2em;min-height:6.5em;position:relative;overflow:hidden}
-.tile .ic{font-size:1.9em;line-height:1}
-.tile b{font-size:1.1em}
-.tile small{color:var(--muted);font-size:.85em}
-.tile.focus{outline:.22em solid #fff;outline-offset:.15em;background:linear-gradient(135deg,var(--red),#b0141a);border-color:transparent;transform:scale(1.04);box-shadow:0 1em 2.5em -1em rgba(238,42,35,.8)}
-.tile.focus small{color:#ffd9d6}
-.row-title{grid-column:1/-1;font-weight:700;color:var(--muted);margin-top:.6em}
-.posters{grid-column:1/-1;display:grid;grid-template-columns:repeat(6,1fr);gap:1em}
-.poster{border-radius:.7em;aspect-ratio:16/10;position:relative;overflow:hidden;border:1px solid var(--line)}
-.poster::after{content:"";position:absolute;left:0;bottom:0;height:.35em;width:var(--p);background:var(--red)}
-.poster span{position:absolute;left:.7em;bottom:.8em;font-weight:700;font-size:.9em;text-shadow:0 1px 4px #000}
-.p1{background:linear-gradient(135deg,#1f3b73,#0b1430)}.p2{background:linear-gradient(135deg,#6b1d4e,#200a1b)}
-.p3{background:linear-gradient(135deg,#1d5f4b,#08201a)}.p4{background:linear-gradient(135deg,#7a4a14,#24160a)}
-.p5{background:linear-gradient(135deg,#3c2a78,#120c27)}.p6{background:linear-gradient(135deg,#7a1f1f,#260a0a)}
-.live{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,1fr);gap:1em}
-.lv{background:var(--card);border:1px solid var(--line);border-radius:.8em;padding:.9em 1em;display:flex;gap:.8em;align-items:center}
-.lv i{width:2.6em;height:2.6em;border-radius:.6em;flex:0 0 2.6em;display:grid;place-items:center;font-style:normal;font-weight:800;font-size:.85em}
-.lv b{display:block;font-size:.95em}
-.lv small{color:var(--muted);font-size:.8em}
-.lv .pg{height:.25em;border-radius:.2em;background:rgba(255,255,255,.12);margin-top:.4em;position:relative;overflow:hidden}
-.lv .pg::after{content:"";position:absolute;inset:0;width:var(--p);background:var(--red)}
-.lv div{flex:1;min-width:0}
-@media(max-width:700px){.live,.lt{display:none}}
+
+/* Galerie */
+.tabs{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-bottom:26px}
+.tabs button{font:inherit;font-weight:600;font-size:15px;color:var(--muted);background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:999px;padding:9px 18px;cursor:pointer;transition:all .15s}
+.tabs button:hover{color:var(--text)}
+.tabs button[aria-selected=true]{color:#fff;background:linear-gradient(135deg,var(--red),var(--red2));border-color:transparent}
+.shot{max-width:980px;margin:0 auto;border-radius:16px;overflow:hidden;border:1px solid var(--line);box-shadow:0 40px 100px -40px rgba(238,42,35,.4)}
+.shot img{transition:opacity .25s}
+.cap{text-align:center;color:var(--muted);margin-top:16px;min-height:1.6em}
+.phones{display:flex;gap:28px;justify-content:center;margin-top:70px;flex-wrap:wrap;align-items:center}
+.phone{width:240px;border-radius:34px;padding:10px;background:#050407;box-shadow:0 30px 80px -30px rgba(0,0,0,.9),0 0 0 1px rgba(255,255,255,.08)}
+.phone img{display:block;width:100%;height:auto;border-radius:26px}
+.phones .txt{max-width:360px}
+@media(max-width:620px){.phone{width:46%}}
 
 /* Sections */
 section{padding:90px 0}
@@ -114,18 +101,6 @@ h2{font-size:clamp(30px,4.4vw,46px);line-height:1.12;letter-spacing:-.8px;margin
 .checks li::before{content:"";flex:0 0 22px;height:22px;border-radius:50%;background:rgba(238,42,35,.15) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23f5482f' stroke-width='3'%3E%3Cpath d='M5 12l5 5L20 7'/%3E%3C/svg%3E") center/14px no-repeat;margin-top:2px}
 .checks b{color:var(--text);font-weight:600}
 .mock{background:var(--bg2);border:1px solid var(--line);border-radius:var(--radius);padding:18px;box-shadow:0 30px 80px -40px rgba(0,0,0,.9);font-size:13px;min-width:0}
-
-/* EPG mock */
-.epg{display:grid;grid-template-columns:100px 1fr;gap:6px}
-.epg .t{grid-column:2;display:flex;justify-content:space-between;color:var(--muted);font-size:11px;padding:0 4px 4px}
-.epg .ch{background:var(--card);border-radius:8px;padding:10px;font-weight:700;display:flex;align-items:center;gap:8px;white-space:nowrap;overflow:hidden}
-.epg .ch i{width:18px;height:18px;border-radius:5px;flex:0 0 18px}
-.epg .prog{display:flex;gap:6px;position:relative;min-width:0}
-.epg .prog div{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--muted);min-width:0}
-.epg .prog .now{background:rgba(238,42,35,.16);border-color:rgba(238,42,35,.55);color:var(--text)}
-.epg .prog .past{opacity:.6}
-.epg .prog .past::before{content:"⟲ ";color:var(--red2)}
-.nowline{position:absolute;top:-4px;bottom:-4px;left:38%;width:2px;background:var(--red);box-shadow:0 0 8px var(--red);opacity:.75;pointer-events:none}
 
 /* Player mock */
 .player{aspect-ratio:16/9;border-radius:12px;background:radial-gradient(circle at 70% 35%,rgba(255,170,90,.35),transparent 35%),radial-gradient(circle at 30% 40%,#3a2860,#120d1d 70%);position:relative;overflow:hidden}
@@ -203,7 +178,7 @@ footer .brand{color:var(--text)}
     <a class="brand" href="#"><img src="assets/icon.png" alt="">Raphlex</a>
     <div class="links">
       <a href="#funktionen">Funktionen</a>
-      <a href="#einblick">Einblick</a>
+      <a href="#galerie">Galerie</a>
       <a href="#plattformen">Plattformen</a>
       <a href="#download">Download</a>
       <a href="#faq">FAQ</a>
@@ -223,35 +198,9 @@ footer .brand{color:var(--text)}
     </div>
     <p class="meta" id="hero-meta">Android TV · Fire TV · Android · Windows · Linux</p>
 
-    <div class="tv reveal" aria-hidden="true">
+    <div class="tv reveal">
       <div class="tv-frame">
-        <div class="screen">
-          <div class="s-top"><div class="logo"></div><div class="hello">Guten Abend</div><div class="clock" id="mock-clock">20:15</div></div>
-          <div class="s-body">
-            <div class="tile focus"><span class="ic">📺</span><b>Live-TV</b><small>1.284 Sender</small></div>
-            <div class="tile"><span class="ic">🎬</span><b>Filme</b><small>8.930 Titel</small></div>
-            <div class="tile"><span class="ic">🍿</span><b>Serien</b><small>2.415 Serien</small></div>
-            <div class="tile"><span class="ic">🗓️</span><b>TV-Guide</b><small>7 Tage EPG</small></div>
-            <div class="tile"><span class="ic">🔍</span><b>Suche</b><small>Überall</small></div>
-            <div class="tile"><span class="ic">⚙️</span><b>Einstellungen</b><small>Profile, PIN</small></div>
-            <div class="row-title">Weitersehen</div>
-            <div class="posters">
-              <div class="poster p1" style="--p:72%"><span>Nordlicht S2 E5</span></div>
-              <div class="poster p2" style="--p:35%"><span>Die Stadt</span></div>
-              <div class="poster p3" style="--p:88%"><span>Wildes Land</span></div>
-              <div class="poster p4" style="--p:15%"><span>Wüstenfeuer</span></div>
-              <div class="poster p5" style="--p:54%"><span>Orbit S1 E3</span></div>
-              <div class="poster p6" style="--p:40%"><span>Rotlicht</span></div>
-            </div>
-            <div class="row-title lt">Live jetzt</div>
-            <div class="live">
-              <div class="lv"><i style="background:#2563eb">K1</i><div><b>Kanal 1 HD</b><small>Krimi: Spurlos</small><div class="pg" style="--p:45%"></div></div></div>
-              <div class="lv"><i style="background:#16a34a">SP</i><div><b>Sport HD</b><small>Highlights</small><div class="pg" style="--p:70%"></div></div></div>
-              <div class="lv"><i style="background:#9333ea">KN</i><div><b>Kino HD</b><small>Abendfilm: Das Echo</small><div class="pg" style="--p:20%"></div></div></div>
-              <div class="lv"><i style="background:#dc2626">DO</i><div><b>Doku</b><small>Tiefsee</small><div class="pg" style="--p:60%"></div></div></div>
-            </div>
-          </div>
-        </div>
+        <div class="screen"><img src="assets/screens/tv-dashboard.webp" width="1920" height="1080" alt="Raphlex-Startbildschirm auf dem Fernseher: Kacheln für Live-TV, Filme, Serien, TV-Guide, Suche und Einstellungen, darunter Weitersehen"></div>
       </div>
       <div class="tv-stand"></div>
     </div>
@@ -292,21 +241,7 @@ footer .brand{color:var(--text)}
           <li><span><b>Vorschau</b> des Senders neben der Liste, bevor du umschaltest.</span></li>
         </ul>
       </div>
-      <div class="mock reveal" aria-hidden="true">
-        <div class="epg">
-          <div class="t"><span>19:00</span><span>20:00</span><span>21:00</span><span>22:00</span></div>
-          <div class="ch"><i style="background:#2563eb"></i>Kanal 1</div>
-          <div class="prog"><div class="past" style="flex:1.1">Nachrichten</div><div class="now" style="flex:2">Krimi: Spurlos</div><div style="flex:1.2">Magazin</div><span class="nowline"></span></div>
-          <div class="ch"><i style="background:#f97316"></i>Kanal 2</div>
-          <div class="prog"><div class="past" style="flex:.8">Wetter</div><div class="now" style="flex:2.2">Bergklinik</div><div style="flex:1.3">Journal</div><span class="nowline"></span></div>
-          <div class="ch"><i style="background:#16a34a"></i>Sport</div>
-          <div class="prog"><div class="past" style="flex:1.5">Fußball live</div><div class="now" style="flex:1.4">Highlights</div><div style="flex:1.4">Talk</div><span class="nowline"></span></div>
-          <div class="ch"><i style="background:#9333ea"></i>Kino HD</div>
-          <div class="prog"><div class="past" style="flex:.9">Trailer</div><div class="now" style="flex:2.6">Abendfilm: Das Echo</div><div style="flex:.8">News</div><span class="nowline"></span></div>
-          <div class="ch"><i style="background:#dc2626"></i>Doku</div>
-          <div class="prog"><div class="past" style="flex:1.2">Planet Erde</div><div class="now" style="flex:1.6">Tiefsee</div><div style="flex:1.5">Vulkane</div><span class="nowline"></span></div>
-        </div>
-      </div>
+      <div class="mock reveal" style="padding:8px"><img src="assets/screens/tv-guide.webp" width="1920" height="1080" loading="lazy" alt="TV-Guide mit Zeitleiste über mehrere Sender" style="display:block;width:100%;height:auto;border-radius:12px"></div>
     </div>
 
     <div class="split rev">
@@ -330,6 +265,35 @@ footer .brand{color:var(--text)}
             <div class="ctl"><span>⏮</span><span>⏸</span><span>⏭</span><span>🔊 Deutsch 5.1</span><span>💬 Untertitel: Aus</span><span>▭ 16:9</span><span>HW</span></div>
           </div>
         </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="galerie">
+  <div class="wrap">
+    <div class="head center reveal">
+      <div class="kicker">Galerie</div>
+      <h2>So sieht Raphlex aus.</h2>
+      <p class="sub">Echte Bildschirme aus der App, nichts nachgestellt.</p>
+    </div>
+    <div class="tabs reveal" role="tablist" id="tabs">
+      <button role="tab" aria-selected="true" data-img="tv-live" data-cap="Live-TV: Kategorien, Sender mit laufender Sendung, Vorschau mit Programm und Catch-up.">Live-TV</button>
+      <button role="tab" aria-selected="false" data-img="tv-guide" data-cap="TV-Guide: Zeitleiste über alle Sender, vergangene Sendungen per Catch-up abspielbar.">TV-Guide</button>
+      <button role="tab" aria-selected="false" data-img="tv-filme" data-cap="Filme: Cover-Gitter mit Bewertung, Kategorien und Sortierung.">Filme</button>
+      <button role="tab" aria-selected="false" data-img="tv-serien" data-cap="Serien: alle Staffeln und Episoden, die nächste Folge startet automatisch.">Serien</button>
+      <button role="tab" aria-selected="false" data-img="tv-einstellungen" data-cap="Einstellungen: Profile, Aktualisierung, Decoder, Auto-Next und mehr.">Einstellungen</button>
+    </div>
+    <div class="shot reveal"><img id="shot" src="assets/screens/tv-live.webp" width="1920" height="1080" loading="lazy" alt="Raphlex Live-TV"></div>
+    <p class="cap" id="cap">Live-TV: Kategorien, Sender mit laufender Sendung, Vorschau mit Programm und Catch-up.</p>
+
+    <div class="phones">
+      <div class="phone reveal"><img src="assets/screens/phone-dashboard.webp" width="780" height="1688" loading="lazy" alt="Raphlex auf dem Smartphone: Startbildschirm"></div>
+      <div class="phone reveal"><img src="assets/screens/phone-login.webp" width="780" height="1688" loading="lazy" alt="Raphlex auf dem Smartphone: Xtream-Login"></div>
+      <div class="txt reveal">
+        <div class="kicker">Unterwegs</div>
+        <h2 style="font-size:32px">Auch auf dem Handy zu Hause.</h2>
+        <p class="sub" style="font-size:16px">Gleiche App, angepasstes Layout. Anmelden mit Server, Benutzername und Passwort, dann geht es los.</p>
       </div>
     </div>
   </div>
@@ -407,10 +371,16 @@ footer .brand{color:var(--text)}
 const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { threshold: .12 });
 document.querySelectorAll('.reveal').forEach(el => io.observe(el));
 
-// Uhr im Mockup
-const clock = document.getElementById('mock-clock');
-const tick = () => { clock.textContent = new Date().toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }); };
-tick(); setInterval(tick, 30000);
+// Galerie
+const tabs = document.querySelectorAll('#tabs button'), shot = document.getElementById('shot'), cap = document.getElementById('cap');
+tabs.forEach(b => {
+  new Image().src = `assets/screens/${b.dataset.img}.webp`;
+  b.addEventListener('click', () => {
+    tabs.forEach(x => x.setAttribute('aria-selected', x === b));
+    shot.style.opacity = 0;
+    setTimeout(() => { shot.src = `assets/screens/${b.dataset.img}.webp`; shot.alt = 'Raphlex ' + b.textContent; cap.textContent = b.dataset.cap; shot.style.opacity = 1; }, 180);
+  });
+});
 
 // Neueste Version von GitHub laden
 const KINDS = [
