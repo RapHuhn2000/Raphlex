@@ -21,6 +21,7 @@ import '../../ui/theme/raphlex_theme.dart';
 import '../../ui/widgets/common.dart';
 import '../../ui/widgets/focusable.dart';
 import '../../ui/widgets/net_image.dart';
+import '../downloads/download_manager.dart';
 import 'play_item.dart';
 
 /// Bildformat-Modi.
@@ -164,10 +165,16 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
         startPos = Duration(milliseconds: p.positionMs);
       }
     }
+    String? local;
+    if (item.tracksProgress && profileId != null) {
+      local = await ref
+          .read(downloadsProvider.notifier)
+          .localFile(profileId, item.kind, item.itemId);
+    }
     await _player.open(
       Media(
-        item.url,
-        httpHeaders: const {'User-Agent': XtreamClient.userAgent},
+        local ?? item.url,
+        httpHeaders: local != null ? null : const {'User-Agent': XtreamClient.userAgent},
         start: startPos,
       ),
     );
@@ -208,6 +215,15 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
           durationMs: dur.inMilliseconds,
           updatedAt: DateTime.now(),
         ));
+  }
+
+  /// Player sofort verlassen (Zurück-Button, Esc ohne Vollbild).
+  Future<void> _exit() async {
+    if (_isDesktop && _fullscreen) {
+      await windowManager.setFullScreen(false);
+      _fullscreen = false;
+    }
+    if (mounted) Navigator.of(context).pop();
   }
 
   void _onCompleted(bool done) {
@@ -505,8 +521,8 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
       _toggleFullscreen();
       return KeyEventResult.handled;
     }
-    if (key == LogicalKeyboardKey.escape && _fullscreen) {
-      _toggleFullscreen();
+    if (key == LogicalKeyboardKey.escape && _isDesktop) {
+      _fullscreen ? _toggleFullscreen() : _exit();
       return KeyEventResult.handled;
     }
 
@@ -687,6 +703,14 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
           children: [
             Row(
               children: [
+                Padding(
+                  padding: const EdgeInsets.only(right: 16),
+                  child: _CtrlButton(
+                    icon: Icons.arrow_back_rounded,
+                    label: 'Zurück',
+                    onPressed: _exit,
+                  ),
+                ),
                 if (item.channel?.icon != null || item.poster != null)
                   Container(
                     width: 64,
@@ -721,11 +745,6 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
                   ),
                 ),
                 const _Clock(),
-                if (!(_isMobile)) const SizedBox.shrink() else
-                  IconButton(
-                    icon: const Icon(Icons.close_rounded),
-                    onPressed: () => Navigator.maybePop(context),
-                  ),
               ],
             ),
             const Spacer(),

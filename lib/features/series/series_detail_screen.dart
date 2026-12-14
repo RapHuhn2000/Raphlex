@@ -10,6 +10,7 @@ import '../../ui/widgets/common.dart';
 import '../../ui/widgets/detail_scaffold.dart';
 import '../../ui/widgets/focusable.dart';
 import '../../ui/widgets/net_image.dart';
+import '../downloads/download_widgets.dart';
 import '../player/play_item.dart';
 import '../player/player_screen.dart';
 
@@ -28,6 +29,18 @@ final _seriesProgressProvider = StreamProvider.autoDispose
 });
 
 /// Startet eine Episode mit allen folgenden Episoden als Auto-Next-Warteschlange.
+/// Abspielbarer Eintrag für eine Episode.
+PlayItem episodeItem(XtreamCredentials creds, SeriesRow series, XtreamEpisode e) => PlayItem(
+      url: creds.episodeUrl(e.id, e.extension),
+      title: series.name,
+      subtitle: 'S${e.season.toString().padLeft(2, '0')}E${e.episodeNumber.toString().padLeft(2, '0')} · ${e.title}',
+      kind: ContentKind.episode,
+      itemId: e.id,
+      seriesId: series.seriesId,
+      poster: series.cover,
+      extension: e.extension,
+    );
+
 Future<void> playEpisode(
   BuildContext context,
   WidgetRef ref,
@@ -45,17 +58,7 @@ Future<void> playEpisode(
     PlayerScreen(
       queue: PlayQueue(
         [
-          for (final e in all)
-            PlayItem(
-              url: creds.episodeUrl(e.id, e.extension),
-              title: series.name,
-              subtitle: 'S${e.season.toString().padLeft(2, '0')}E${e.episodeNumber.toString().padLeft(2, '0')} · ${e.title}',
-              kind: ContentKind.episode,
-              itemId: e.id,
-              seriesId: series.seriesId,
-              poster: series.cover,
-              extension: e.extension,
-            ),
+          for (final e in all) episodeItem(creds, series, e),
         ],
         index < 0 ? 0 : index,
         startPosition: start,
@@ -188,6 +191,10 @@ class _SeriesDetailScreenState extends ConsumerState<SeriesDetailScreen> {
                         _EpisodeTile(
                           episode: e,
                           progress: progress[e.id],
+                          download: switch (ref.watch(activeCredentialsProvider)) {
+                            final c? => DownloadIconButton(item: episodeItem(c, s, e)),
+                            null => null,
+                          },
                           onPressed: () => playEpisode(context, ref, s, info, e),
                         ),
                     ],
@@ -200,11 +207,13 @@ class _SeriesDetailScreenState extends ConsumerState<SeriesDetailScreen> {
 }
 
 class _EpisodeTile extends StatelessWidget {
-  const _EpisodeTile({required this.episode, required this.progress, required this.onPressed});
+  const _EpisodeTile(
+      {required this.episode, required this.progress, required this.onPressed, this.download});
 
   final XtreamEpisode episode;
   final WatchProgressRow? progress;
   final VoidCallback onPressed;
+  final Widget? download;
 
   @override
   Widget build(BuildContext context) {
@@ -271,6 +280,7 @@ class _EpisodeTile extends StatelessWidget {
               else if (p != null)
                 Text(formatDuration(Duration(milliseconds: p.positionMs)),
                     style: const TextStyle(color: RaphlexColors.textSecondary)),
+              if (download != null) ...[const SizedBox(width: 8), download!],
             ],
           ),
         ),

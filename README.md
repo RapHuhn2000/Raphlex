@@ -18,7 +18,9 @@ Schlanker, schneller Xtream-Codes-IPTV-Player für **Android TV / Fire TV**, **A
 ## Funktionen
 
 - Mehrere Xtream-Profile mit Status, Ablaufdatum und Verbindungen
-- Dashboard mit Live-TV, Filmen, Serien, TV-Guide, Suche, Einstellungen und „Weitersehen“
+- Dashboard mit Live-TV, Filmen, Serien, TV-Guide, Downloads, Suche, Einstellungen und „Weitersehen“
+- Downloads von Filmen und Folgen zum Offline-Ansehen (pausieren, fortsetzen, löschen)
+- Futuristisches Neon-Design (Orbitron / Exo 2, beide SIL Open Font License)
 - Live-TV in 3 Spalten (Kategorien → Sender mit aktueller Sendung → Vorschau + EPG)
 - EPG-Timeline mit Catch-up/Timeshift
 - Filme und Serien mit Cover-Gitter, Sortierung, Details, Staffeln/Episoden und Auto-Next

@@ -67,3 +67,11 @@ flutter:
   assets:
     - LICENSE
     - assets/branding/
+
+  fonts:
+    - family: Exo2
+      fonts:
+        - asset: assets/fonts/Exo2-Variable.ttf
+    - family: Orbitron
+      fonts:
+        - asset: assets/fonts/Orbitron-Variable.ttf

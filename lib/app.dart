@@ -34,6 +34,7 @@ class RaphlexApp extends StatelessWidget {
         const SingleActivator(LogicalKeyboardKey.numpadEnter): const ActivateIntent(),
         const SingleActivator(LogicalKeyboardKey.gameButtonA): const ActivateIntent(),
       },
+      builder: (context, child) => FuturisticBackdrop(child: child ?? const SizedBox.shrink()),
       home: home ?? const RootGate(),
     );
   }

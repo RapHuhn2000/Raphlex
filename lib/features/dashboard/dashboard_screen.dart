@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../downloads/downloads_screen.dart';
 import '../../core/constants/app_info.dart';
 import '../../data/db/database.dart';
 import '../../state/providers.dart';
@@ -108,34 +109,25 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
     final firstSync = profile.lastSyncAt == null;
 
     final tiles = <_TileData>[
-      _TileData('Live-TV', Icons.live_tv_rounded, const [Color(0xFFE50914), Color(0xFFFF5C38)],
+      _TileData('Live-TV', Icons.live_tv_rounded, const [Color(0xFF00E5FF), Color(0xFF0077FF)],
           () => pushPage(context, const LiveTvScreen())),
-      _TileData('Filme', Icons.movie_rounded, const [Color(0xFF6A11CB), Color(0xFF2575FC)],
+      _TileData('Filme', Icons.movie_rounded, const [Color(0xFFFF2BD6), Color(0xFF7C4DFF)],
           () => pushPage(context, const MoviesScreen())),
-      _TileData('Serien', Icons.video_library_rounded, const [Color(0xFF11998E), Color(0xFF38EF7D)],
+      _TileData('Serien', Icons.video_library_rounded, const [Color(0xFF39FFB0), Color(0xFF00B8D4)],
           () => pushPage(context, const SeriesScreen())),
-      _TileData('TV-Guide', Icons.view_timeline_rounded, const [Color(0xFFF7971E), Color(0xFFFFD200)],
+      _TileData('TV-Guide', Icons.view_timeline_rounded, const [Color(0xFFFFC93C), Color(0xFFFF6B3D)],
           () => pushPage(context, const EpgGuideScreen())),
-      _TileData('Suche', Icons.search_rounded, const [Color(0xFF434343), Color(0xFF6B6B83)],
+      _TileData('Downloads', Icons.download_for_offline_rounded, const [Color(0xFF7C4DFF), Color(0xFF3D5AFE)],
+          () => pushPage(context, const DownloadsScreen())),
+      _TileData('Suche', Icons.search_rounded, const [Color(0xFF4FC3F7), Color(0xFF5C6BC0)],
           () => pushPage(context, const SearchScreen())),
-      _TileData('Einstellungen', Icons.settings_rounded, const [Color(0xFF2C3E50), Color(0xFF4CA1AF)],
+      _TileData('Einstellungen', Icons.settings_rounded, const [Color(0xFFB0BEC5), Color(0xFF546E7A)],
           () => pushPage(context, const SettingsScreen())),
     ];
 
     return Scaffold(
       body: Stack(
         children: [
-          const Positioned.fill(
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: RadialGradient(
-                  center: Alignment(-0.8, -1),
-                  radius: 1.4,
-                  colors: [Color(0xFF2A0A14), RaphlexColors.background],
-                ),
-              ),
-            ),
-          ),
           SafeArea(
             child: ListView(
               padding: EdgeInsets.fromLTRB(narrow ? 16 : 40, 20, narrow ? 16 : 40, 32),
@@ -146,16 +138,25 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                     Image.asset(AppInfo.iconAsset, width: 44, height: 44),
                     const SizedBox(width: 12),
                     Expanded(
-                      child: Text(AppInfo.name,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                              fontSize: narrow ? 22 : 28,
-                              fontWeight: FontWeight.w900,
-                              letterSpacing: 0.5)),
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: GradientText(AppInfo.name.toUpperCase(),
+                            style: TextStyle(
+                                fontFamily: RaphlexFonts.display,
+                                fontSize: narrow ? 22 : 30,
+                                fontWeight: FontWeight.w900,
+                                letterSpacing: 3)),
+                      ),
                     ),
                     if (!narrow) ...[
                       Text(formatTime(DateTime.now()),
-                          style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700)),
+                          style: const TextStyle(
+                              fontFamily: RaphlexFonts.display,
+                              fontSize: 22,
+                              fontWeight: FontWeight.w600,
+                              letterSpacing: 2,
+                              color: RaphlexColors.accent,
+                              shadows: [Shadow(color: RaphlexColors.accent, blurRadius: 12)])),
                       const SizedBox(width: 20),
                     ],
                     Focusable(
@@ -163,15 +164,25 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                       onPressed: () => pushPage(context, const ProfilesScreen()),
                       child: Container(
                         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                        color: Colors.white.withValues(alpha: 0.08),
+                        decoration: BoxDecoration(
+                          color: RaphlexColors.glass,
+                          borderRadius: BorderRadius.circular(30),
+                          border: Border.all(color: RaphlexColors.glassBorder),
+                        ),
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            CircleAvatar(
-                              radius: 14,
-                              backgroundColor: RaphlexColors.accent,
+                            Container(
+                              width: 28,
+                              height: 28,
+                              alignment: Alignment.center,
+                              decoration: const BoxDecoration(
+                                shape: BoxShape.circle,
+                                gradient: RaphlexColors.accentGradient,
+                              ),
                               child: Text(profile.name.isEmpty ? '?' : profile.name[0].toUpperCase(),
-                                  style: const TextStyle(fontSize: 13, color: Colors.white)),
+                                  style: const TextStyle(
+                                      fontSize: 13, fontWeight: FontWeight.w800, color: Colors.white)),
                             ),
                             const SizedBox(width: 8),
                             ConstrainedBox(
@@ -204,10 +215,10 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                     child: GridView.count(
                       shrinkWrap: true,
                       physics: const NeverScrollableScrollPhysics(),
-                      crossAxisCount: narrow ? 2 : (width < 1200 ? 3 : 6),
+                      crossAxisCount: narrow ? 2 : (width < 1200 ? 4 : 7),
                       crossAxisSpacing: 18,
                       mainAxisSpacing: 18,
-                      childAspectRatio: narrow ? 1.05 : (width < 1200 ? 1.6 : 1.05),
+                      childAspectRatio: narrow ? 1.05 : (width < 1200 ? 1.3 : 0.95),
                       children: [
                         for (var i = 0; i < tiles.length; i++)
                           _DashboardTile(data: tiles[i], autofocus: i == 0),
@@ -216,8 +227,13 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                   ),
                   if (continueItems.isNotEmpty) ...[
                     const SizedBox(height: 32),
-                    const Text('Weitersehen',
-                        style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+                    const Text('WEITERSEHEN',
+                        style: TextStyle(
+                            fontFamily: RaphlexFonts.display,
+                            fontSize: 16,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: 2.5,
+                            color: RaphlexColors.textSecondary)),
                     const SizedBox(height: 12),
                     SizedBox(
                       height: 190,
@@ -271,35 +287,67 @@ class _DashboardTile extends StatelessWidget {
       onPressed: data.onPressed,
       borderRadius: BorderRadius.circular(18),
       focusScale: 1.07,
+      focusColor: data.colors.first,
       child: Container(
         decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(18),
           gradient: LinearGradient(
             colors: [
-              data.colors.first.withValues(alpha: 0.85),
-              data.colors.last.withValues(alpha: 0.55),
+              data.colors.first.withValues(alpha: 0.22),
+              RaphlexColors.surface.withValues(alpha: 0.75),
+              data.colors.last.withValues(alpha: 0.18),
             ],
+            stops: const [0, 0.55, 1],
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
           ),
+          border: Border.all(color: data.colors.first.withValues(alpha: 0.45), width: 1.2),
         ),
         padding: const EdgeInsets.all(14),
         child: Stack(
           children: [
             Positioned(
-              right: -10,
-              bottom: -14,
-              child: Icon(data.icon, size: 96, color: Colors.white.withValues(alpha: 0.15)),
+              right: -12,
+              bottom: -16,
+              child: Icon(data.icon, size: 100, color: data.colors.last.withValues(alpha: 0.16)),
             ),
             Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Icon(data.icon, size: 30, color: Colors.white),
+                Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: data.colors.first.withValues(alpha: 0.14),
+                    boxShadow: [
+                      BoxShadow(color: data.colors.first.withValues(alpha: 0.45), blurRadius: 18),
+                    ],
+                  ),
+                  child: Icon(data.icon, size: 26, color: data.colors.first),
+                ),
                 const Spacer(),
-                Text(data.label,
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(data.label.toUpperCase(),
                     maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
-                        fontSize: 20, fontWeight: FontWeight.w800, color: Colors.white)),
+                        fontFamily: RaphlexFonts.display,
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 1.6,
+                        color: Colors.white)),
+                ),
+                const SizedBox(height: 6),
+                Container(
+                  height: 3,
+                  width: 34,
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(2),
+                    gradient: LinearGradient(colors: data.colors),
+                    boxShadow: [BoxShadow(color: data.colors.first, blurRadius: 8)],
+                  ),
+                ),
               ],
             ),
           ],

@@ -86,7 +86,7 @@ class PageHeader extends StatelessWidget {
               style: Theme.of(context)
                   .textTheme
                   .headlineSmall
-                  ?.copyWith(fontWeight: FontWeight.w800),
+                  ?.copyWith(fontWeight: FontWeight.w800, letterSpacing: 1.2),
               overflow: TextOverflow.ellipsis,
             ),
           ),
@@ -115,4 +115,11 @@ String formatDuration(Duration d) {
   final s = d.inSeconds.remainder(60);
   String two(int v) => v.toString().padLeft(2, '0');
   return h > 0 ? '$h:${two(m)}:${two(s)}' : '${two(m)}:${two(s)}';
+}
+
+String formatBytes(int bytes) {
+  if (bytes <= 0) return '0 MB';
+  const gb = 1024 * 1024 * 1024;
+  if (bytes >= gb) return '${(bytes / gb).toStringAsFixed(1).replaceAll('.', ',')} GB';
+  return '${(bytes / (1024 * 1024)).round()} MB';
 }

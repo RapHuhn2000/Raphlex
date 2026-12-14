@@ -109,19 +109,13 @@ class _FocusableState extends State<Focusable> {
                   ? Border.all(
                       color: _focused
                           ? color
-                          : (_hovered ? Colors.white38 : Colors.transparent),
-                      width: 3,
+                          : (_hovered ? color.withValues(alpha: 0.45) : Colors.transparent),
+                      width: 2.5,
                       strokeAlign: BorderSide.strokeAlignOutside,
                     )
                   : null,
               boxShadow: active && widget.showBorder
-                  ? [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.55),
-                        blurRadius: 18,
-                        spreadRadius: 1,
-                      ),
-                    ]
+                  ? neonGlow(color, _focused ? 1 : 0.4)
                   : const [],
             ),
             child: ClipRRect(

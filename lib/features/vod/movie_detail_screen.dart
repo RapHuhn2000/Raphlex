@@ -8,6 +8,7 @@ import '../../state/providers.dart';
 import '../../ui/nav.dart';
 import '../../ui/widgets/common.dart';
 import '../../ui/widgets/detail_scaffold.dart';
+import '../downloads/download_widgets.dart';
 import '../player/play_item.dart';
 import '../player/player_screen.dart';
 
@@ -30,25 +31,29 @@ class MovieDetailScreen extends ConsumerWidget {
 
   final MovieRow movie;
 
+  PlayItem? _item(WidgetRef ref, XtreamVodInfo? info) {
+    final creds = ref.read(activeCredentialsProvider);
+    if (creds == null) return null;
+    final ext = info?.extension ?? movie.extension;
+    return PlayItem(
+      url: creds.movieUrl(movie.streamId, ext),
+      title: movie.name,
+      kind: ContentKind.movie,
+      itemId: '${movie.streamId}',
+      poster: movie.icon,
+      extension: ext,
+    );
+  }
+
   Future<void> _play(BuildContext context, WidgetRef ref, XtreamVodInfo? info,
       {required bool fromStart}) async {
-    final creds = ref.read(activeCredentialsProvider);
-    if (creds == null) return;
-    final ext = info?.extension ?? movie.extension;
+    final item = _item(ref, info);
+    if (item == null) return;
     await pushPage(
       context,
       PlayerScreen(
         queue: PlayQueue(
-          [
-            PlayItem(
-              url: creds.movieUrl(movie.streamId, ext),
-              title: movie.name,
-              kind: ContentKind.movie,
-              itemId: '${movie.streamId}',
-              poster: movie.icon,
-              extension: ext,
-            ),
-          ],
+          [item],
           0,
           startPosition: fromStart ? Duration.zero : null,
         ),
@@ -110,6 +115,7 @@ class MovieDetailScreen extends ConsumerWidget {
               mode: LaunchMode.externalApplication,
             ),
           ),
+        if (_item(ref, details) case final item?) DownloadPill(item: item),
         ActionPill(
           icon: isFav ? Icons.favorite_rounded : Icons.favorite_border_rounded,
           label: isFav ? 'Favorit' : 'Merken',
