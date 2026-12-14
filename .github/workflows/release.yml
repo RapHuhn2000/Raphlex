@@ -1,0 +1,265 @@
+# Raphlex – Release-Pipeline
+#
+# Trigger:
+#   * Push eines Tags `v*` (z. B. v1.0.0, v1.1.0-beta.1)  -> baut alles + GitHub-Release
+#   * Manuell ("Run workflow")                           -> baut alles, nur als Artefakte
+#
+# Ergebnis (Release-Assets, vom In-App-Updater ausgewertet):
+#   Raphlex-<ver>-android-universal.apk      (alle ABIs, empfohlen für unbekannte Geräte)
+#   Raphlex-<ver>-android-armeabi-v7a.apk    (Fire TV Sticks, ältere Android-TV-Boxen)
+#   Raphlex-<ver>-android-arm64-v8a.apk      (moderne Smartphones, Fire TV 4K Max, Shield)
+#   Raphlex-<ver>-android-x86_64.apk         (Emulatoren, x86-Boxen)
+#   Raphlex-<ver>-windows-x64-setup.exe      (Installer)
+#   Raphlex-<ver>-windows-x64.zip            (portable)
+#   Raphlex-<ver>-linux-x86_64.AppImage
+#   SHA256SUMS.txt
+#
+# Optionale Repository-Secrets für eine feste Android-Signatur (dringend empfohlen,
+# sonst lassen sich Updates nicht über eine bestehende Installation installieren):
+#   ANDROID_KEYSTORE_BASE64   base64-kodierte .jks-Datei
+#   ANDROID_KEYSTORE_PASSWORD Store-Passwort
+#   ANDROID_KEY_ALIAS         Key-Alias
+#   ANDROID_KEY_PASSWORD      Key-Passwort
+
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  FLUTTER_VERSION: "3.50.3"
+  JAVA_VERSION: "17"
+
+jobs:
+  version:
+    name: Version ermitteln
+    runs-on: ubuntu-latest
+    outputs:
+      name: ${{ steps.v.outputs.name }}
+      number: ${{ steps.v.outputs.number }}
+      prerelease: ${{ steps.v.outputs.prerelease }}
+    steps:
+      - id: v
+        shell: bash
+        run: |
+          if [[ "${GITHUB_REF_TYPE}" == "tag" ]]; then
+            NAME="${GITHUB_REF_NAME#v}"
+          else
+            NAME="0.0.0-dev.${GITHUB_RUN_NUMBER}"
+          fi
+          if [[ ! "$NAME" =~ ^[0-9]+\.[0-9]+\.[0-9]+([-+][0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error::Ungültiger Tag '${GITHUB_REF_NAME}'. Erwartet: v<major>.<minor>.<patch>[-suffix]"
+            exit 1
+          fi
+          if [[ "$NAME" == *-* ]]; then PRE=true; else PRE=false; fi
+          echo "name=$NAME" >> "$GITHUB_OUTPUT"
+          echo "number=${GITHUB_RUN_NUMBER}" >> "$GITHUB_OUTPUT"
+          echo "prerelease=$PRE" >> "$GITHUB_OUTPUT"
+          echo "Version: $NAME (Build ${GITHUB_RUN_NUMBER}, prerelease=$PRE)"
+
+  android:
+    name: Android / Fire TV (.apk)
+    needs: version
+    runs-on: ubuntu-latest
+    env:
+      VERSION: ${{ needs.version.outputs.name }}
+      BUILD_NUMBER: ${{ needs.version.outputs.number }}
+      ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+      ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+      ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+      ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: ${{ env.JAVA_VERSION }}
+          cache: gradle
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+
+      - name: Signatur einrichten
+        shell: bash
+        run: |
+          if [[ -n "$ANDROID_KEYSTORE_BASE64" ]]; then
+            echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > android/app/release.jks
+            {
+              echo "storeFile=app/release.jks"
+              echo "storePassword=$ANDROID_KEYSTORE_PASSWORD"
+              echo "keyAlias=$ANDROID_KEY_ALIAS"
+              echo "keyPassword=$ANDROID_KEY_PASSWORD"
+            } > android/key.properties
+            echo "Release-Keystore aktiv."
+          else
+            echo "::warning::Keine Android-Signatur-Secrets gesetzt – APKs werden mit dem Debug-Key signiert. Updates über bestehende Installationen schlagen dann fehl."
+          fi
+
+      - run: flutter pub get
+
+      - name: APK (universal)
+        run: flutter build apk --release --build-name="$VERSION" --build-number="$BUILD_NUMBER"
+
+      - name: APKs (pro ABI)
+        run: flutter build apk --release --split-per-abi --build-name="$VERSION" --build-number="$BUILD_NUMBER"
+
+      - name: Dateien umbenennen
+        shell: bash
+        run: |
+          OUT=build/app/outputs/flutter-apk
+          mkdir -p dist
+          cp "$OUT/app-release.apk"             "dist/Raphlex-$VERSION-android-universal.apk"
+          cp "$OUT/app-armeabi-v7a-release.apk" "dist/Raphlex-$VERSION-android-armeabi-v7a.apk"
+          cp "$OUT/app-arm64-v8a-release.apk"   "dist/Raphlex-$VERSION-android-arm64-v8a.apk"
+          cp "$OUT/app-x86_64-release.apk"      "dist/Raphlex-$VERSION-android-x86_64.apk"
+          ls -lh dist
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: raphlex-android
+          path: dist/*
+          if-no-files-found: error
+
+  windows:
+    name: Windows (.exe / .zip)
+    needs: version
+    runs-on: windows-latest
+    env:
+      VERSION: ${{ needs.version.outputs.name }}
+      BUILD_NUMBER: ${{ needs.version.outputs.number }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+
+      - run: flutter pub get
+
+      - name: Build
+        run: flutter build windows --release --build-name="$env:VERSION" --build-number="$env:BUILD_NUMBER"
+
+      - name: ZIP (portable)
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          Compress-Archive -Path "build\windows\x64\runner\Release\*" `
+            -DestinationPath "dist\Raphlex-$env:VERSION-windows-x64.zip" -CompressionLevel Optimal
+
+      - name: Inno Setup bereitstellen
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) {
+            choco install innosetup --no-progress -y
+          }
+          if (-not (Test-Path $iscc)) { throw "ISCC.exe nicht gefunden" }
+          "ISCC=$iscc" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+
+      - name: Installer (.exe) erstellen
+        shell: pwsh
+        run: |
+          # Inno Setup akzeptiert nur numerische Versionen in VersionInfoVersion.
+          $numeric = ($env:VERSION -split '[-+]')[0]
+          & $env:ISCC `
+            "/DAppVersion=$numeric" `
+            "/DSourceDir=$env:GITHUB_WORKSPACE\build\windows\x64\runner\Release" `
+            "/DOutputDir=$env:GITHUB_WORKSPACE\dist" `
+            "/DOutputBaseName=Raphlex-$env:VERSION-windows-x64-setup" `
+            "installer\windows\raphlex.iss"
+          if ($LASTEXITCODE -ne 0) { throw "ISCC fehlgeschlagen ($LASTEXITCODE)" }
+          Get-ChildItem dist
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: raphlex-windows
+          path: dist/*
+          if-no-files-found: error
+
+  linux:
+    name: Linux (.AppImage)
+    needs: version
+    # Älteres Ubuntu -> ältere glibc -> AppImage läuft auf mehr Distributionen.
+    runs-on: ubuntu-22.04
+    env:
+      VERSION: ${{ needs.version.outputs.name }}
+      BUILD_NUMBER: ${{ needs.version.outputs.number }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: System-Abhängigkeiten
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            clang cmake ninja-build pkg-config file curl \
+            libgtk-3-dev liblzma-dev libstdc++-12-dev \
+            libx11-dev libxi-dev libsecret-1-dev libjsoncpp-dev \
+            libmpv-dev mpv libfuse2
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+
+      - run: flutter pub get
+
+      - name: Build
+        run: flutter build linux --release --build-name="$VERSION" --build-number="$BUILD_NUMBER"
+
+      - name: AppImage erstellen
+        run: |
+          mkdir -p dist
+          linux/packaging/build_appimage.sh "$VERSION" "$PWD/dist/Raphlex-$VERSION-linux-x86_64.AppImage"
+          ls -lh dist
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: raphlex-linux
+          path: dist/*
+          if-no-files-found: error
+
+  release:
+    name: GitHub-Release veröffentlichen
+    needs: [version, android, windows, linux]
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          pattern: raphlex-*
+          merge-multiple: true
+
+      - name: Prüfsummen
+        working-directory: dist
+        run: |
+          sha256sum Raphlex-* > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          name: Raphlex ${{ needs.version.outputs.name }}
+          tag_name: ${{ github.ref_name }}
+          prerelease: ${{ needs.version.outputs.prerelease == 'true' }}
+          generate_release_notes: true
+          fail_on_unmatched_files: true
+          files: |
+            dist/Raphlex-*
+            dist/SHA256SUMS.txt
