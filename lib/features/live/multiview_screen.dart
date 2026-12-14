@@ -173,8 +173,10 @@ class _MultiviewScreenState extends ConsumerState<MultiviewScreen> {
 
   @override
   Widget build(BuildContext context) {
-    const cols = 2;
-    final rows = _count <= 2 ? 1 : 2;
+    // Hochformat (Handy): zwei Sender untereinander statt nebeneinander.
+    final portrait = MediaQuery.orientationOf(context) == Orientation.portrait;
+    final cols = portrait && _count <= 2 ? 1 : 2;
+    final rows = (_count / cols).ceil();
     return Scaffold(
       backgroundColor: Colors.black,
       body: SafeArea(

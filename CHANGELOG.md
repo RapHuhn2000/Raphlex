@@ -3,6 +3,12 @@
 Alle wichtigen Änderungen an Raphlex. Downloads gibt es unter
 [Releases](https://github.com/RapHuhn2000/Raphlex/releases).
 
+## [1.7.0] – 2026-12-15
+
+### Neu
+- **Android-Handy:** Knopf „Bildschirm teilen“ im Player: auf den Fernseher übertragen, zwei Sender gleichzeitig oder als kleines Fenster weiterschauen.
+- **PC und Handy:** Lautstärkeregler mit Stummschalter im Player.
+
 ## [1.6.0] – 2026-12-14
 
 ### Neu
