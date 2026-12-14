@@ -178,7 +178,7 @@ class _DownloadRow extends StatelessWidget {
                       child: ClipRRect(
                         borderRadius: BorderRadius.circular(4),
                         child: LinearProgressIndicator(
-                          value: t.status == DownloadStatus.queued ? null : t.progress,
+                          value: t.status == DownloadStatus.queued ? null : (t.progress ?? 0),
                           minHeight: 5,
                           color: t.status == DownloadStatus.failed
                               ? RaphlexColors.accentSoft

@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:raphlex/app.dart';
 import 'package:raphlex/data/db/database.dart';
+import 'package:raphlex/features/downloads/downloads_screen.dart';
 import 'package:raphlex/features/epg/epg_guide_screen.dart';
 import 'package:raphlex/features/live/live_tv_screen.dart';
 import 'package:raphlex/features/profiles/login_screen.dart';
@@ -127,8 +128,9 @@ void main() {
 
   testWidgets('Dashboard über RootGate', (tester) async {
     final db = await _pump(tester, const RootGate());
-    expect(find.text('Live-TV'), findsOneWidget);
-    expect(find.text('Filme'), findsOneWidget);
+    expect(find.text('LIVE-TV'), findsOneWidget);
+    expect(find.text('FILME'), findsOneWidget);
+    expect(find.text('DOWNLOADS'), findsOneWidget);
     await _finish(tester, db);
   });
 
@@ -138,6 +140,7 @@ void main() {
     ('Filme', const MoviesScreen()),
     ('TV-Guide', const EpgGuideScreen()),
     ('Einstellungen', const SettingsScreen()),
+    ('Downloads', const DownloadsScreen()),
   ]) {
     testWidgets('TV-Layout 960x540: $name ohne Overflow', (tester) async {
       final db = await _pump(tester, screen, size: const Size(960, 540));
@@ -151,6 +154,7 @@ void main() {
     ('Filme', const MoviesScreen()),
     ('Live-TV', const LiveTvScreen()),
     ('Login', const LoginScreen()),
+    ('Downloads', const DownloadsScreen()),
   ]) {
     testWidgets('Phone-Layout 390x844: $name ohne Overflow', (tester) async {
       final db = await _pump(tester, screen, size: const Size(390, 844));
