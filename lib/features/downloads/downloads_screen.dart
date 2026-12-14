@@ -11,6 +11,7 @@ import '../../ui/widgets/net_image.dart';
 import '../nas/nas_screen.dart';
 import '../player/play_item.dart';
 import '../player/player_screen.dart';
+import '../recordings/recordings_screen.dart';
 import 'download_manager.dart';
 import 'download_widgets.dart';
 
@@ -99,6 +100,12 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
                       onChanged: (v) => setState(() => _query = v),
                     ),
                   ),
+                OutlinedButton.icon(
+                  onPressed: () => pushPage(context, const RecordingsScreen()),
+                  icon: const Icon(Icons.fiber_manual_record_rounded),
+                  label: const Text('Aufnahmen'),
+                ),
+                const SizedBox(width: 8),
                 OutlinedButton.icon(
                   autofocus: mine.isEmpty,
                   onPressed: () => pushPage(context, const NasScreen()),

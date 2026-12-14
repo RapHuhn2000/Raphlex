@@ -19,6 +19,7 @@ import '../live/live_tv_screen.dart';
 import '../player/play_item.dart';
 import '../player/player_screen.dart';
 import '../profiles/profiles_screen.dart';
+import '../recordings/recordings.dart';
 import '../search/search_screen.dart';
 import '../series/series_detail_screen.dart';
 import '../series/series_screen.dart';
@@ -52,6 +53,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
       sync.syncIfStale(widget.profile);
       _autoSync = sync.startAutoRefresh(widget.profile.id);
       autoBackupFavorites(ref.read(databaseProvider), widget.profile.id);
+      ref.read(recordingsProvider.notifier).start();
       autoCheckForUpdate(context, ref);
     });
   }

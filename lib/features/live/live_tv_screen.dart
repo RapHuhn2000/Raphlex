@@ -20,6 +20,7 @@ import '../epg/epg_guide_screen.dart';
 import '../favorites/favorites_screen.dart';
 import '../player/play_item.dart';
 import '../player/player_screen.dart';
+import '../recordings/recordings_screen.dart';
 import 'channel_logos.dart';
 import 'live_items.dart';
 import 'multiview_screen.dart';
@@ -213,6 +214,10 @@ class _LiveTvScreenState extends ConsumerState<LiveTvScreen> {
     if (program.start.isBefore(now) && program.stop.isAfter(now)) {
       final idx = _channels.indexWhere((c) => c.streamId == channel.streamId);
       if (idx >= 0) await _play(idx);
+      return;
+    }
+    if (program.start.isAfter(now)) {
+      await scheduleRecording(context, ref, channel, program);
       return;
     }
     if (!isCatchupAvailable(channel, program)) return;
@@ -578,7 +583,7 @@ class _PreviewPanel extends StatelessWidget {
                           child: Focusable(
                             focusScale: 1.02,
                             borderRadius: BorderRadius.circular(8),
-                            onPressed: playable ? () => onProgram(p) : null,
+                            onPressed: playable || !past ? () => onProgram(p) : null,
                             child: Container(
                               padding: const EdgeInsets.symmetric(
                                   horizontal: 10, vertical: 8),

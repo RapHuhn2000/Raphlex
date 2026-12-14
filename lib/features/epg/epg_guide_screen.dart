@@ -16,6 +16,7 @@ import '../../ui/widgets/pin_dialog.dart';
 import '../live/live_items.dart';
 import '../live/channel_logos.dart';
 import '../player/play_item.dart';
+import '../recordings/recordings_screen.dart';
 import '../player/player_screen.dart';
 
 /// EPG-Raster (Timeline): Sender untereinander, Sendungen als Blöcke im
@@ -215,6 +216,15 @@ class _EpgGuideScreenState extends ConsumerState<EpgGuideScreen> {
             ),
           ),
           actions: [
+            if (p.stop.isAfter(DateTime.now()))
+              TextButton.icon(
+                onPressed: () {
+                  Navigator.pop(ctx);
+                  scheduleRecording(context, ref, channel, p);
+                },
+                icon: const Icon(Icons.fiber_manual_record_rounded, color: Colors.redAccent),
+                label: const Text('Aufnehmen'),
+              ),
             TextButton(
               autofocus: true,
               onPressed: () => Navigator.pop(ctx),
