@@ -3,6 +3,15 @@
 Alle wichtigen Änderungen an Raphlex. Downloads gibt es unter
 [Releases](https://github.com/RapHuhn2000/Raphlex/releases).
 
+## [1.5.3] – 2026-12-14
+
+### Verbessert
+- **Helligkeit im Player** lässt sich jetzt bis 5 % herunterstellen; Abdunkeln belastet das Gerät weniger.
+
+### Behoben
+- Beim Streamstart reagieren Fernbedienungstasten sofort im Player-Menü.
+- Das offene Player-Menü blockiert Tippen und Wischen nicht mehr und bleibt beim Bedienen offen.
+
 ## [1.5.2] – 2026-12-14
 
 ### Neu
