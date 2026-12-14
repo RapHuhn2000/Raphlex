@@ -448,6 +448,7 @@ class _ChannelList extends StatelessWidget {
       return MessageView(icon: Icons.live_tv_outlined, message: emptyText);
     }
     final now = DateTime.now();
+    final tv = isTvDevice(context);
     return FocusTraversalGroup(
       child: ListView.builder(
         padding: const EdgeInsets.fromLTRB(8, 4, 16, 24),
@@ -507,7 +508,7 @@ class _ChannelList extends StatelessWidget {
                             c.name,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+                            style: TextStyle(fontSize: tv ? 14.5 : 16, fontWeight: FontWeight.w700),
                           ),
                           if (current != null) ...[
                             const SizedBox(height: 3),

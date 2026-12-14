@@ -1,3 +1,5 @@
+import 'dart:ui' as ui;
+
 import 'package:material_ui/material_ui.dart';
 
 /// Farbpalette & Theme von Raphlex (Dark Mode, 10-Fuß-tauglich).
@@ -66,11 +68,57 @@ class FuturisticBackdrop extends StatelessWidget {
     return Stack(
       fit: StackFit.expand,
       children: [
-        RepaintBoundary(child: CustomPaint(painter: _BackdropPainter(brightness))),
+        RepaintBoundary(
+          child: CustomPaint(
+            painter: _CachedBackdropPainter(brightness, MediaQuery.devicePixelRatioOf(context)),
+          ),
+        ),
         child,
       ],
     );
   }
+}
+
+/// Zeichnet den Hintergrund einmal in ein Bild und kopiert danach nur noch
+/// dieses. Sonst würden die Linien, Punkte und Verläufe bei jedem Videobild und
+/// jeder Fokus-Animation neu berechnet.
+class _CachedBackdropPainter extends CustomPainter {
+  const _CachedBackdropPainter(this.brightness, this.pixelRatio);
+
+  final int brightness;
+  final double pixelRatio;
+
+  static ui.Image? _image;
+  static (Size, double, int)? _key;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (size.isEmpty) return;
+    final key = (size, pixelRatio, brightness);
+    if (_key != key) {
+      final recorder = ui.PictureRecorder();
+      final target = Canvas(recorder)..scale(pixelRatio);
+      _BackdropPainter(brightness).paint(target, size);
+      final picture = recorder.endRecording();
+      _image?.dispose();
+      _image = picture.toImageSync(
+        (size.width * pixelRatio).ceil(),
+        (size.height * pixelRatio).ceil(),
+      );
+      picture.dispose();
+      _key = key;
+    }
+    canvas.drawImageRect(
+      _image!,
+      Offset.zero & (size * pixelRatio),
+      Offset.zero & size,
+      Paint()..filterQuality = FilterQuality.low,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _CachedBackdropPainter oldDelegate) =>
+      oldDelegate.brightness != brightness || oldDelegate.pixelRatio != pixelRatio;
 }
 
 class _BackdropPainter extends CustomPainter {

@@ -3,6 +3,15 @@
 Alle wichtigen Änderungen an Raphlex. Downloads gibt es unter
 [Releases](https://github.com/RapHuhn2000/Raphlex/releases).
 
+## [1.5.6] – 2026-12-14
+
+### Verbessert
+- **Fire TV:** kleinere Schrift für Genre- und Sendernamen; lange Genre-Namen gehen über zwei Zeilen.
+- Der Hintergrund wird nur noch einmal berechnet, der Fokus scrollt auf dem TV kürzer, Logos werden sauberer verkleinert.
+
+### Geändert
+- Die Leuchteffekte sehen wieder wie in 1.5.4 aus.
+
 ## [1.5.5] – 2026-12-14
 
 ### Verbessert

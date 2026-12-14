@@ -165,10 +165,12 @@ class _CategoryTileState extends State<_CategoryTile> {
             Expanded(
               child: Text(
                 widget.name,
-                maxLines: 1,
+                // Auf dem TV passen lange Genre-Namen so in zwei Zeilen.
+                maxLines: widget.large ? 2 : 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
-                  fontSize: widget.large ? 17 : 14,
+                  fontSize: widget.large ? 14.5 : 14,
+                  height: widget.large ? 1.2 : null,
                   fontWeight: sel || _focused ? FontWeight.w700 : FontWeight.w500,
                   color: fg,
                 ),

@@ -71,7 +71,7 @@ class _FocusableState extends State<Focusable> {
       Scrollable.ensureVisible(
         context,
         alignment: 0.5,
-        duration: const Duration(milliseconds: 220),
+        duration: Duration(milliseconds: isTvDevice(context) ? 120 : 220),
         curve: Curves.easeOutCubic,
         alignmentPolicy: ScrollPositionAlignmentPolicy.explicit,
       );
@@ -119,9 +119,7 @@ class _FocusableState extends State<Focusable> {
                     )
                   : null,
               boxShadow: active && widget.showBorder
-                  ? (tv
-                      ? [BoxShadow(color: color.withValues(alpha: 0.6), blurRadius: 12, spreadRadius: 1)]
-                      : neonGlow(color, _focused ? 1 : 0.4))
+                  ? neonGlow(color, _focused ? 1 : 0.4)
                   : const [],
             ),
             child: ClipRRect(
