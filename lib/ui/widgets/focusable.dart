@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../device.dart';
 import '../theme/raphlex_theme.dart';
 
 /// Fokussierbares Element für D-Pad, Tastatur, Maus und Touch.
@@ -81,6 +82,9 @@ class _FocusableState extends State<Focusable> {
   Widget build(BuildContext context) {
     final active = _focused || _hovered;
     final color = widget.focusColor ?? RaphlexColors.focus;
+    // Schwache TV-Chips: Rahmen und Schein sofort setzen statt weiche Schatten
+    // Bild für Bild zu überblenden – der Fokus folgt der Fernbedienung direkter.
+    final tv = isTvDevice(context);
     return FocusableActionDetector(
       focusNode: widget.focusNode,
       autofocus: widget.autofocus,
@@ -99,10 +103,10 @@ class _FocusableState extends State<Focusable> {
         onSecondaryTap: widget.onLongPress,
         child: AnimatedScale(
           scale: _focused ? widget.focusScale : (_hovered ? 1.02 : 1.0),
-          duration: const Duration(milliseconds: 160),
+          duration: Duration(milliseconds: tv ? 90 : 160),
           curve: Curves.easeOutCubic,
           child: AnimatedContainer(
-            duration: const Duration(milliseconds: 160),
+            duration: tv ? Duration.zero : const Duration(milliseconds: 160),
             decoration: BoxDecoration(
               borderRadius: widget.borderRadius,
               border: widget.showBorder
@@ -115,12 +119,15 @@ class _FocusableState extends State<Focusable> {
                     )
                   : null,
               boxShadow: active && widget.showBorder
-                  ? neonGlow(color, _focused ? 1 : 0.4)
+                  ? (tv
+                      ? [BoxShadow(color: color.withValues(alpha: 0.6), blurRadius: 12, spreadRadius: 1)]
+                      : neonGlow(color, _focused ? 1 : 0.4))
                   : const [],
             ),
             child: ClipRRect(
               borderRadius: widget.borderRadius,
-              child: widget.child,
+              // Der Inhalt bleibt beim Fokuswechsel unverändert.
+              child: RepaintBoundary(child: widget.child),
             ),
           ),
         ),

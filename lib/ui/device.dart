@@ -1,9 +1,20 @@
 import 'dart:io';
 
 import 'package:device_info_plus/device_info_plus.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 enum DeviceType { tv, mobile, desktop }
+
+/// Läuft die App auf einem TV? Ohne ProviderScope (einfache Widget-Tests): nein.
+bool isTvDevice(BuildContext context) {
+  try {
+    return ProviderScope.containerOf(context, listen: false).read(deviceTypeProvider) ==
+        DeviceType.tv;
+  } on StateError {
+    return false;
+  }
+}
 
 /// Wird in `main()` mit dem erkannten Gerätetyp überschrieben.
 final deviceTypeProvider = Provider<DeviceType>((ref) => DeviceType.mobile);
