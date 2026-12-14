@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Raphlex – IPTV-Player für Android TV, Fire TV, Handy &amp; PC</title>
-<meta name="description" content="Raphlex: kostenloser IPTV-Player für Xtream-Codes. Live-TV mit TV-Guide und Catch-up, Filme, Serien, Offline-Downloads. Für Android TV, Fire TV, Android, Windows und Linux. Open Source (MIT).">
+<meta name="description" content="Raphlex: kostenloser IPTV-Player für Xtream-Codes. Live-TV mit TV-Guide und Catch-up, Filme, Serien, Offline-Downloads. Für Fire TV, Android TV, Android und Windows. Open Source (MIT).">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Raphlex – IPTV. Neu gedacht.">
-<meta property="og:description" content="Live-TV, TV-Guide, Filme, Serien und Downloads. Für Android TV, Fire TV, Android, Windows und Linux. Kostenlos und Open Source.">
+<meta property="og:description" content="Live-TV, TV-Guide, Filme, Serien und Downloads. Für Fire TV, Android TV, Android und Windows. Kostenlos und Open Source.">
 <meta property="og:image" content="https://raphuhn2000.github.io/Raphlex/assets/og.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#0A0718">
@@ -138,8 +138,8 @@ h2{font-size:clamp(28px,4.2vw,46px);line-height:1.15;margin-bottom:16px;font-wei
 /* Download */
 .dl{position:relative;border-radius:28px;padding:64px 36px;background:radial-gradient(600px 300px at 20% 0%,rgba(94,234,212,.16),transparent 70%),radial-gradient(600px 300px at 80% 0%,rgba(192,132,252,.14),transparent 70%),var(--bg2);border:1px solid var(--line)}
 @media(max-width:560px){.dl{padding:48px 18px}}
-.plats{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:44px}
-@media(max-width:1000px){.plats{grid-template-columns:repeat(2,1fr)}}
+.plats{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:44px}
+@media(max-width:900px){.plats{grid-template-columns:1fr;max-width:460px;margin-left:auto;margin-right:auto}}
 @media(max-width:560px){.plats{grid-template-columns:1fr}}
 .plat{display:flex;flex-direction:column;gap:6px;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:26px 22px;transition:border-color .2s,box-shadow .2s}
 .plat:hover{border-color:var(--line2);box-shadow:0 0 40px -18px var(--cyan)}
@@ -196,7 +196,6 @@ footer .brand{color:var(--text);font-size:17px}
   <symbol id="i-tv" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="13" rx="2"/><path d="M8 21h8M8 2l4 3 4-3"/></symbol>
   <symbol id="i-phone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M11 18h2"/></symbol>
   <symbol id="i-win" viewBox="0 0 24 24" fill="currentColor"><path d="M3 5.5l7.5-1v7H3zM11.5 4.3L21 3v8.5h-9.5zM3 12.5h7.5v7L3 18.5zM11.5 12.5H21V21l-9.5-1.3z"/></symbol>
-  <symbol id="i-linux" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2c-2.2 0-3.5 1.8-3.5 4.2 0 1.5.3 2.4-.6 3.8C6.4 12.3 5 14.3 5 16.6c0 .7.1 1.3.4 1.8M12 2c2.2 0 3.5 1.8 3.5 4.2 0 1.5-.3 2.4.6 3.8 1.5 2.3 2.9 4.3 2.9 6.6 0 .7-.1 1.3-.4 1.8"/><path d="M4 19.5c1.5.6 3 .5 4-.5l1 1.5h6l1-1.5c1 1 2.5 1.1 4 .5"/><circle cx="10.5" cy="7" r=".6" fill="currentColor"/><circle cx="13.5" cy="7" r=".6" fill="currentColor"/></symbol>
 </svg>
 
 <nav>
@@ -227,7 +226,6 @@ footer .brand{color:var(--text);font-size:17px}
     <div class="alt">
       <span>Auch für</span>
       <a class="js-dl" data-k="win" href="https://github.com/RapHuhn2000/Raphlex/releases/latest/download/Raphlex-windows-x64-setup.exe">Windows</a>
-      <a class="js-dl" data-k="linux" href="https://github.com/RapHuhn2000/Raphlex/releases/latest/download/Raphlex-linux-x86_64.AppImage">Linux</a>
       <a class="js-dl" data-k="apk" href="https://github.com/RapHuhn2000/Raphlex/releases/latest/download/Raphlex-android-universal.apk">Android</a>
       <a href="#download">alle Downloads</a>
     </div>
@@ -240,7 +238,7 @@ footer .brand{color:var(--text);font-size:17px}
     </div>
 
     <div class="stats">
-      <div class="stat reveal"><b class="grad">5</b><span>Plattformen</span></div>
+      <div class="stat reveal"><b class="grad">4</b><span>Plattformen</span></div>
       <div class="stat reveal"><b class="grad">7 Tage</b><span>TV-Guide &amp; Catch-up</span></div>
       <div class="stat reveal"><b class="grad">4×</b><span>Multiview</span></div>
       <div class="stat reveal"><b class="grad">0 €</b><span>keine Werbung, kein Konto</span></div>
@@ -340,16 +338,8 @@ footer .brand{color:var(--text);font-size:17px}
           <div class="size" data-size="win"></div>
           <div class="more">Ohne Installation: <a class="js-dl" data-k="zip" href="https://github.com/RapHuhn2000/Raphlex/releases/latest/download/Raphlex-windows-x64.zip">ZIP</a></div>
         </div>
-        <div class="plat" data-os="linux">
-          <svg class="pi"><use href="#i-linux"/></svg>
-          <h3>Linux</h3>
-          <p>AppImage für die meisten Distributionen, ohne Installation.</p>
-          <a class="btn btn-primary js-dl" data-k="linux" href="https://github.com/RapHuhn2000/Raphlex/releases/latest/download/Raphlex-linux-x86_64.AppImage"><svg><use href="#i-dl"/></svg>AppImage laden</a>
-          <div class="size" data-size="linux"></div>
-          <div class="more"><code>chmod +x</code>, dann starten</div>
-        </div>
       </div>
-      <p class="rel"><span id="rel-info">Neueste Version</span> · <a href="https://github.com/RapHuhn2000/Raphlex/blob/main/CHANGELOG.md">Was ist neu?</a> · <a class="js-dl" data-k="sha" href="https://github.com/RapHuhn2000/Raphlex/releases/latest/download/SHA256SUMS.txt">Prüfsummen</a> · <a href="https://github.com/RapHuhn2000/Raphlex/releases">ältere Versionen</a><br>iOS und macOS werden im Code unterstützt, fertige Builds gibt es dafür noch nicht.</p>
+      <p class="rel"><span id="rel-info">Neueste Version</span> · <a href="https://github.com/RapHuhn2000/Raphlex/blob/main/CHANGELOG.md">Was ist neu?</a> · <a class="js-dl" data-k="sha" href="https://github.com/RapHuhn2000/Raphlex/releases/latest/download/SHA256SUMS.txt">Prüfsummen</a> · <a href="https://github.com/RapHuhn2000/Raphlex/releases">ältere Versionen</a></p>
     </div>
   </div>
 </section>
@@ -419,26 +409,25 @@ tabs.forEach(b => {
 // Gerät erkennen -> passender Haupt-Download
 const ua = navigator.userAgent;
 const os = /Android/i.test(ua) ? (/AFT|TV|BRAVIA|SMART-TV/i.test(ua) ? 'tv' : 'android')
-  : /Windows/i.test(ua) ? 'win' : /Linux|X11/i.test(ua) ? 'linux' : 'tv';
+  : /Windows/i.test(ua) ? 'win' : 'tv';
 const MAIN = {
   tv:      ['apk',   'Download für Android & Fire TV', 'APK · direkt installieren'],
   android: ['arm64', 'Download für Android',           'APK · für dein Handy'],
   win:     ['win',   'Download für Windows',           'Installer · Windows 10/11'],
-  linux:   ['linux', 'Download für Linux',             'AppImage · ohne Installation'],
 };
 const [mk, ml, ms] = MAIN[os];
 const KINDS = {
   apk: /android-universal\.apk$/i, v7a: /armeabi-v7a\.apk$/i, arm64: /arm64-v8a\.apk$/i,
-  win: /setup\.exe$/i, zip: /windows.*\.zip$/i, linux: /\.AppImage$/i, sha: /SHA256SUMS/i,
+  win: /setup\.exe$/i, zip: /windows.*\.zip$/i, sha: /SHA256SUMS/i,
 };
-const fallback = { apk: 'android-universal.apk', arm64: 'android-arm64-v8a.apk', win: 'windows-x64-setup.exe', linux: 'linux-x86_64.AppImage' };
+const fallback = { apk: 'android-universal.apk', arm64: 'android-arm64-v8a.apk', win: 'windows-x64-setup.exe' };
 document.querySelectorAll('.js-main').forEach(a => {
   a.dataset.k = mk; a.classList.add('js-dl');
   a.href = `https://github.com/RapHuhn2000/Raphlex/releases/latest/download/Raphlex-${fallback[mk]}`;
   a.querySelector('.js-main-label').textContent = ml;
   a.querySelector('.js-main-sub').textContent = ms;
 });
-if (/Android|Windows|Linux|X11/i.test(ua)) document.querySelector(`.plat[data-os="${os}"]`)?.classList.add('me');
+if (/Android|Windows/i.test(ua)) document.querySelector(`.plat[data-os="${os}"]`)?.classList.add('me');
 
 // Neueste Version: Links und Größen aktualisieren
 const mb = b => (b / 1048576).toFixed(0) + ' MB';
