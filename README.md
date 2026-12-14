@@ -133,7 +133,6 @@ lib/
   features/                  Dashboard, Profile, Live-TV, EPG, Filme, Serien, Player, Suche, Einstellungen
 assets/branding/             Icon & TV-Banner
 installer/windows/           Inno-Setup-Skript (.exe-Installer)
-linux/packaging/             AppImage-Build
 .github/workflows/           CI (Test-Builds) & Release-Pipeline
 ```
 
@@ -147,12 +146,9 @@ dart run build_runner build
 
 ```bash
 flutter pub get
-flutter run            # Gerät/Desktop wählen
+flutter run            # Android-Gerät/Fire TV oder Windows wählen
 flutter test
 ```
-
-Linux-Build-Abhängigkeiten:
-`clang cmake ninja-build pkg-config libgtk-3-dev libasound2-dev libmpv-dev`
 
 ### Release
 
@@ -163,7 +159,7 @@ git tag v1.0.0
 git push origin v1.0.0
 ```
 
-Gebaut werden Android-APKs (universal + pro ABI), der Windows-Installer (`.exe`) samt portabler `.zip`, ein Linux-`.AppImage` und `SHA256SUMS.txt`.
+Gebaut werden Android-APKs (universal + pro ABI), der Windows-Installer (`.exe`) samt portabler `.zip` und `SHA256SUMS.txt`.
 
 ### Android-Signatur (einmalig, wichtig für Updates)
 

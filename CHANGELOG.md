@@ -12,6 +12,9 @@ Alle wichtigen Änderungen an Raphlex. Downloads gibt es unter
 - **Favoritenliste hoch- und herunterladen** direkt in den Einstellungen – als Datei oder per Internet-Link (z. B. Dropbox, OneDrive).
 - **Windows:** eigene Titelleiste im App-Design statt der grauen Systemleiste.
 
+### Geändert
+- Raphlex konzentriert sich auf **Fire TV / Android TV, Android und Windows**. Die Linux-Version (AppImage) wird nicht mehr gebaut.
+
 ## [1.5.1] – 2026-12-14
 
 ### Verbessert

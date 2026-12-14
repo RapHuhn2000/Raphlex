@@ -11,7 +11,6 @@
 #   Raphlex-<ver>-android-x86_64.apk         (Emulatoren, x86-Boxen)
 #   Raphlex-<ver>-windows-x64-setup.exe      (Installer)
 #   Raphlex-<ver>-windows-x64.zip            (portable)
-#   Raphlex-<ver>-linux-x86_64.AppImage
 #   SHA256SUMS.txt
 #
 # Optionale Repository-Secrets für eine feste Android-Signatur (dringend empfohlen,
@@ -192,52 +191,9 @@ jobs:
           path: dist/*
           if-no-files-found: error
 
-  linux:
-    name: Linux (.AppImage)
-    needs: version
-    # Älteres Ubuntu -> ältere glibc -> AppImage läuft auf mehr Distributionen.
-    runs-on: ubuntu-22.04
-    env:
-      VERSION: ${{ needs.version.outputs.name }}
-      BUILD_NUMBER: ${{ needs.version.outputs.number }}
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: System-Abhängigkeiten
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends \
-            clang cmake ninja-build pkg-config file curl \
-            libgtk-3-dev liblzma-dev libstdc++-12-dev libasound2-dev \
-            libx11-dev libjsoncpp-dev \
-            libmpv-dev mpv libfuse2
-
-      - uses: subosito/flutter-action@v2
-        with:
-          channel: stable
-          flutter-version: ${{ env.FLUTTER_VERSION }}
-          cache: true
-
-      - run: flutter pub get
-
-      - name: Build
-        run: flutter build linux --release --build-name="$VERSION" --build-number="$BUILD_NUMBER"
-
-      - name: AppImage erstellen
-        run: |
-          mkdir -p dist
-          linux/packaging/build_appimage.sh "$VERSION" "$PWD/dist/Raphlex-$VERSION-linux-x86_64.AppImage"
-          ls -lh dist
-
-      - uses: actions/upload-artifact@v4
-        with:
-          name: raphlex-linux
-          path: dist/*
-          if-no-files-found: error
-
   release:
     name: GitHub-Release veröffentlichen
-    needs: [version, android, windows, linux]
+    needs: [version, android, windows]
     if: github.ref_type == 'tag'
     runs-on: ubuntu-latest
     steps:
