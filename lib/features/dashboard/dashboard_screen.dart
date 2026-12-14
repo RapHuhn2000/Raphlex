@@ -140,12 +140,12 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                     Expanded(
                       child: Align(
                         alignment: Alignment.centerLeft,
-                        child: GradientText(AppInfo.name.toUpperCase(),
+                        child: GradientText(kSkin == SkinVariant.neon ? AppInfo.name.toUpperCase() : AppInfo.name,
                             style: TextStyle(
                                 fontFamily: RaphlexFonts.display,
                                 fontSize: narrow ? 22 : 30,
                                 fontWeight: FontWeight.w900,
-                                letterSpacing: 3)),
+                                letterSpacing: kSkin == SkinVariant.neon ? 3 : 0.5)),
                       ),
                     ),
                     if (!narrow) ...[
@@ -155,8 +155,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                               fontSize: 22,
                               fontWeight: FontWeight.w600,
                               letterSpacing: 2,
-                              color: RaphlexColors.accent,
-                              shadows: [Shadow(color: RaphlexColors.accent, blurRadius: 12)])),
+                              color: kSkin == SkinVariant.clean ? Colors.white : RaphlexColors.accent)),
                       const SizedBox(width: 20),
                     ],
                     Focusable(
@@ -289,27 +288,36 @@ class _DashboardTile extends StatelessWidget {
       focusScale: 1.07,
       focusColor: data.colors.first,
       child: Container(
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(18),
-          gradient: LinearGradient(
-            colors: [
-              data.colors.first.withValues(alpha: 0.22),
-              RaphlexColors.surface.withValues(alpha: 0.75),
-              data.colors.last.withValues(alpha: 0.18),
-            ],
-            stops: const [0, 0.55, 1],
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-          ),
-          border: Border.all(color: data.colors.first.withValues(alpha: 0.45), width: 1.2),
-        ),
+        decoration: switch (kSkin) {
+          SkinVariant.neon => BoxDecoration(
+              borderRadius: BorderRadius.circular(18),
+              color: RaphlexColors.surface.withValues(alpha: 0.9),
+              border: Border.all(color: data.colors.first.withValues(alpha: 0.55), width: 1.2),
+            ),
+          SkinVariant.clean => BoxDecoration(
+              borderRadius: BorderRadius.circular(18),
+              color: RaphlexColors.surface,
+            ),
+          SkinVariant.aurora => BoxDecoration(
+              borderRadius: BorderRadius.circular(22),
+              gradient: LinearGradient(
+                colors: [data.colors.first, data.colors.last],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ),
+            ),
+        },
         padding: const EdgeInsets.all(14),
         child: Stack(
           children: [
             Positioned(
               right: -12,
               bottom: -16,
-              child: Icon(data.icon, size: 100, color: data.colors.last.withValues(alpha: 0.16)),
+              child: Icon(data.icon,
+                  size: 100,
+                  color: kSkin == SkinVariant.aurora
+                      ? Colors.white.withValues(alpha: 0.18)
+                      : data.colors.first.withValues(alpha: 0.08)),
             ),
             Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -317,37 +325,40 @@ class _DashboardTile extends StatelessWidget {
                 Container(
                   padding: const EdgeInsets.all(8),
                   decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: data.colors.first.withValues(alpha: 0.14),
-                    boxShadow: [
-                      BoxShadow(color: data.colors.first.withValues(alpha: 0.45), blurRadius: 18),
-                    ],
+                    shape: kSkin == SkinVariant.clean ? BoxShape.rectangle : BoxShape.circle,
+                    borderRadius: kSkin == SkinVariant.clean ? BorderRadius.circular(12) : null,
+                    color: kSkin == SkinVariant.aurora
+                        ? Colors.white.withValues(alpha: 0.22)
+                        : data.colors.first.withValues(alpha: kSkin == SkinVariant.clean ? 0.18 : 0.12),
                   ),
-                  child: Icon(data.icon, size: 26, color: data.colors.first),
+                  child: Icon(data.icon,
+                      size: 26,
+                      color: kSkin == SkinVariant.aurora ? Colors.white : data.colors.first),
                 ),
                 const Spacer(),
                 FittedBox(
                   fit: BoxFit.scaleDown,
                   alignment: Alignment.centerLeft,
-                  child: Text(data.label.toUpperCase(),
+                  child: Text(kSkin == SkinVariant.neon ? data.label.toUpperCase() : data.label,
                     maxLines: 1,
                     style: const TextStyle(
                         fontFamily: RaphlexFonts.display,
-                        fontSize: 15,
+                        fontSize: kSkin == SkinVariant.neon ? 15 : 19,
                         fontWeight: FontWeight.w700,
-                        letterSpacing: 1.6,
+                        letterSpacing: kSkin == SkinVariant.neon ? 1.6 : 0.2,
                         color: Colors.white)),
                 ),
-                const SizedBox(height: 6),
-                Container(
-                  height: 3,
-                  width: 34,
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(2),
-                    gradient: LinearGradient(colors: data.colors),
-                    boxShadow: [BoxShadow(color: data.colors.first, blurRadius: 8)],
+                if (kSkin == SkinVariant.neon) ...[
+                  const SizedBox(height: 6),
+                  Container(
+                    height: 3,
+                    width: 34,
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(2),
+                      gradient: LinearGradient(colors: data.colors),
+                    ),
                   ),
-                ),
+                ],
               ],
             ),
           ],
