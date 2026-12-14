@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -8,9 +10,11 @@ import 'features/profiles/login_screen.dart';
 import 'features/profiles/profiles_screen.dart';
 import 'features/remote/remote_control.dart';
 import 'state/providers.dart';
+import 'state/settings.dart';
 import 'ui/device.dart';
 import 'ui/theme/raphlex_theme.dart';
 import 'ui/widgets/common.dart';
+import 'ui/widgets/window_title_bar.dart';
 
 /// Wurzel-Widget von Raphlex.
 class RaphlexApp extends StatelessWidget {
@@ -37,8 +41,12 @@ class RaphlexApp extends StatelessWidget {
         const SingleActivator(LogicalKeyboardKey.numpadEnter): const ActivateIntent(),
         const SingleActivator(LogicalKeyboardKey.gameButtonA): const ActivateIntent(),
       },
-      builder: (context, child) =>
-          FuturisticBackdrop(child: TvOverscanArea(child: child ?? const SizedBox.shrink())),
+      builder: (context, child) {
+        final content = TvOverscanArea(child: child ?? const SizedBox.shrink());
+        return _Backdrop(
+          child: Platform.isWindows ? WindowTitleBar(child: content) : content,
+        );
+      },
       home: home ?? const RootGate(),
     );
   }
@@ -128,6 +136,28 @@ class TvOverscanArea extends StatelessWidget {
     return MediaQuery(
       data: mq.copyWith(padding: mq.padding + inset, viewPadding: mq.viewPadding + inset),
       child: child,
+    );
+  }
+}
+
+/// App-Hintergrund mit der eingestellten Helligkeit.
+class _Backdrop extends StatelessWidget {
+  const _Backdrop({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    try {
+      ProviderScope.containerOf(context, listen: false);
+    } on StateError {
+      return FuturisticBackdrop(child: child); // ohne ProviderScope (einfache Widget-Tests)
+    }
+    return Consumer(
+      builder: (context, ref, _) => FuturisticBackdrop(
+        brightness: ref.watch(settingsProvider.select((s) => s.backdropBrightness)),
+        child: child,
+      ),
     );
   }
 }

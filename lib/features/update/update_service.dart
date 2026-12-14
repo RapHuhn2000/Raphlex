@@ -177,9 +177,6 @@ class UpdateService {
     if (Platform.isWindows) {
       return find((n) => n.endsWith('-windows-x64-setup.exe'));
     }
-    if (Platform.isLinux && Platform.environment['APPIMAGE'] != null) {
-      return find((n) => n.endsWith('.appimage'));
-    }
     return null;
   }
 
@@ -189,14 +186,8 @@ class UpdateService {
     void Function(double progress)? onProgress,
     CancelToken? cancelToken,
   }) async {
-    final Directory dir;
-    final appImage = Platform.environment['APPIMAGE'];
-    if (Platform.isLinux && appImage != null) {
-      dir = File(appImage).parent;
-    } else {
-      dir = await getTemporaryDirectory();
-    }
-    final target = File(p.join(dir.path, Platform.isLinux ? '.${asset.name}.part' : asset.name));
+    final dir = await getTemporaryDirectory();
+    final target = File(p.join(dir.path, asset.name));
     if (target.existsSync()) await target.delete();
     await _dio.download(
       asset.url,
@@ -224,13 +215,6 @@ class UpdateService {
         ['/SILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/CLOSEAPPLICATIONS'],
         mode: ProcessStartMode.detached,
       );
-      exit(0);
-    }
-    final appImage = Platform.environment['APPIMAGE'];
-    if (Platform.isLinux && appImage != null) {
-      await Process.run('chmod', ['+x', file.path]);
-      await file.rename(appImage);
-      await Process.start(appImage, const [], mode: ProcessStartMode.detached);
       exit(0);
     }
     return 'Automatische Installation wird auf diesem System nicht unterstützt.';

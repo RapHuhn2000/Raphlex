@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:dio/dio.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -23,6 +24,22 @@ import '../../ui/widgets/tv_text_gate.dart';
 /// Ordner der automatischen Favoriten-Sicherungen (eine Datei pro Profil).
 Future<Directory> favoritesBackupDir() async =>
     Directory(p.join((await getApplicationDocumentsDirectory()).path, 'Raphlex', 'Favoriten'));
+
+/// Lädt eine Favoriten-Datei von [url]. Dropbox-Links werden direkt geladen.
+Future<String> downloadFavoritesText(String url) async {
+  var u = Uri.tryParse(url.trim());
+  if (u == null || !(u.isScheme('http') || u.isScheme('https'))) {
+    throw const FormatException('Bitte einen Link mit http:// oder https:// eingeben.');
+  }
+  if (u.host.endsWith('dropbox.com')) {
+    u = u.replace(queryParameters: {...u.queryParameters, 'dl': '1'});
+  }
+  final res = await Dio().getUri<List<int>>(
+    u,
+    options: Options(responseType: ResponseType.bytes, receiveTimeout: const Duration(seconds: 30)),
+  );
+  return utf8.decode(res.data ?? const [], allowMalformed: true);
+}
 
 String _safe(String s) => s.replaceAll(RegExp(r'[^\w\- ]'), '_').trim();
 
@@ -67,7 +84,8 @@ class FavoritesScreen extends ConsumerWidget {
     );
   }
 
-  Future<void> _export(BuildContext context, WidgetRef ref, int profileId) async {
+  /// Favoritenliste als Datei speichern („herunterladen“).
+  Future<void> exportFile(BuildContext context, WidgetRef ref, int profileId) async {
     final backup = await buildFavoritesBackup(ref.read(databaseProvider), profileId);
     if (backup.items.isEmpty) {
       if (context.mounted) _toast(context, 'Noch keine Favoriten zum Sichern.');
@@ -89,7 +107,8 @@ class FavoritesScreen extends ConsumerWidget {
     }
   }
 
-  Future<void> _import(BuildContext context, WidgetRef ref, int profileId) async {
+  /// Favoritenliste aus Datei, Link oder automatischer Sicherung laden („hochladen“).
+  Future<void> importFile(BuildContext context, WidgetRef ref, int profileId) async {
     // Auswahl: automatische Sicherungen der Profile oder eigene Datei.
     final dir = await favoritesBackupDir();
     final auto = await dir.exists()
@@ -124,6 +143,15 @@ class FavoritesScreen extends ConsumerWidget {
               subtitle: Text('z. B. vom NAS oder USB-Stick'),
             ),
           ),
+          SimpleDialogOption(
+            onPressed: () => Navigator.pop(ctx, 'url'),
+            child: const ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: Icon(Icons.link_rounded),
+              title: Text('Aus dem Internet laden …'),
+              subtitle: Text('Link zur Datei, z. B. Dropbox, OneDrive oder eigener Server'),
+            ),
+          ),
         ],
       ),
     );
@@ -132,6 +160,10 @@ class FavoritesScreen extends ConsumerWidget {
     try {
       if (choice is File) {
         text = await choice.readAsString();
+      } else if (choice == 'url') {
+        final url = await _askUrl(context);
+        if (url == null || !context.mounted) return;
+        text = await downloadFavoritesText(url);
       } else {
         final files = await FilePicker.pickFiles(
           dialogTitle: 'Favoriten-Datei wählen',
@@ -150,6 +182,30 @@ class FavoritesScreen extends ConsumerWidget {
         _toast(context, e is FormatException ? e.message : 'Einspielen fehlgeschlagen: $e');
       }
     }
+  }
+
+  Future<String?> _askUrl(BuildContext context) {
+    final c = TextEditingController();
+    return showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Favoritenliste aus dem Internet'),
+        content: TvTextGate(
+          autofocus: true,
+          child: TextField(
+            controller: c,
+            autofocus: true,
+            keyboardType: TextInputType.url,
+            decoration: const InputDecoration(hintText: 'https://…/raphlex-favoriten.json'),
+            onSubmitted: (v) => Navigator.pop(ctx, v.trim()),
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Abbrechen')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, c.text.trim()), child: const Text('Laden')),
+        ],
+      ),
+    ).whenComplete(c.dispose);
   }
 
   Future<void> _transfer(BuildContext context, WidgetRef ref, int profileId) async {
@@ -293,7 +349,7 @@ class FavoritesScreen extends ConsumerWidget {
                                     icon: Icons.save_alt_rounded,
                                     title: 'Als Datei sichern',
                                     subtitle: 'Favoriten und Ordner z. B. auf dem NAS oder USB-Stick ablegen',
-                                    onPressed: () => _export(context, ref, profileId),
+                                    onPressed: () => exportFile(context, ref, profileId),
                                   ),
                                   SettingsTile(
                                     icon: Icons.restore_rounded,
@@ -301,7 +357,7 @@ class FavoritesScreen extends ConsumerWidget {
                                     subtitle:
                                         'Aus einer Datei oder der automatischen Sicherung eines Profils – '
                                         'ideal nach einem Kontowechsel',
-                                    onPressed: () => _import(context, ref, profileId),
+                                    onPressed: () => importFile(context, ref, profileId),
                                   ),
                                   const _Section('Zwischen Geräten teilen (PC, Fire TV, Handy)'),
                                   SettingsTile(

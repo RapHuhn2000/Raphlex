@@ -280,7 +280,7 @@ class _TileData {
   final VoidCallback onPressed;
 }
 
-/// Glas-Karte mit farbigem Verlaufsrahmen.
+/// Dunkle Glas-Karte mit feinem Leuchtrand und optionalem Lichtschein in der Mitte.
 class _GlassCard extends StatelessWidget {
   const _GlassCard({required this.colors, required this.child, this.radius = 22, this.glow = true});
 
@@ -292,28 +292,46 @@ class _GlassCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(1.4),
+      padding: const EdgeInsets.all(1.2),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(radius),
         gradient: LinearGradient(
-          colors: [colors.first.withValues(alpha: 0.75), colors.last.withValues(alpha: 0.35)],
+          colors: [
+            colors.first.withValues(alpha: 0.70),
+            colors.last.withValues(alpha: 0.25),
+            colors.first.withValues(alpha: 0.45),
+          ],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
       ),
       child: Container(
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(radius - 1.4),
-          color: const Color(0xFF110E26),
-          gradient: glow
-              ? RadialGradient(
-                  center: const Alignment(0, -1.1),
-                  radius: 1.3,
-                  colors: [colors.first.withValues(alpha: 0.20), const Color(0xF0110E26)],
-                )
-              : null,
+          borderRadius: BorderRadius.circular(radius - 1.2),
+          gradient: const LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [Color(0xF2151427), Color(0xF50D0C1A)],
+          ),
         ),
-        child: child,
+        child: glow
+            ? DecoratedBox(
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(radius - 1.2),
+                  gradient: RadialGradient(
+                    center: const Alignment(0, -0.2),
+                    radius: 0.65,
+                    colors: [
+                      colors.first.withValues(alpha: 0.26),
+                      colors.last.withValues(alpha: 0.08),
+                      colors.last.withValues(alpha: 0),
+                    ],
+                    stops: const [0, 0.55, 1],
+                  ),
+                ),
+                child: child,
+              )
+            : child,
       ),
     );
   }
@@ -354,13 +372,14 @@ class _HeroTile extends StatelessWidget {
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
         style: TextStyle(
-            fontSize: compact ? 20 : 26, fontWeight: FontWeight.w800, letterSpacing: compact ? 2 : 3.5));
+            fontSize: compact ? 20 : 26, fontWeight: FontWeight.w800, letterSpacing: compact ? 2.5 : 5));
     final sub = data.subtitle == null
         ? null
         : Text(data.subtitle!,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(color: RaphlexColors.textSecondary, fontSize: 14));
+            style: const TextStyle(
+                color: RaphlexColors.textSecondary, fontSize: 14, letterSpacing: 0.8));
     return Focusable(
       autofocus: autofocus,
       onPressed: data.onPressed,
@@ -392,14 +411,17 @@ class _HeroTile extends StatelessWidget {
               Center(
                 child: Padding(
                   padding: const EdgeInsets.all(16),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      _GradientIcon(data.icon, colors: data.colors, size: 84),
-                      const SizedBox(height: 14),
-                      title,
-                      if (sub != null) ...[const SizedBox(height: 4), sub],
-                    ],
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        _GradientIcon(data.icon, colors: data.colors, size: 92),
+                        const SizedBox(height: 14),
+                        title,
+                        if (sub != null) ...[const SizedBox(height: 4), sub],
+                      ],
+                    ),
                   ),
                 ),
               ),

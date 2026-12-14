@@ -55,3 +55,8 @@ app.*.map.json
 # Linux-AppImage-Build
 /AppDir/
 *.AppImage
+
+# Nur Android/Fire TV und Windows werden unterstützt.
+/linux/
+/ios/
+/macos/

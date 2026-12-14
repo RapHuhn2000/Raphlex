@@ -18,10 +18,12 @@ Future<void> main() async {
   if (Platform.isWindows || Platform.isLinux || Platform.isMacOS) {
     await windowManager.ensureInitialized();
     await windowManager.waitUntilReadyToShow(
-      const WindowOptions(
+      WindowOptions(
         title: 'Raphlex',
-        minimumSize: Size(960, 600),
-        backgroundColor: Color(0xFF0B0B12),
+        // Unter Windows zeichnet die App ihre eigene Titelleiste (WindowTitleBar).
+        titleBarStyle: Platform.isWindows ? TitleBarStyle.hidden : TitleBarStyle.normal,
+        minimumSize: const Size(960, 600),
+        backgroundColor: const Color(0xFF0B0B12),
       ),
       () async {
         await windowManager.show();

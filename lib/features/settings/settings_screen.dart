@@ -111,6 +111,14 @@ class SettingsScreen extends ConsumerWidget {
                                 notifier.setAutoNextEpisode(!settings.autoNextEpisode),
                           ),
                           SettingsTile(
+                            icon: Icons.brightness_6_rounded,
+                            title: 'Helligkeit des Hintergrunds',
+                            subtitle: '${const ['Sehr dunkel', 'Dunkel', 'Normal', 'Hell', 'Sehr hell'][settings.backdropBrightness]}  '
+                                '${'●' * (settings.backdropBrightness + 1)}${'○' * (4 - settings.backdropBrightness)}',
+                            onPressed: () => notifier
+                                .setBackdropBrightness((settings.backdropBrightness + 1) % 5),
+                          ),
+                          SettingsTile(
                             icon: Icons.fast_forward_rounded,
                             title: '„Intro überspringen“ springt',
                             subtitle: '${settings.introSkipSeconds} Sekunden vor',
@@ -134,6 +142,22 @@ class SettingsScreen extends ConsumerWidget {
                             subtitle: 'Eigene Ordner, sichern, einspielen, auf andere Profile übertragen',
                             onPressed: () => pushPage(context, const FavoritesScreen()),
                           ),
+                          if (profile != null) ...[
+                            SettingsTile(
+                              icon: Icons.download_rounded,
+                              title: 'Favoritenliste herunterladen',
+                              subtitle: 'Als Datei speichern, z. B. auf NAS, USB-Stick oder PC',
+                              onPressed: () =>
+                                  const FavoritesScreen().exportFile(context, ref, profile.id),
+                            ),
+                            SettingsTile(
+                              icon: Icons.upload_rounded,
+                              title: 'Favoritenliste hochladen',
+                              subtitle: 'Aus Datei, Internet-Link oder automatischer Sicherung laden',
+                              onPressed: () =>
+                                  const FavoritesScreen().importFile(context, ref, profile.id),
+                            ),
+                          ],
                           const _Header('Downloads & Aufnahmen'),
                           const DownloadFolderTile(),
                           SettingsTile(
