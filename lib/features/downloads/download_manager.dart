@@ -31,6 +31,7 @@ class DownloadTask {
     this.total = 0,
     this.error,
     this.addedAt,
+    this.dir,
   });
 
   final int profileId;
@@ -49,6 +50,9 @@ class DownloadTask {
   final String? error;
   final DateTime? addedAt;
 
+  /// Ordner, in den dieser Download geschrieben wird (beim Einreihen festgelegt).
+  final String? dir;
+
   String get key => keyFor(profileId, kind, itemId);
   static String keyFor(int profileId, int kind, String itemId) => '$profileId:$kind:$itemId';
 
@@ -56,7 +60,8 @@ class DownloadTask {
   bool get isDone => status == DownloadStatus.done;
   bool get isActive => status == DownloadStatus.running || status == DownloadStatus.queued;
 
-  DownloadTask copyWith({DownloadStatus? status, int? received, int? total, String? Function()? error}) =>
+  DownloadTask copyWith(
+          {DownloadStatus? status, int? received, int? total, String? Function()? error, String? dir}) =>
       DownloadTask(
         profileId: profileId,
         kind: kind,
@@ -73,6 +78,7 @@ class DownloadTask {
         total: total ?? this.total,
         error: error != null ? error() : this.error,
         addedAt: addedAt,
+        dir: dir ?? this.dir,
       );
 
   Map<String, Object?> toJson() => {
@@ -91,6 +97,7 @@ class DownloadTask {
         'total': total,
         'error': error,
         'addedAt': addedAt?.toIso8601String(),
+        'dir': dir,
       };
 
   factory DownloadTask.fromJson(Map<String, Object?> j) => DownloadTask(
@@ -109,6 +116,7 @@ class DownloadTask {
         total: (j['total'] as int?) ?? 0,
         error: j['error'] as String?,
         addedAt: DateTime.tryParse((j['addedAt'] as String?) ?? ''),
+        dir: j['dir'] as String?,
       );
 
   /// Aus einem abspielbaren Eintrag (Film/Episode) ableiten.
@@ -135,9 +143,9 @@ class DownloadTask {
   }
 }
 
-/// Ordner für Downloads. Android: app-eigener externer Speicher (keine Berechtigung nötig),
+/// Standard-Ordner für Downloads. Android: app-eigener externer Speicher (keine Berechtigung nötig),
 /// Desktop: Downloads/Raphlex.
-Future<Directory> downloadDirectory() async {
+Future<Directory> defaultDownloadDirectory() async {
   Directory? base;
   if (Platform.isAndroid) {
     base = await getExternalStorageDirectory();
@@ -146,14 +154,31 @@ Future<Directory> downloadDirectory() async {
     if (dl != null) base = Directory(p.join(dl.path, 'Raphlex'));
   }
   base ??= Directory(p.join((await getApplicationDocumentsDirectory()).path, 'Raphlex'));
-  final dir = Directory(p.join(base.path, 'Downloads'));
-  await dir.create(recursive: true);
-  return dir;
+  return Directory(p.join(base.path, 'Downloads'));
+}
+
+/// Vorschlag für einen öffentlichen Ordner (Android: Movies/Raphlex), sonst null.
+String? publicMoviesDirectory() =>
+    Platform.isAndroid ? '/storage/emulated/0/Movies/Raphlex' : null;
+
+/// Prüft, ob in [dir] geschrieben werden kann (legt den Ordner bei Bedarf an).
+Future<bool> isWritableDirectory(String dir) async {
+  try {
+    final d = Directory(dir);
+    await d.create(recursive: true);
+    final probe = File(p.join(d.path, '.raphlex_probe'));
+    await probe.writeAsString('ok', flush: true);
+    await probe.delete();
+    return true;
+  } catch (_) {
+    return false;
+  }
 }
 
 /// Verwaltet die Download-Warteschlange (nacheinander, fortsetzbar per HTTP-Range).
 class DownloadController extends Notifier<List<DownloadTask>> {
   static const _kPrefs = 'downloads.v1';
+  static const kCustomDir = 'downloads.dir';
 
   final Dio _dio = Dio(BaseOptions(
     headers: {'User-Agent': XtreamClient.userAgent},
@@ -163,10 +188,30 @@ class DownloadController extends Notifier<List<DownloadTask>> {
   ));
   CancelToken? _cancel;
   String? _runningKey;
-  Directory? _dir;
 
-  /// Für Tests überschreibbar.
-  Future<Directory> Function() resolveDirectory = downloadDirectory;
+  /// Standardordner; für Tests überschreibbar.
+  Future<Directory> Function() resolveDirectory = defaultDownloadDirectory;
+
+  /// Vom Nutzer gewählter Ordner oder null (= Standard).
+  String? get customDirectory => ref.read(sharedPreferencesProvider).getString(kCustomDir);
+
+  /// Ordner für neue Downloads.
+  Future<String> currentDirectory() async =>
+      customDirectory ?? (await resolveDirectory()).path;
+
+  /// Neuen Ordner setzen ([path] null = Standard). Bestehende Downloads bleiben, wo sie sind.
+  Future<bool> setCustomDirectory(String? path) async {
+    final prefs = ref.read(sharedPreferencesProvider);
+    if (path == null) {
+      await prefs.remove(kCustomDir);
+      state = [...state];
+      return true;
+    }
+    if (!await isWritableDirectory(path)) return false;
+    await prefs.setString(kCustomDir, path);
+    state = [...state];
+    return true;
+  }
 
   @override
   List<DownloadTask> build() {
@@ -200,8 +245,8 @@ class DownloadController extends Notifier<List<DownloadTask>> {
   }
 
   Future<String> filePath(DownloadTask t) async {
-    _dir ??= await resolveDirectory();
-    return p.join(_dir!.path, t.fileName);
+    final dir = t.dir ?? (await resolveDirectory()).path;
+    return p.join(dir, t.fileName);
   }
 
   /// Lokale Datei, wenn fertig heruntergeladen und vorhanden.
@@ -221,8 +266,11 @@ class DownloadController extends Notifier<List<DownloadTask>> {
       }
       return;
     }
-    _set([...state, task]);
-    _pump();
+    () async {
+      final dir = await currentDirectory();
+      _set([...state, task.copyWith(dir: dir)]);
+      unawaited(_pump());
+    }();
   }
 
   void pause(DownloadTask t) {
@@ -251,11 +299,13 @@ class DownloadController extends Notifier<List<DownloadTask>> {
   // ------------------------------------------------------------ intern
 
   void _set(List<DownloadTask> list) {
+    if (!ref.mounted) return;
     state = list;
     ref.read(sharedPreferencesProvider).setString(_kPrefs, jsonEncode([for (final t in list) t.toJson()]));
   }
 
   void _replace(DownloadTask t, {bool persist = true}) {
+    if (!ref.mounted) return;
     final list = [for (final x in state) x.key == t.key ? t : x];
     if (persist) {
       _set(list);
@@ -265,6 +315,7 @@ class DownloadController extends Notifier<List<DownloadTask>> {
   }
 
   DownloadTask? _byKey(String key) {
+    if (!ref.mounted) return null;
     for (final t in state) {
       if (t.key == key) return t;
     }
@@ -272,7 +323,7 @@ class DownloadController extends Notifier<List<DownloadTask>> {
   }
 
   Future<void> _pump() async {
-    if (_runningKey != null) return;
+    if (_runningKey != null || !ref.mounted) return;
     final next = state.where((t) => t.status == DownloadStatus.queued).firstOrNull;
     if (next == null) return;
     _runningKey = next.key;
@@ -287,6 +338,7 @@ class DownloadController extends Notifier<List<DownloadTask>> {
 
   Future<void> _run(DownloadTask task) async {
     final path = await filePath(task);
+    await Directory(p.dirname(path)).create(recursive: true);
     final part = File('$path.part');
     var have = part.existsSync() ? part.lengthSync() : 0;
     _replace(task.copyWith(status: DownloadStatus.running, received: have, error: () => null));
