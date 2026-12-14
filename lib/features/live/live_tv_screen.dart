@@ -478,18 +478,19 @@ class _ChannelList extends StatelessWidget {
                 child: Row(
                   children: [
                     SizedBox(
-                      width: 44,
+                      width: tv ? 28 : 44,
                       child: Text(
                         c.number > 0 ? '${c.number}' : '',
-                        style: const TextStyle(
+                        style: TextStyle(
+                          fontSize: tv ? 11 : null,
                           color: RaphlexColors.textSecondary,
                           fontWeight: FontWeight.w600,
                         ),
                       ),
                     ),
                     Container(
-                      width: 64,
-                      height: 48,
+                      width: tv ? 48 : 64,
+                      height: tv ? 36 : 48,
                       decoration: BoxDecoration(
                         color: Colors.white.withValues(alpha: 0.06),
                         borderRadius: BorderRadius.circular(8),
@@ -498,7 +499,7 @@ class _ChannelList extends StatelessWidget {
                       padding: const EdgeInsets.all(4),
                       child: ChannelLogo(name: c.name, icon: c.icon),
                     ),
-                    const SizedBox(width: 14),
+                    SizedBox(width: tv ? 8 : 14),
                     Expanded(
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
@@ -506,9 +507,14 @@ class _ChannelList extends StatelessWidget {
                         children: [
                           Text(
                             c.name,
-                            maxLines: 1,
+                            // Auf dem TV ganz lesbar: kleiner und notfalls zweizeilig.
+                            maxLines: tv ? 2 : 1,
                             overflow: TextOverflow.ellipsis,
-                            style: TextStyle(fontSize: tv ? 14.5 : 16, fontWeight: FontWeight.w700),
+                            style: TextStyle(
+                              fontSize: tv ? 12.5 : 16,
+                              height: tv ? 1.15 : null,
+                              fontWeight: FontWeight.w700,
+                            ),
                           ),
                           if (current != null) ...[
                             const SizedBox(height: 3),
@@ -516,9 +522,9 @@ class _ChannelList extends StatelessWidget {
                               '${formatTime(current.start)}  ${current.title}',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 color: RaphlexColors.textSecondary,
-                                fontSize: 13,
+                                fontSize: tv ? 11 : 13,
                               ),
                             ),
                             const SizedBox(height: 4),
