@@ -18,6 +18,7 @@ import '../../ui/widgets/focusable.dart';
 import '../../ui/widgets/net_image.dart';
 import '../../ui/widgets/pin_dialog.dart';
 import '../epg/epg_guide_screen.dart';
+import '../favorites/favorites_screen.dart';
 import '../player/play_item.dart';
 import '../player/player_screen.dart';
 import 'live_items.dart';
@@ -72,6 +73,8 @@ class _LiveTvScreenState extends ConsumerState<LiveTvScreen> {
     final channels = switch (_categoryId) {
       VirtualCategory.favorites => await db.favoriteLiveChannels(profileId),
       VirtualCategory.all => await db.liveChannelsIn(profileId, null),
+      final id when VirtualCategory.folderId(id) != null =>
+        await db.favoriteLiveChannels(profileId, folderId: VirtualCategory.folderId(id)),
       _ => await db.liveChannelsIn(profileId, _categoryId),
     };
     if (!mounted) return;
@@ -100,7 +103,7 @@ class _LiveTvScreenState extends ConsumerState<LiveTvScreen> {
     if (row.locked && !await verifyPin(context, ref)) return;
     setState(() {
       _categoryId = row.categoryId;
-      _categoryName = row.name;
+      _categoryName = row.name.trim();
       _narrowShowCategories = false;
     });
     await _load();
@@ -224,24 +227,22 @@ class _LiveTvScreenState extends ConsumerState<LiveTvScreen> {
   Future<void> _toggleFavorite(LiveChannelRow channel) async {
     final profileId = _profileId;
     if (profileId == null) return;
-    await ref
-        .read(databaseProvider)
-        .toggleFavorite(profileId, ContentKind.live, '${channel.streamId}');
-    final favs = ref.read(favoriteIdsProvider(ContentKind.live)).value ?? {};
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-      content: Text(favs.contains('${channel.streamId}')
-          ? '${channel.name} aus Favoriten entfernt'
-          : '${channel.name} zu Favoriten hinzugefügt'),
-      duration: const Duration(seconds: 2),
-    ));
-    if (_categoryId == VirtualCategory.favorites) await _load();
+    final changed =
+        await showChannelFavoriteMenu(context, ref, profileId, '${channel.streamId}', channel.name);
+    if (!changed || !mounted) return;
+    if (_categoryId == VirtualCategory.favorites || VirtualCategory.folderId(_categoryId) != null) {
+      await _load();
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     final categories = ref.watch(categoriesProvider(ContentKind.live)).value ?? const [];
     final favorites = ref.watch(favoriteIdsProvider(ContentKind.live)).value ?? const {};
+    final folders = [
+      for (final f in ref.watch(favoriteFoldersProvider(ContentKind.live)).value ?? const <FavoriteFolderRow>[])
+        (f.id, f.name),
+    ];
     final width = MediaQuery.sizeOf(context).width;
     final wide = width >= 900;
     final narrow = width < 700;
@@ -295,6 +296,7 @@ class _LiveTvScreenState extends ConsumerState<LiveTvScreen> {
                         ? CategoryPanel(
                             width: width,
                             categories: categories,
+                            folders: folders,
                             selected: _categoryId,
                             onSelected: _selectCategory,
                           )
@@ -305,6 +307,7 @@ class _LiveTvScreenState extends ConsumerState<LiveTvScreen> {
                           CategoryPanel(
                             width: wide && width < 1300 ? 220 : (tv ? 300 : 260),
                             categories: categories,
+                            folders: folders,
                             selected: _categoryId,
                             onSelected: _selectCategory,
                             autofocusSelected: false,

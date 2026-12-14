@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../favorites/favorites_screen.dart';
 import '../downloads/downloads_screen.dart';
 import '../../core/constants/app_info.dart';
 import '../../data/db/database.dart';
@@ -50,6 +51,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
       final sync = ref.read(syncControllerProvider.notifier);
       sync.syncIfStale(widget.profile);
       _autoSync = sync.startAutoRefresh(widget.profile.id);
+      autoBackupFavorites(ref.read(databaseProvider), widget.profile.id);
       autoCheckForUpdate(context, ref);
     });
   }

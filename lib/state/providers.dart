@@ -160,6 +160,14 @@ final favoriteIdsProvider = StreamProvider.family<Set<String>, int>((ref, kind) 
 });
 
 /// Kategorien (ohne ausgeblendete) des aktiven Profils.
+/// Eigene Favoriten-Ordner des aktiven Profils.
+final favoriteFoldersProvider =
+    StreamProvider.family<List<FavoriteFolderRow>, int>((ref, kind) {
+  final id = ref.watch(activeProfileIdProvider);
+  if (id == null) return Stream.value(const []);
+  return ref.watch(databaseProvider).watchFavoriteFolders(id, kind);
+});
+
 final categoriesProvider =
     StreamProvider.family<List<CategoryRow>, int>((ref, kind) {
   final id = ref.watch(activeProfileIdProvider);

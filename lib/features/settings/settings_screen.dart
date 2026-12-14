@@ -13,6 +13,7 @@ import '../../ui/widgets/common.dart';
 import '../../ui/widgets/focusable.dart';
 import '../../ui/widgets/pin_dialog.dart';
 import '../downloads/download_folder_tile.dart';
+import '../favorites/favorites_screen.dart';
 import '../profiles/profiles_screen.dart';
 import '../update/update_dialog.dart';
 import 'category_manager_screen.dart';
@@ -113,6 +114,13 @@ class SettingsScreen extends ConsumerWidget {
                             subtitle: '${settings.epgPastDays} Tag(e) zurück (wirkt beim nächsten EPG-Update)',
                             onPressed: () => notifier
                                 .setEpgPastDays(settings.epgPastDays >= 7 ? 1 : settings.epgPastDays + 1),
+                          ),
+                          const _Header('Favoriten'),
+                          SettingsTile(
+                            icon: Icons.star_rounded,
+                            title: 'Favoriten & Ordner',
+                            subtitle: 'Eigene Ordner, sichern, einspielen, auf andere Profile übertragen',
+                            onPressed: () => pushPage(context, const FavoritesScreen()),
                           ),
                           const _Header('Downloads'),
                           const DownloadFolderTile(),

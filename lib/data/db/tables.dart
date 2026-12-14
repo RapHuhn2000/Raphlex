@@ -122,8 +122,24 @@ class Favorites extends Table {
   TextColumn get itemId => text()();
   DateTimeColumn get addedAt => dateTime().withDefault(currentDateAndTime)();
 
+  /// Eigener Favoriten-Ordner (`null` = ohne Ordner). Seit Schema 2.
+  IntColumn get folderId => integer()
+      .nullable()
+      .references(FavoriteFolders, #id, onDelete: KeyAction.setNull)();
+
   @override
   Set<Column<Object>> get primaryKey => {profileId, kind, itemId};
+}
+
+/// Eigene Unterordner für Favoriten (z. B. „Sport“, „Kinder“). Seit Schema 2.
+@DataClassName('FavoriteFolderRow')
+class FavoriteFolders extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get profileId =>
+      integer().references(Profiles, #id, onDelete: KeyAction.cascade)();
+  IntColumn get kind => integer()();
+  TextColumn get name => text()();
+  IntColumn get position => integer().withDefault(const Constant(0))();
 }
 
 @DataClassName('WatchProgressRow')
