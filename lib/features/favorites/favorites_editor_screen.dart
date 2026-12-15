@@ -23,9 +23,12 @@ final _favoriteFolderMapProvider = StreamProvider.autoDispose<Map<String, int?>>
 /// Bearbeiten-Modus für Sender-Favoriten: oben Ziel-Ordner wählen,
 /// links Kategorie aufklappen, Sender antippen = hinzufügen/entfernen.
 class FavoritesEditorScreen extends ConsumerStatefulWidget {
-  const FavoritesEditorScreen({super.key, this.initialFolderId});
+  const FavoritesEditorScreen({super.key, this.initialFolderId, this.startSorting = false});
 
   final int? initialFolderId;
+
+  /// Öffnet direkt die Ansicht zum Sortieren der Favoriten.
+  final bool startSorting;
 
   @override
   ConsumerState<FavoritesEditorScreen> createState() => _FavoritesEditorScreenState();
@@ -45,6 +48,11 @@ class _FavoritesEditorScreenState extends ConsumerState<FavoritesEditorScreen> {
   void initState() {
     super.initState();
     _target = widget.initialFolderId;
+    if (widget.startSorting || widget.initialFolderId != null) {
+      _categoryId = VirtualCategory.favorites;
+      _categoryName = 'Favoriten';
+      _narrowCats = false;
+    }
     _load();
   }
 
@@ -209,9 +217,8 @@ class _FavoritesEditorScreenState extends ConsumerState<FavoritesEditorScreen> {
             onReorder: (from, to) => _reorder(shown, from, to),
             itemBuilder: (context, i) {
               final c = shown[i];
-              return ReorderableDelayedDragStartListener(
+              return KeyedSubtree(
                 key: ValueKey(c.streamId),
-                index: i,
                 child: _SortRow(
                   channel: c,
                   index: i,
@@ -271,6 +278,22 @@ class _FavoritesEditorScreenState extends ConsumerState<FavoritesEditorScreen> {
                       padding: const EdgeInsets.only(right: 8),
                       child: FilterField(hint: 'Sender suchen …', width: 240, onChanged: _onSearch),
                     ),
+                  Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: OutlinedButton.icon(
+                      onPressed: () {
+                        setState(() {
+                          _categoryId = VirtualCategory.favorites;
+                          _categoryName = 'Favoriten';
+                          _narrowCats = false;
+                          _query = '';
+                        });
+                        _load();
+                      },
+                      icon: const Icon(Icons.swap_vert_rounded),
+                      label: const Text('Sortieren'),
+                    ),
+                  ),
                   FilledButton.icon(
                     onPressed: () => Navigator.of(context).maybePop(),
                     icon: const Icon(Icons.check_rounded),
@@ -320,7 +343,7 @@ class _FavoritesEditorScreenState extends ConsumerState<FavoritesEditorScreen> {
                 padding: const EdgeInsets.fromLTRB(24, 6, 24, 8),
                 child: Text(
                   reorderMode
-                      ? 'Reihenfolge von „$targetName“: Sender festhalten und ziehen oder die Pfeile nutzen '
+                      ? 'Reihenfolge von „$targetName“: am Griff rechts ziehen oder die Pfeile nutzen. Liste oben wählen. '
                           '($inTargetCount drin).'
                       : 'Sender antippen: zu „$targetName“ hinzufügen, nochmal antippen: entfernen '
                           '($inTargetCount drin). Ordner lange drücken: umbenennen oder löschen. '
@@ -518,7 +541,17 @@ class _SortRow extends StatelessWidget {
               onPressed: index < count - 1 ? onDown : null,
               icon: const Icon(Icons.keyboard_arrow_down_rounded),
             ),
-            const Icon(Icons.drag_handle_rounded, color: Colors.white38),
+            // Zum Verschieben anfassen und ziehen (sofort, ohne langes Drücken).
+            ReorderableDragStartListener(
+              index: index,
+              child: const MouseRegion(
+                cursor: SystemMouseCursors.grab,
+                child: Padding(
+                  padding: EdgeInsets.all(8),
+                  child: Icon(Icons.drag_indicator_rounded, color: Colors.white70, size: 28),
+                ),
+              ),
+            ),
           ],
         ),
       ),

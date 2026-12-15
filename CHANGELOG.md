@@ -3,6 +3,11 @@
 Alle wichtigen Änderungen an Raphlex. Downloads gibt es unter
 [Releases](https://github.com/RapHuhn2000/Raphlex/releases).
 
+## [1.9.4] – 2026-12-15
+
+### Behoben
+- **Favoriten:** Das Sortieren der Sender ist leichter zu finden. Der Favoriten-Editor hat einen Knopf „Sortieren“ und öffnet beim Start aus der Favoritenliste direkt die Sortieransicht. Sender lassen sich am Griff rechts sofort ziehen, ohne langes Drücken.
+
 ## [1.9.3] – 2026-12-15
 
 ### Neu
