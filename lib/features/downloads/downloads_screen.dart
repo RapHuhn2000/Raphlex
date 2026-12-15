@@ -106,7 +106,12 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
                   ),
               ],
             ),
-            _ProgressBanner(tasks: mine),
+            _ProgressBanner(
+              tasks: mine,
+              speed: [
+                for (final t in mine) ref.read(downloadsProvider.notifier).speedOf(t) ?? 0.0
+              ].fold<double>(0, (a, b) => a + b),
+            ),
             Padding(
               padding: const EdgeInsets.fromLTRB(24, 0, 24, 10),
               child: FocusTraversalGroup(
@@ -287,6 +292,7 @@ class DownloadListView extends ConsumerWidget {
           final t = all[i];
           return _DownloadRow(
             task: t,
+            speed: ref.read(downloadsProvider.notifier).speedOf(t),
             onPlay: t.isDone ? () => _playDownload(context, t) : null,
             onToggle: t.isDone
                 ? null
@@ -303,9 +309,12 @@ class DownloadListView extends ConsumerWidget {
 
 /// Zeigt oben, wie viele Downloads laufen und wie weit sie sind; Tippen öffnet die Liste.
 class _ProgressBanner extends StatelessWidget {
-  const _ProgressBanner({required this.tasks});
+  const _ProgressBanner({required this.tasks, required this.speed});
 
   final List<DownloadTask> tasks;
+
+  /// Summe der Geschwindigkeiten aller laufenden Downloads in Byte/s.
+  final double speed;
 
   @override
   Widget build(BuildContext context) {
@@ -341,7 +350,10 @@ class _ProgressBanner extends StatelessWidget {
                         style: const TextStyle(fontWeight: FontWeight.w700)),
                   ),
                   Text(
-                    value == null ? '' : '${(value * 100).round()} %',
+                    [
+                      if (speed > 0) '${formatBytes(speed.round())}/s',
+                      if (value != null) '${(value * 100).round()} %',
+                    ].join(' · '),
                     style: const TextStyle(fontWeight: FontWeight.w700),
                   ),
                   const SizedBox(width: 6),
@@ -413,14 +425,19 @@ class _NasDownloadsPage extends ConsumerWidget {
   }
 }
 
+String _speedText(double? speed) => speed == null ? '' : ' · ${formatBytes(speed.round())}/s';
+
 class _DownloadRow extends StatelessWidget {
   const _DownloadRow({
     required this.task,
     required this.onPlay,
     required this.onToggle,
     required this.onRemove,
+    this.speed,
   });
 
+  /// Aktuelle Geschwindigkeit in Byte/s (nur bei laufenden Downloads).
+  final double? speed;
   final DownloadTask task;
   final VoidCallback? onPlay;
   final VoidCallback? onToggle;
@@ -433,8 +450,8 @@ class _DownloadRow extends StatelessWidget {
       DownloadStatus.done => formatBytes(t.total),
       DownloadStatus.running =>
         t.total > 0
-            ? '${formatBytes(t.received)} von ${formatBytes(t.total)}'
-            : formatBytes(t.received),
+            ? '${formatBytes(t.received)} von ${formatBytes(t.total)}${_speedText(speed)}'
+            : '${formatBytes(t.received)}${_speedText(speed)}',
       DownloadStatus.queued => 'In Warteschlange',
       DownloadStatus.paused => 'Pausiert · ${formatBytes(t.received)}',
       DownloadStatus.failed => t.error ?? 'Fehlgeschlagen',

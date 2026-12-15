@@ -1,7 +1,9 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
+import 'package:dart_smb2/dart_smb2.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
@@ -9,6 +11,7 @@ import 'package:path_provider/path_provider.dart';
 
 import '../../data/db/tables.dart';
 import '../../data/xtream/xtream_client.dart';
+import '../nas/nas_library_store.dart';
 import '../nas/nas_server.dart';
 import '../nas/nas_service.dart';
 import '../../state/settings.dart';
@@ -478,6 +481,81 @@ class DownloadController extends Notifier<List<DownloadTask>> {
   }
 
   /// Schreibt den Download direkt auf das NAS. Fortsetzen beginnt von vorn.
+  Timer? _rescanTimer;
+
+  // Geschwindigkeit je Download (geglättet), nur zur Anzeige.
+  final Map<String, ({DateTime t, int bytes, double speed})> _speed = {};
+
+  void _trackSpeed(String key, int received) {
+    final now = DateTime.now();
+    final s = _speed[key];
+    if (s == null || received < s.bytes) {
+      _speed[key] = (t: now, bytes: received, speed: 0);
+      return;
+    }
+    final ms = now.difference(s.t).inMilliseconds;
+    if (ms < 700) return;
+    final inst = (received - s.bytes) * 1000 / ms;
+    _speed[key] = (t: now, bytes: received, speed: s.speed == 0 ? inst : s.speed * 0.6 + inst * 0.4);
+  }
+
+  /// Aktuelle Geschwindigkeit in Byte/s oder null, wenn der Download nicht läuft.
+  double? speedOf(DownloadTask t) {
+    if (t.status != DownloadStatus.running) return null;
+    final v = _speed[t.key]?.speed ?? 0;
+    return v > 0 ? v : null;
+  }
+
+  /// Legt neben die fertige Datei ein Titelbild (damit die NAS-Mediathek ein Cover zeigt)
+  /// und liest die Mediathek kurz darauf neu ein.
+  Future<void> _afterNasDownload(
+      DownloadTask task, NasServer server, Smb2Pool pool, String dir) async {
+    try {
+      final url = task.poster;
+      if (url != null && url.startsWith('http')) {
+        final isSeries = task.kind == ContentKind.episode;
+        final base = task.fileName.contains('.')
+            ? task.fileName.substring(0, task.fileName.lastIndexOf('.'))
+            : task.fileName;
+        final stem = isSeries ? 'poster' : '$base-poster';
+        String join(String name) => dir.isEmpty ? name : '$dir/$name';
+        var present = false;
+        for (final ext in const ['jpg', 'jpeg', 'png', 'webp']) {
+          if (await pool.exists(join('$stem.$ext'))) {
+            present = true;
+            break;
+          }
+        }
+        if (!present) {
+          final res = await _dio.get<List<int>>(url, options: Options(responseType: ResponseType.bytes));
+          final bytes = Uint8List.fromList(res.data ?? const []);
+          if (bytes.isNotEmpty) {
+            final lower = url.toLowerCase().split('?').first;
+            final ext = lower.endsWith('.png') ? 'png' : (lower.endsWith('.webp') ? 'webp' : 'jpg');
+            await pool.streamWrite(join('$stem.$ext'), Stream.value(bytes), length: bytes.length);
+          }
+        }
+      }
+    } catch (_) {
+      // Das Titelbild ist nur eine Zugabe, der Download gilt trotzdem als fertig.
+    }
+    _scheduleRescan(server);
+  }
+
+  /// Mehrere fertige Folgen hintereinander lösen nur einen Scan aus.
+  void _scheduleRescan(NasServer server) {
+    _rescanTimer?.cancel();
+    _rescanTimer = Timer(const Duration(seconds: 20), () async {
+      if (!ref.mounted) return;
+      final scan = ref.read(nasScanProvider.notifier);
+      if (scan.isScanning(server.id)) {
+        _scheduleRescan(server);
+        return;
+      }
+      await scan.scan(server);
+    });
+  }
+
   Future<void> _runNas(DownloadTask task) async {
     final server = ref.read(nasServersProvider).where((s) => s.id == task.nasId).firstOrNull;
     if (server == null) {
@@ -485,37 +563,68 @@ class DownloadController extends Notifier<List<DownloadTask>> {
           status: DownloadStatus.failed, error: () => 'NAS nicht mehr eingerichtet'));
       return;
     }
-    _replace(task.copyWith(status: DownloadStatus.running, received: 0, error: () => null));
     _cancel = CancelToken();
+    Smb2PoolHandle? handle;
+    Smb2Pool? poolRef;
     try {
       final pool = await ref.read(nasServiceProvider).pool(server);
+      poolRef = pool;
       final dir = task.dir ?? '';
       if (dir.isNotEmpty) await pool.mkdir(dir, recursive: true);
+      final path = dir.isEmpty ? task.fileName : '$dir/${task.fileName}';
+      // Nach einer Pause dort weitermachen, wo die Datei auf dem NAS aufhört.
+      var have = 0;
+      if (task.received > 0 && await pool.exists(path)) have = await pool.fileSize(path);
+      _replace(task.copyWith(status: DownloadStatus.running, received: have, error: () => null));
       final resp = await _dio.get<ResponseBody>(
         task.url,
         cancelToken: _cancel,
         options: Options(
           responseType: ResponseType.stream,
+          headers: {if (have > 0) 'Range': 'bytes=$have-'},
           validateStatus: (s) => s != null && s < 400,
         ),
       );
-      final total = int.tryParse(resp.headers.value(Headers.contentLengthHeader) ?? '') ?? 0;
-      var received = 0;
-      await pool.streamWrite(
-        dir.isEmpty ? task.fileName : '$dir/${task.fileName}',
-        resp.data!.stream.map((chunk) {
-          received += chunk.length;
-          final cur = _byKey(task.key);
-          if (cur != null) _replace(cur.copyWith(received: received, total: total), persist: false);
-          return chunk;
-        }),
-        length: total > 0 ? total : null,
-      );
+      if (resp.statusCode != 206) have = 0; // Server kann nicht fortsetzen: von vorn
+      final len = int.tryParse(resp.headers.value(Headers.contentLengthHeader) ?? '') ?? -1;
+      final total = len > 0 ? have + len : 0;
+      handle = await pool.openFileWrite(path, truncate: have == 0);
+      var received = have;
+      var written = have;
+      final buffer = BytesBuilder(copy: false);
+      Future<void> flush() async {
+        if (buffer.isEmpty) return;
+        final data = buffer.takeBytes();
+        await pool.writeToHandle(handle!, data, offset: written);
+        written += data.length;
+      }
+
+      var lastSave = DateTime.now();
+      await for (final chunk in resp.data!.stream) {
+        buffer.add(chunk);
+        received += chunk.length;
+        _trackSpeed(task.key, received);
+        final now = DateTime.now();
+        final persist = now.difference(lastSave) > const Duration(seconds: 5);
+        if (persist) lastSave = now;
+        final cur = _byKey(task.key);
+        if (cur != null) _replace(cur.copyWith(received: received, total: total), persist: persist);
+        if (buffer.length >= 1024 * 1024) await flush();
+      }
+      await flush();
+      await pool.closeHandle(handle);
+      handle = null;
       final cur = _byKey(task.key);
       if (cur == null) return; // entfernt
       if (total > 0 && received < total) throw const HttpException('Verbindung abgebrochen');
       _replace(cur.copyWith(status: DownloadStatus.done, received: received, total: received));
+      unawaited(_afterNasDownload(task, server, pool, dir));
     } catch (e) {
+      if (handle != null) {
+        try {
+          await poolRef?.closeHandle(handle);
+        } catch (_) {}
+      }
       final cur = _byKey(task.key);
       if (cur == null) return;
       if (_cancel?.isCancelled == true) {
@@ -562,6 +671,7 @@ class DownloadController extends Notifier<List<DownloadTask>> {
         await for (final chunk in body.stream) {
           sink.add(chunk);
           received += chunk.length;
+          _trackSpeed(task.key, received);
           final cur = _byKey(task.key);
           if (cur == null) break;
           final now = DateTime.now();
