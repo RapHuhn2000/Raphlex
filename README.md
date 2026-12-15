@@ -11,6 +11,7 @@ Für **Fire TV, Android TV, Android und Windows**. Open Source, ohne Werbung, oh
 
 [![Neueste Version](https://img.shields.io/github/v/release/RapHuhn2000/Raphlex?style=flat-square&label=Version&color=818CF8)](https://github.com/RapHuhn2000/Raphlex/releases/latest)
 [![Downloads](https://img.shields.io/github/downloads/RapHuhn2000/Raphlex/total?style=flat-square&label=Downloads&color=5EEAD4)](https://github.com/RapHuhn2000/Raphlex/releases)
+[![Plattformen](https://img.shields.io/badge/Plattformen-Fire_TV_%C2%B7_Android_TV_%C2%B7_Android_%C2%B7_Windows-6366F1?style=flat-square)](#-in-3-schritten-startklar)
 [![Lizenz: MIT](https://img.shields.io/badge/Lizenz-MIT-C084FC?style=flat-square)](LICENSE)
 
 ## ⬇️ Download
@@ -33,14 +34,14 @@ Für **Fire TV, Android TV, Android und Windows**. Open Source, ohne Werbung, oh
 |---|---|
 | 📺 **Live-TV** | Kategorien, Sender mit laufender Sendung, Vorschau. Fehlende Senderlogos werden ergänzt. |
 | 🗓️ **TV-Guide & Catch-up** | Zeitleiste über alle Sender, verpasste Sendungen nachträglich ansehen. |
-| 🎬 **Filme & Serien** | Cover-Gitter mit Bewertung, Staffeln, Weitersehen und Auto-Next. |
+| 🎬 **Filme & Serien** | Cover-Gitter mit Bewertung, Staffeln, Folgenbilder, Fortschrittsbalken auf den Covern, Weitersehen und „Nächste Folge“ mit Countdown. |
 | 🗄️ **NAS-Mediathek** | Eigene Filme und Serien vom NAS oder PC (SMB) mit Cover und Beschreibung, nur aus lokalen Infos. |
-| ⏺️ **Aufnahmen** | Sendungen im TV-Guide vormerken und automatisch aufs NAS oder Gerät aufnehmen. |
+| ⏺️ **Aufnahmen** | Sendungen im TV-Guide vormerken oder sofort aufnehmen, aufs NAS oder Gerät. Eine Sendung ergibt eine Datei, mit Titelbild, Fortschritt, Weiter-bei-Stelle und Speicherplatz-Anzeige. |
 | 🔲 **Multiview** | Zwei oder vier Sender gleichzeitig, Ton vom ausgewählten Bild. |
 | 📱 **Handy als Fernbedienung** | Im Handy-Browser mit PIN: Steuerkreuz, OK, Kanal ± und Texteingabe. |
 | ▶️ **Starker Player** | Hardware-Decoding, Tonspur, Untertitel, Bildformat, Helligkeit, Tempo, Intro überspringen. |
 | ⬇️ **Downloads** | Filme und Folgen offline speichern, durchsuchen, Speicherort frei wählbar. |
-| ⭐ **Favoriten überall** | Eigene Ordner, Sender per Antippen hinzufügen, zwischen Geräten teilen (WLAN mit PIN, automatisch übers NAS oder als Datei bzw. Link). |
+| ⭐ **Favoriten überall** | Eigene Ordner, Sender per Antippen hinzufügen und selbst sortieren (Ziehen oder Pfeile), zwischen Geräten teilen (WLAN mit PIN, automatisch übers NAS oder als Datei bzw. Link). |
 | 🔒 **Profile, PIN & Suche** | Mehrere Xtream-Zugänge, Kategorien ausblenden oder sperren, Suchfeld in Live-TV, Filmen und Serien. |
 | 🔄 **Auto-Updates** | Prüft bei jedem Start auf neue Versionen und installiert sie auf Wunsch. |
 
