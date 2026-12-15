@@ -5,9 +5,9 @@ import '../../data/db/database.dart';
 import '../../state/providers.dart';
 import '../../ui/theme/raphlex_theme.dart';
 import '../../ui/widgets/common.dart';
+import '../../ui/widgets/filter_field.dart';
 import '../../ui/widgets/focusable.dart';
-import '../../ui/widgets/hub_chip.dart';
-import '../nas/nas_folder_dialog.dart';
+import '../downloads/storage_dialog.dart';
 import '../nas/nas_server.dart';
 import 'recordings.dart';
 
@@ -54,7 +54,7 @@ class RecordingsScreen extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              PageHeader(title: 'Aufnahmen'),
+              PageHeader(title: 'Aufnahmen', actions: [StorageButton()]),
               Expanded(child: RecordingsBody()),
             ],
           ),
@@ -64,60 +64,53 @@ class RecordingsScreen extends StatelessWidget {
 
 /// Inhalt der Aufnahmen-Seite; [nas] filtert auf Aufnahmen auf dem NAS (true),
 /// auf diesem Gerät (false) oder zeigt alle (null).
-class RecordingsBody extends ConsumerWidget {
+class RecordingsBody extends ConsumerStatefulWidget {
   const RecordingsBody({super.key, this.nas});
 
   final bool? nas;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<RecordingsBody> createState() => _RecordingsBodyState();
+}
+
+class _RecordingsBodyState extends ConsumerState<RecordingsBody> {
+  String _query = '';
+
+  @override
+  Widget build(BuildContext context) {
+    final nas = widget.nas;
     final all = ref.watch(recordingsProvider);
-    final list = nas == null ? all : [for (final r in all) if ((r.target != 'local') == nas) r];
+    final byTarget = nas == null ? all : [for (final r in all) if ((r.target != 'local') == nas) r];
+    final list = [
+      for (final r in byTarget)
+        if (matchesFilter('${r.title} ${r.channelName}', _query)) r
+    ];
     final ctrl = ref.read(recordingsProvider.notifier);
-    final servers = ref.watch(nasServersProvider);
-    final target = ctrl.target;
     final hasFinished = list.any((r) => !r.isActive);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(24, 0, 24, 12),
-          child: Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              const Text('Neue Aufnahmen speichern auf:',
-                  style: TextStyle(color: RaphlexColors.textSecondary)),
-              HubChip(
-                icon: Icons.smartphone_rounded,
-                label: 'Dieses Gerät',
-                selected: target == 'local',
-                onPressed: () => ctrl.setTarget('local'),
-              ),
-              for (final s in servers)
-                HubChip(
-                  icon: Icons.dns_rounded,
-                  label: s.label,
-                  selected: target == s.id,
-                  onPressed: () => ctrl.setTarget(s.id),
-                ),
-              if (target != 'local')
-                OutlinedButton.icon(
-                  onPressed: () => _editFolder(context, ref, ctrl),
-                  icon: const Icon(Icons.folder_rounded),
-                  label: Text('Ordner: ${ctrl.nasFolder}'),
-                ),
-              if (hasFinished)
-                OutlinedButton.icon(
-                  onPressed: ctrl.clearFinished,
-                  icon: const Icon(Icons.cleaning_services_rounded),
-                  label: const Text('Erledigte entfernen'),
-                ),
-            ],
+          padding: const EdgeInsets.fromLTRB(24, 0, 24, 10),
+          child: FilterField(
+            hint: 'Aufnahmen durchsuchen …',
+            width: double.infinity,
+            onChanged: (v) => setState(() => _query = v),
           ),
         ),
+        if (hasFinished)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(24, 0, 24, 12),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: OutlinedButton.icon(
+                onPressed: ctrl.clearFinished,
+                icon: const Icon(Icons.cleaning_services_rounded),
+                label: const Text('Erledigte entfernen'),
+              ),
+            ),
+          ),
         const Padding(
           padding: EdgeInsets.fromLTRB(24, 0, 24, 12),
           child: Text(
@@ -128,9 +121,9 @@ class RecordingsBody extends ConsumerWidget {
         ),
         Expanded(
           child: list.isEmpty
-              ? const MessageView(
+              ? MessageView(
                   icon: Icons.fiber_manual_record_outlined,
-                  message: 'Noch keine Aufnahmen vorgemerkt.',
+                  message: byTarget.isEmpty ? 'Noch keine Aufnahmen vorgemerkt.' : 'Keine Treffer.',
                 )
               : ListView.builder(
                   padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
@@ -146,13 +139,6 @@ class RecordingsBody extends ConsumerWidget {
         ),
       ],
     );
-  }
-
-  Future<void> _editFolder(BuildContext context, WidgetRef ref, RecordingsController ctrl) async {
-    final server = ref.read(nasServersProvider).where((s) => s.id == ctrl.target).firstOrNull;
-    if (server == null) return;
-    final value = await pickNasFolder(context, server, initial: ctrl.nasFolder);
-    if (value != null) await ctrl.setTarget(ctrl.target, nasFolder: value.trim());
   }
 }
 

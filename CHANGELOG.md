@@ -3,6 +3,14 @@
 Alle wichtigen Änderungen an Raphlex. Downloads gibt es unter
 [Releases](https://github.com/RapHuhn2000/Raphlex/releases).
 
+## [1.8.3] – 2026-12-15
+
+### Neu
+- **Aufnahmen:** Eine Suchleiste ganz oben filtert nach Titel und Sender.
+
+### Geändert
+- **Downloads und Aufnahmen:** Die Speicherort-Auswahl (Gerät oder NAS, Ordner für Filme, Serien und Aufnahmen) liegt jetzt hinter einem Ordner-Symbol oben rechts. Die Seiten sind dadurch aufgeräumter.
+
 ## [1.8.2] – 2026-12-15
 
 ### Neu
