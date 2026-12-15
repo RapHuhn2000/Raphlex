@@ -2,7 +2,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../data/db/database.dart';
-import '../../data/db/tables.dart';
 import '../../state/providers.dart';
 import '../../ui/nav.dart';
 import '../../ui/theme/raphlex_theme.dart';

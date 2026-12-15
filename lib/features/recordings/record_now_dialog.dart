@@ -40,11 +40,11 @@ Future<void> recordNowDialog(
               if (running)
                 HubChip(
                   icon: Icons.fiber_manual_record_rounded,
-                  label: '${current!.title} (bis ${formatTime(current.stop)})',
+                  label: '${current.title} (bis ${formatTime(current.stop)})',
                   selected: true,
                   big: true,
                   autofocus: true,
-                  onPressed: () => Navigator.pop(ctx, current!.stop),
+                  onPressed: () => Navigator.pop(ctx, current.stop),
                 ),
               for (final (label, d) in const [
                 ('30 Minuten', Duration(minutes: 30)),
@@ -76,7 +76,7 @@ Future<void> recordNowDialog(
   );
   if (stop == null || !context.mounted) return;
   final ctrl = ref.read(recordingsProvider.notifier);
-  final title = running ? current!.title : '${channel.name} (Live)';
+  final title = running ? current.title : '${channel.name} (Live)';
   final added = ctrl.schedule(
     profileId: profileId,
     streamId: channel.streamId,
