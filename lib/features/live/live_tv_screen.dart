@@ -321,6 +321,7 @@ class _LiveTvScreenState extends ConsumerState<LiveTvScreen> {
                         context,
                         FavoritesEditorScreen(
                           initialFolderId: VirtualCategory.folderId(_categoryId),
+                          startSorting: _categoryId == VirtualCategory.favorites,
                         ),
                       );
                       if (mounted) await _load();

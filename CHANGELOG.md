@@ -3,6 +3,12 @@
 Alle wichtigen Änderungen an Raphlex. Downloads gibt es unter
 [Releases](https://github.com/RapHuhn2000/Raphlex/releases).
 
+## [1.9.4] – 2026-12-15
+
+### Neu
+- **Neuer Look „Chill“:** Warme, ruhige Farben mit tiefem Pflaumenlila, Bernstein, Rosé und Lavendel, cremefarbener Schrift und sanften Lichtern im Hintergrund. Die Startseiten-Kacheln passen sich an. Das Layout bleibt gleich.
+- **Favoriten-Listen bearbeiten:** Im Favoriten-Editor gibt es „Liste bearbeiten“ (Sender am Griff ziehen oder mit den Pfeilen verschieben, mit dem Papierkorb entfernen) und „Sender hinzufügen“. Aus Live-TV in einer Favoritenliste oder einem Ordner öffnet der Editor direkt die Listenansicht.
+
 ## [1.9.3] – 2026-12-15
 
 ### Neu

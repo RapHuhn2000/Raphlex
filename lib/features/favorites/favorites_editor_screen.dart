@@ -23,9 +23,12 @@ final _favoriteFolderMapProvider = StreamProvider.autoDispose<Map<String, int?>>
 /// Bearbeiten-Modus für Sender-Favoriten: oben Ziel-Ordner wählen,
 /// links Kategorie aufklappen, Sender antippen = hinzufügen/entfernen.
 class FavoritesEditorScreen extends ConsumerStatefulWidget {
-  const FavoritesEditorScreen({super.key, this.initialFolderId});
+  const FavoritesEditorScreen({super.key, this.initialFolderId, this.startSorting = false});
 
   final int? initialFolderId;
+
+  /// Öffnet direkt die Ansicht zum Sortieren der Favoriten.
+  final bool startSorting;
 
   @override
   ConsumerState<FavoritesEditorScreen> createState() => _FavoritesEditorScreenState();
@@ -45,6 +48,11 @@ class _FavoritesEditorScreenState extends ConsumerState<FavoritesEditorScreen> {
   void initState() {
     super.initState();
     _target = widget.initialFolderId;
+    if (widget.startSorting || widget.initialFolderId != null) {
+      _categoryId = VirtualCategory.favorites;
+      _categoryName = 'Favoriten';
+      _narrowCats = false;
+    }
     _load();
   }
 
@@ -114,6 +122,14 @@ class _FavoritesEditorScreenState extends ConsumerState<FavoritesEditorScreen> {
     await ref
         .read(databaseProvider)
         .reorderFavorites(profileId, ContentKind.live, [for (final c in next) '${c.streamId}']);
+  }
+
+  /// Sender aus der gewählten Liste entfernen (er ist danach kein Favorit mehr).
+  Future<void> _remove(LiveChannelRow c) async {
+    final profileId = _profileId;
+    if (profileId == null) return;
+    setState(() => _channels = [for (final x in _channels) if (x.streamId != c.streamId) x]);
+    await ref.read(databaseProvider).removeFavorite(profileId, ContentKind.live, '${c.streamId}');
   }
 
   /// Tippen: in den Ziel-Ordner legen; liegt er schon dort, wieder entfernen.
@@ -209,15 +225,15 @@ class _FavoritesEditorScreenState extends ConsumerState<FavoritesEditorScreen> {
             onReorder: (from, to) => _reorder(shown, from, to),
             itemBuilder: (context, i) {
               final c = shown[i];
-              return ReorderableDelayedDragStartListener(
+              return KeyedSubtree(
                 key: ValueKey(c.streamId),
-                index: i,
                 child: _SortRow(
                   channel: c,
                   index: i,
                   count: shown.length,
                   onUp: () => _reorder(shown, i, i - 1),
                   onDown: () => _reorder(shown, i, i + 2),
+                  onRemove: () => _remove(c),
                 ),
               );
             },
@@ -278,6 +294,41 @@ class _FavoritesEditorScreenState extends ConsumerState<FavoritesEditorScreen> {
                   ),
                 ],
               ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(24, 0, 24, 6),
+                child: Wrap(
+                  spacing: 8,
+                  runSpacing: 6,
+                  children: [
+                    OutlinedButton.icon(
+                      onPressed: () {
+                        setState(() {
+                          _categoryId = VirtualCategory.favorites;
+                          _categoryName = 'Favoriten';
+                          _narrowCats = false;
+                          _query = '';
+                        });
+                        _load();
+                      },
+                      icon: const Icon(Icons.edit_note_rounded),
+                      label: const Text('Liste bearbeiten'),
+                    ),
+                    OutlinedButton.icon(
+                      onPressed: () {
+                        setState(() {
+                          _categoryId = VirtualCategory.all;
+                          _categoryName = 'Alle Sender';
+                          _narrowCats = false;
+                          _query = '';
+                        });
+                        _load();
+                      },
+                      icon: const Icon(Icons.add_circle_outline_rounded),
+                      label: const Text('Sender hinzufügen'),
+                    ),
+                  ],
+                ),
+              ),
               SizedBox(
                 height: 48,
                 child: ListView(
@@ -320,11 +371,12 @@ class _FavoritesEditorScreenState extends ConsumerState<FavoritesEditorScreen> {
                 padding: const EdgeInsets.fromLTRB(24, 6, 24, 8),
                 child: Text(
                   reorderMode
-                      ? 'Reihenfolge von „$targetName“: Sender festhalten und ziehen oder die Pfeile nutzen '
+                      ? '„$targetName“ bearbeiten: am Griff rechts ziehen oder die Pfeile nutzen, mit dem Papierkorb entfernen. '
+                          'Neue Sender: oben „Sender hinzufügen“. Liste oben wählen. '
                           '($inTargetCount drin).'
                       : 'Sender antippen: zu „$targetName“ hinzufügen, nochmal antippen: entfernen '
                           '($inTargetCount drin). Ordner lange drücken: umbenennen oder löschen. '
-                          'Reihenfolge ändern: links „Favoriten“ wählen.',
+                          'Verschieben und löschen: oben „Liste bearbeiten“.',
                   style: const TextStyle(color: RaphlexColors.textSecondary, fontSize: 13),
                 ),
               ),
@@ -470,6 +522,7 @@ class _SortRow extends StatelessWidget {
     required this.count,
     required this.onUp,
     required this.onDown,
+    required this.onRemove,
   });
 
   final LiveChannelRow channel;
@@ -477,6 +530,7 @@ class _SortRow extends StatelessWidget {
   final int count;
   final VoidCallback onUp;
   final VoidCallback onDown;
+  final VoidCallback onRemove;
 
   @override
   Widget build(BuildContext context) {
@@ -514,11 +568,26 @@ class _SortRow extends StatelessWidget {
               icon: const Icon(Icons.keyboard_arrow_up_rounded),
             ),
             IconButton(
+              tooltip: 'Aus der Liste entfernen',
+              onPressed: onRemove,
+              icon: const Icon(Icons.delete_outline_rounded, color: RaphlexColors.warning),
+            ),
+            IconButton(
               tooltip: 'Nach unten',
               onPressed: index < count - 1 ? onDown : null,
               icon: const Icon(Icons.keyboard_arrow_down_rounded),
             ),
-            const Icon(Icons.drag_handle_rounded, color: Colors.white38),
+            // Zum Verschieben anfassen und ziehen (sofort, ohne langes Drücken).
+            ReorderableDragStartListener(
+              index: index,
+              child: const MouseRegion(
+                cursor: SystemMouseCursors.grab,
+                child: Padding(
+                  padding: EdgeInsets.all(8),
+                  child: Icon(Icons.drag_indicator_rounded, color: Colors.white70, size: 28),
+                ),
+              ),
+            ),
           ],
         ),
       ),

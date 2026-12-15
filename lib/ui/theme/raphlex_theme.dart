@@ -6,10 +6,10 @@ import 'package:material_ui/material_ui.dart';
 /// Design-Variante (zur Build-Zeit festgelegt).
 enum SkinVariant { neon, clean, aurora, chill }
 
-/// Look der App. Standard ist der bekannte Skin; ein Test-Build kann mit
-/// `--dart-define=RAPHLEX_SKIN=chill` den ruhigen, warmen Look wählen.
+/// Look der App. Standard ist der ruhige, warme „Chill“-Look; ein Build kann mit
+/// `--dart-define=RAPHLEX_SKIN=aurora` den früheren Aurora-Look wählen.
 const _skinName = String.fromEnvironment('RAPHLEX_SKIN');
-const kSkin = _skinName == 'chill' ? SkinVariant.chill : SkinVariant.aurora;
+const kSkin = _skinName == 'aurora' ? SkinVariant.aurora : SkinVariant.chill;
 
 const _clean = kSkin == SkinVariant.clean;
 const _aurora = kSkin == SkinVariant.aurora;

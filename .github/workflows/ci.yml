@@ -79,12 +79,3 @@ jobs:
           name: raphlex-test-windows
           path: Raphlex-test-windows-x64.zip
           if-no-files-found: error
-      # Zusätzliche Testversion im ruhigen „Chill“-Look (nur zum Ausprobieren, kein Release).
-      - run: flutter build windows --release --dart-define=RAPHLEX_SKIN=chill
-      - shell: pwsh
-        run: Compress-Archive -Path "build\windows\x64\runner\Release\*" -DestinationPath "Raphlex-test-windows-chill-x64.zip"
-      - uses: actions/upload-artifact@v4
-        with:
-          name: raphlex-test-windows-chill
-          path: Raphlex-test-windows-chill-x64.zip
-          if-no-files-found: error
