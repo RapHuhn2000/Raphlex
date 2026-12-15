@@ -123,7 +123,12 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
         children: [
           SafeArea(
             child: ListView(
-              padding: EdgeInsets.fromLTRB(narrow ? 16 : 40, 20, narrow ? 16 : 40, 32),
+              // Auf sehr breiten Fenstern (PC im Vollbild) bleibt der Inhalt mittig und nicht gestreckt.
+              padding: EdgeInsets.fromLTRB(
+                  narrow ? 16 : (width > 1360 ? (width - 1280) / 2 : 40),
+                  20,
+                  narrow ? 16 : (width > 1360 ? (width - 1280) / 2 : 40),
+                  32),
               children: [
                 _Header(
                   profile: profile,
@@ -161,7 +166,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                             ],
                           )
                         : SizedBox(
-                            height: (width * 0.19).clamp(200.0, 300.0),
+                            height: (width * 0.19).clamp(200.0, 260.0),
                             child: Row(
                               children: [
                                 for (var i = 0; i < hero.length; i++) ...[
