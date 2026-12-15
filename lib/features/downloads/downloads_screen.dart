@@ -359,14 +359,12 @@ class _DownloadRow extends StatelessWidget {
     required this.onPlay,
     required this.onToggle,
     required this.onRemove,
-    this.autofocus = false,
   });
 
   final DownloadTask task;
   final VoidCallback? onPlay;
   final VoidCallback? onToggle;
   final VoidCallback onRemove;
-  final bool autofocus;
 
   @override
   Widget build(BuildContext context) {
@@ -382,7 +380,6 @@ class _DownloadRow extends StatelessWidget {
       DownloadStatus.failed => t.error ?? 'Fehlgeschlagen',
     };
     return Focusable(
-      autofocus: autofocus,
       focusScale: 1.02,
       borderRadius: BorderRadius.circular(16),
       onPressed: onPlay ?? onToggle,
