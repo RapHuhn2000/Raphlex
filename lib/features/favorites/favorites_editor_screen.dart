@@ -287,9 +287,20 @@ class _FavoritesEditorScreenState extends ConsumerState<FavoritesEditorScreen> {
                       padding: const EdgeInsets.only(right: 8),
                       child: FilterField(hint: 'Sender suchen …', width: 240, onChanged: _onSearch),
                     ),
-                  Padding(
-                    padding: const EdgeInsets.only(right: 8),
-                    child: OutlinedButton.icon(
+                  FilledButton.icon(
+                    onPressed: () => Navigator.of(context).maybePop(),
+                    icon: const Icon(Icons.check_rounded),
+                    label: const Text('Fertig'),
+                  ),
+                ],
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(24, 0, 24, 6),
+                child: Wrap(
+                  spacing: 8,
+                  runSpacing: 6,
+                  children: [
+                    OutlinedButton.icon(
                       onPressed: () {
                         setState(() {
                           _categoryId = VirtualCategory.favorites;
@@ -302,10 +313,7 @@ class _FavoritesEditorScreenState extends ConsumerState<FavoritesEditorScreen> {
                       icon: const Icon(Icons.edit_note_rounded),
                       label: const Text('Liste bearbeiten'),
                     ),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.only(right: 8),
-                    child: OutlinedButton.icon(
+                    OutlinedButton.icon(
                       onPressed: () {
                         setState(() {
                           _categoryId = VirtualCategory.all;
@@ -318,13 +326,8 @@ class _FavoritesEditorScreenState extends ConsumerState<FavoritesEditorScreen> {
                       icon: const Icon(Icons.add_circle_outline_rounded),
                       label: const Text('Sender hinzufügen'),
                     ),
-                  ),
-                  FilledButton.icon(
-                    onPressed: () => Navigator.of(context).maybePop(),
-                    icon: const Icon(Icons.check_rounded),
-                    label: const Text('Fertig'),
-                  ),
-                ],
+                  ],
+                ),
               ),
               SizedBox(
                 height: 48,
