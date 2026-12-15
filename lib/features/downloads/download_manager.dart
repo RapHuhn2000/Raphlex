@@ -245,7 +245,12 @@ class DownloadController extends Notifier<List<DownloadTask>> {
 
   /// Oberordner auf dem NAS.
   String get nasFolder =>
-      ref.read(sharedPreferencesProvider).getString(kNasFolder) ?? 'Raphlex';
+      ref.read(sharedPreferencesProvider).getString(kNasFolder) ?? 'Downloads';
+
+  Future<void> setNasFolder(String folder) async {
+    await ref.read(sharedPreferencesProvider).setString(kNasFolder, folder.trim());
+    state = [...state];
+  }
 
   Future<void> setTarget(String target) async {
     await ref.read(sharedPreferencesProvider).setString(kTarget, target);
@@ -258,8 +263,9 @@ class DownloadController extends Notifier<List<DownloadTask>> {
     if (id != 'local' && ref.read(nasServersProvider).any((s) => s.id == id)) {
       final base = nasFolder.replaceAll('\\', '/').replaceAll(RegExp(r'^/+|/+$'), '');
       final series = task.title.replaceAll(RegExp(r'[\\/:*?"<>|]+'), ' ').trim();
-      final sub = task.kind == ContentKind.episode ? 'Serien/$series' : 'Filme';
-      return (dir: [if (base.isNotEmpty) base, sub].join('/'), nasId: id);
+      // Filme liegen direkt im gewählten Ordner, Folgen in einem Unterordner je Serie.
+      final dir = [if (base.isNotEmpty) base, if (task.kind == ContentKind.episode) series];
+      return (dir: dir.join('/'), nasId: id);
     }
     return (dir: await currentDirectory(), nasId: null);
   }
