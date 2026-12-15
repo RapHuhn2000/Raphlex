@@ -256,6 +256,11 @@ class DownloadController extends Notifier<List<DownloadTask>> {
   String get _legacyNasBase =>
       ref.read(sharedPreferencesProvider).getString(kNasFolder) ?? 'Raphlex';
 
+  Future<void> setTarget(String target) async {
+    await ref.read(sharedPreferencesProvider).setString(kTarget, target);
+    state = [...state];
+  }
+
   Future<void> setNasFolder({required bool series, required String folder}) async {
     await ref.read(sharedPreferencesProvider).setString(series ? kNasSeries : kNasMovies, folder.trim());
     state = [...state];
