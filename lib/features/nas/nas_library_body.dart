@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -26,6 +28,31 @@ class NasLibraryBody extends ConsumerStatefulWidget {
 
 class _NasLibraryBodyState extends ConsumerState<NasLibraryBody> {
   String _query = '';
+  Timer? _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    // Beim Öffnen und danach alle 3 Minuten prüfen, ob die Mediathek neu eingelesen werden muss.
+    Future.microtask(_autoRefresh);
+    _timer = Timer.periodic(const Duration(minutes: 3), (_) => _autoRefresh());
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _autoRefresh() async {
+    if (!mounted) return;
+    final ctl = ref.read(nasScanProvider.notifier);
+    if (ctl.isScanning(widget.server.id)) return;
+    final lib = await ref.read(nasLibraryProvider(widget.server.id).future);
+    if (!mounted) return;
+    final stale = lib == null || DateTime.now().difference(lib.scannedAt) > const Duration(minutes: 10);
+    if (stale) await ctl.scan(widget.server);
+  }
 
   Future<void> _scan() async {
     final lib = await ref.read(nasScanProvider.notifier).scan(widget.server);

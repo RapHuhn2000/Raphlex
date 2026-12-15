@@ -2,13 +2,20 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../data/db/database.dart';
+import '../../data/db/tables.dart';
 import '../../state/providers.dart';
+import '../../ui/nav.dart';
 import '../../ui/theme/raphlex_theme.dart';
 import '../../ui/widgets/common.dart';
 import '../../ui/widgets/filter_field.dart';
 import '../../ui/widgets/focusable.dart';
+import '../../ui/widgets/hub_chip.dart';
 import '../downloads/storage_dialog.dart';
 import '../nas/nas_server.dart';
+import '../nas/nas_service.dart';
+import '../player/play_item.dart';
+import '../player/player_screen.dart';
+import 'record_now_dialog.dart';
 import 'recordings.dart';
 
 /// Sendung aus dem TV-Guide zur Aufnahme vormerken.
@@ -75,6 +82,45 @@ class RecordingsBody extends ConsumerStatefulWidget {
 
 class _RecordingsBodyState extends ConsumerState<RecordingsBody> {
   String _query = '';
+  RecordingStatus? _status; // null = alle
+
+  /// Spielt eine fertige Aufnahme ab (lokale Datei oder Datei auf dem NAS);
+  /// bei mehreren Teilen (Verbindungsabbruch) als Wiedergabeliste.
+  Future<void> _play(Recording r) async {
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      final items = <PlayItem>[];
+      final server = r.target == 'local'
+          ? null
+          : ref.read(nasServersProvider).where((s) => s.id == r.target).firstOrNull;
+      if (r.target != 'local' && server == null) throw StateError('NAS nicht mehr eingerichtet');
+      for (var i = 0; i < r.files.length; i++) {
+        final file = r.files[i];
+        String url;
+        if (server == null) {
+          url = Uri.file(file).toString();
+        } else {
+          final prefix = '${server.name}/';
+          final path = (file.startsWith(prefix) ? file.substring(prefix.length) : file)
+              .replaceAll('\\', '/')
+              .replaceAll(RegExp(r'^/+'), '');
+          url = await ref.read(nasServiceProvider).streamUrl(server, path);
+        }
+        items.add(PlayItem(
+          url: url,
+          title: r.title,
+          subtitle: r.files.length > 1 ? 'Teil ${i + 1} von ${r.files.length}' : r.channelName,
+          kind: ContentKind.movie,
+          itemId: 'rec-${r.id}-$i',
+          extension: 'ts',
+        ));
+      }
+      if (!mounted) return;
+      pushPage(context, PlayerScreen(queue: PlayQueue(items, 0)));
+    } catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text('Aufnahme lässt sich nicht öffnen: ${recordingErrorText(e)}')));
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -83,7 +129,9 @@ class _RecordingsBodyState extends ConsumerState<RecordingsBody> {
     final byTarget = nas == null ? all : [for (final r in all) if ((r.target != 'local') == nas) r];
     final list = [
       for (final r in byTarget)
-        if (matchesFilter('${r.title} ${r.channelName}', _query)) r
+        if ((_status == null || r.status == _status) &&
+            matchesFilter('${r.title} ${r.channelName}', _query))
+          r
     ];
     final ctrl = ref.read(recordingsProvider.notifier);
     final hasFinished = list.any((r) => !r.isActive);
@@ -99,18 +147,40 @@ class _RecordingsBodyState extends ConsumerState<RecordingsBody> {
             onChanged: (v) => setState(() => _query = v),
           ),
         ),
-        if (hasFinished)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(24, 0, 24, 12),
-            child: Align(
-              alignment: Alignment.centerLeft,
-              child: OutlinedButton.icon(
-                onPressed: ctrl.clearFinished,
-                icon: const Icon(Icons.cleaning_services_rounded),
-                label: const Text('Erledigte entfernen'),
-              ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(24, 0, 24, 12),
+          child: FocusTraversalGroup(
+            child: Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                FilledButton.icon(
+                  onPressed: () => newRecordingMenu(context, ref),
+                  icon: const Icon(Icons.fiber_manual_record_rounded, color: Colors.redAccent),
+                  label: const Text('Neue Aufnahme'),
+                ),
+                for (final (status, label) in const <(RecordingStatus?, String)>[
+                  (null, 'Alle'),
+                  (RecordingStatus.scheduled, 'Geplant'),
+                  (RecordingStatus.recording, 'Läuft'),
+                  (RecordingStatus.done, 'Fertig'),
+                ])
+                  HubChip(
+                    label: label,
+                    selected: _status == status,
+                    onPressed: () => setState(() => _status = status),
+                  ),
+                if (hasFinished)
+                  OutlinedButton.icon(
+                    onPressed: ctrl.clearFinished,
+                    icon: const Icon(Icons.cleaning_services_rounded),
+                    label: const Text('Erledigte entfernen'),
+                  ),
+              ],
             ),
           ),
+        ),
         const Padding(
           padding: EdgeInsets.fromLTRB(24, 0, 24, 12),
           child: Text(
@@ -123,7 +193,9 @@ class _RecordingsBodyState extends ConsumerState<RecordingsBody> {
           child: list.isEmpty
               ? MessageView(
                   icon: Icons.fiber_manual_record_outlined,
-                  message: byTarget.isEmpty ? 'Noch keine Aufnahmen vorgemerkt.' : 'Keine Treffer.',
+                  message: byTarget.isEmpty
+                      ? 'Noch keine Aufnahmen.\nTippe oben auf „Neue Aufnahme“ oder im Live-Player auf „Aufnehmen“.'
+                      : 'Keine Treffer.',
                 )
               : ListView.builder(
                   padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
@@ -132,6 +204,9 @@ class _RecordingsBodyState extends ConsumerState<RecordingsBody> {
                     recording: list[i],
                     autofocus: i == 0,
                     targetLabel: recordingTargetLabel(ref, list[i].target),
+                    onPlay: list[i].status == RecordingStatus.done && list[i].files.isNotEmpty
+                        ? () => _play(list[i])
+                        : null,
                     onCancel: () => ctrl.cancel(list[i].id),
                     onRemove: () => ctrl.remove(list[i].id),
                   ),
@@ -148,8 +223,11 @@ class _RecordingRow extends StatelessWidget {
     required this.targetLabel,
     required this.onCancel,
     required this.onRemove,
+    this.onPlay,
     this.autofocus = false,
   });
+
+  final VoidCallback? onPlay;
 
   final Recording recording;
   final String targetLabel;
@@ -184,7 +262,7 @@ class _RecordingRow extends StatelessWidget {
       child: Focusable(
         autofocus: autofocus,
         focusScale: 1.01,
-        onPressed: r.isActive ? onCancel : onRemove,
+        onPressed: r.isActive ? onCancel : (onPlay ?? onRemove),
         child: Container(
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
@@ -222,8 +300,21 @@ class _RecordingRow extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 12),
-              Text(r.isActive ? 'Abbrechen' : 'Entfernen',
-                  style: const TextStyle(color: RaphlexColors.textSecondary)),
+              if (onPlay != null) ...[
+                const Icon(Icons.play_circle_fill_rounded, size: 34, color: RaphlexColors.accent),
+                const SizedBox(width: 10),
+                Focusable(
+                  borderRadius: BorderRadius.circular(20),
+                  focusScale: 1.12,
+                  onPressed: onRemove,
+                  child: const Padding(
+                    padding: EdgeInsets.all(8),
+                    child: Icon(Icons.delete_outline_rounded, color: RaphlexColors.textSecondary),
+                  ),
+                ),
+              ] else
+                Text(r.isActive ? 'Abbrechen' : 'Entfernen',
+                    style: const TextStyle(color: RaphlexColors.textSecondary)),
             ],
           ),
         ),

@@ -26,6 +26,7 @@ import '../../ui/widgets/net_image.dart';
 import '../downloads/download_manager.dart';
 import '../live/channel_logos.dart';
 import '../live/multiview_screen.dart';
+import '../recordings/record_now_dialog.dart';
 import 'play_item.dart';
 import '../../ui/widgets/tv_text_gate.dart';
 
@@ -1075,6 +1076,13 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
                       label: _hw ? 'HW' : 'SW',
                       onPressed: () => _setHw(!_hw),
                     ),
+                    if (item.channel != null && item.isLive)
+                      _CtrlButton(
+                        icon: Icons.fiber_manual_record_rounded,
+                        label: 'Aufnehmen',
+                        onPressed: () => recordNowDialog(context, ref,
+                            channel: item.channel!, current: _epg.isNotEmpty ? _epg.first : null),
+                      ),
                     if (item.channel != null && item.isLive)
                       _CtrlButton(icon: Icons.star_outline_rounded, label: 'Favorit', onPressed: _toggleFavorite),
                     if (Platform.isAndroid && !isTvDevice(context))

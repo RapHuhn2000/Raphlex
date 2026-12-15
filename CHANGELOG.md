@@ -3,6 +3,19 @@
 Alle wichtigen Änderungen an Raphlex. Downloads gibt es unter
 [Releases](https://github.com/RapHuhn2000/Raphlex/releases).
 
+## [1.9.2] – 2026-12-15
+
+### Behoben
+- **NAS-Downloads:** Nach einer Pause oder einem Abbruch geht ein Download auf dem NAS dort weiter, wo er aufgehört hat, statt von vorn zu beginnen. Das klappt, wenn der Server das Fortsetzen erlaubt, sonst beginnt er neu.
+
+### Neu
+- **Aufnahmen:** Neuer Knopf „Neue Aufnahme“ auf der Aufnahmen-Seite: sofort einen Sender aufnehmen (Sender suchen, bis Sendungsende oder 30 Min bis 3 Std) oder eine Sendung im TV-Guide aussuchen. Dazu Filter Alle, Geplant, Läuft, Fertig.
+- **Live-Player:** Neuer Knopf „Aufnehmen“ startet die Aufnahme des laufenden Senders.
+- **Aufnahmen:** Fertige Aufnahmen lassen sich abspielen (vom Gerät oder vom NAS). Ein Tipp startet die Wiedergabe, das Mülleimer-Symbol entfernt den Eintrag. Bestand die Aufnahme aus mehreren Teilen, laufen sie nacheinander.
+- **Downloads:** Die aktuelle Download-Geschwindigkeit steht bei jedem laufenden Download und oben im Fortschrittsbalken (Summe aller Downloads).
+- **NAS-Downloads:** Zu jedem Download auf dem NAS legt die App das Titelbild daneben, bei Serien als `poster.jpg` im Serienordner. So hat die NAS-Mediathek gleich ein Cover.
+- **NAS-Mediathek:** Sie liest sich selbst neu ein, kurz nach einem fertigen Download, beim Öffnen (wenn der letzte Scan älter als 10 Minuten ist) und danach alle 3 Minuten. Der Knopf „Neu einlesen“ ist nicht mehr nötig.
+
 ## [1.9.0] – 2026-12-15
 
 ### Neu
