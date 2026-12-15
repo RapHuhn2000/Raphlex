@@ -34,6 +34,8 @@ class Recording {
     this.files = const [],
     this.bytes = 0,
     this.error,
+    this.poster,
+    this.note,
   });
 
   final String id;
@@ -53,6 +55,12 @@ class Recording {
   final int bytes;
   final String? error;
 
+  /// Titelbild: Sendungsbild aus dem EPG, sonst das Senderlogo.
+  final String? poster;
+
+  /// Hinweis zur Aufnahme, z. B. wie oft die Verbindung neu aufgebaut werden musste.
+  final String? note;
+
   bool get isActive => status == RecordingStatus.scheduled || status == RecordingStatus.recording;
 
   Recording copyWith({
@@ -60,6 +68,7 @@ class Recording {
     List<String>? files,
     int? bytes,
     String? Function()? error,
+    String? Function()? note,
   }) =>
       Recording(
         id: id,
@@ -74,6 +83,8 @@ class Recording {
         files: files ?? this.files,
         bytes: bytes ?? this.bytes,
         error: error != null ? error() : this.error,
+        poster: poster,
+        note: note != null ? note() : this.note,
       );
 
   Map<String, dynamic> toJson() => {
@@ -89,6 +100,8 @@ class Recording {
         'files': files,
         'bytes': bytes,
         'error': ?error,
+        'poster': ?poster,
+        'note': ?note,
       };
 
   static Recording fromJson(Map<String, dynamic> j) => Recording(
@@ -105,6 +118,8 @@ class Recording {
         files: (j['files'] as List? ?? const []).cast<String>(),
         bytes: (j['bytes'] as num?)?.toInt() ?? 0,
         error: j['error'] as String?,
+        poster: j['poster'] as String?,
+        note: j['note'] as String?,
       );
 }
 
@@ -127,8 +142,9 @@ String recordingFileName(Recording r, {int part = 1}) {
 
 /// Ziel einer Aufnahme: lokal oder NAS.
 abstract class RecordingSink {
-  /// Schreibt [data] nach [name] und liefert den vollständigen Pfad.
-  Future<String> write(String name, Stream<Uint8List> data);
+  /// Schreibt [data] nach [name] und liefert den vollständigen Pfad. Mit [append] wird an
+  /// die vorhandene Datei angehängt (Wiederverbindung während derselben Aufnahme).
+  Future<String> write(String name, Stream<Uint8List> data, {bool append = false});
 }
 
 class LocalRecordingSink implements RecordingSink {
@@ -136,10 +152,10 @@ class LocalRecordingSink implements RecordingSink {
   final String dir;
 
   @override
-  Future<String> write(String name, Stream<Uint8List> data) async {
+  Future<String> write(String name, Stream<Uint8List> data, {bool append = false}) async {
     await Directory(dir).create(recursive: true);
     final path = p.join(dir, name);
-    final out = File(path).openWrite();
+    final out = File(path).openWrite(mode: append ? FileMode.append : FileMode.write);
     try {
       await out.addStream(data);
     } finally {
@@ -156,11 +172,35 @@ class NasRecordingSink implements RecordingSink {
   final String label;
 
   @override
-  Future<String> write(String name, Stream<Uint8List> data) async {
+  Future<String> write(String name, Stream<Uint8List> data, {bool append = false}) async {
     final dir = folder.replaceAll('\\', '/').replaceAll(RegExp(r'^/+|/+$'), '');
     if (dir.isNotEmpty) await pool.mkdir(dir, recursive: true);
     final path = dir.isEmpty ? name : '$dir/$name';
-    await pool.streamWrite(path, data);
+    var offset = 0;
+    if (append && await pool.exists(path)) offset = await pool.fileSize(path);
+    if (offset == 0) {
+      await pool.streamWrite(path, data);
+      return '$label/$path';
+    }
+    // Wiederverbindung: ans Ende der vorhandenen Datei weiterschreiben.
+    final handle = await pool.openFileWrite(path);
+    try {
+      final buffer = BytesBuilder(copy: false);
+      Future<void> flush() async {
+        if (buffer.isEmpty) return;
+        final bytes = buffer.takeBytes();
+        await pool.writeToHandle(handle, bytes, offset: offset);
+        offset += bytes.length;
+      }
+
+      await for (final chunk in data) {
+        buffer.add(chunk);
+        if (buffer.length >= 1024 * 1024) await flush();
+      }
+      await flush();
+    } finally {
+      await pool.closeHandle(handle);
+    }
     return '$label/$path';
   }
 }
@@ -170,7 +210,7 @@ class NasRecordingSink implements RecordingSink {
 class Recorder {
   Recorder({
     Dio? dio,
-    this.retryDelay = const Duration(seconds: 5),
+    this.retryDelay = const Duration(seconds: 2),
     this.stallTimeout = const Duration(seconds: 20),
   })
       : _dio = dio ??
@@ -196,22 +236,26 @@ class Recorder {
     _cancel?.cancel();
   }
 
-  Future<({List<String> files, int bytes})> run({
+  Future<({List<String> files, int bytes, int reconnects, String? lastReason})> run({
     required String url,
     required DateTime until,
     required RecordingSink sink,
     required String Function(int part) fileName,
     void Function(int bytes)? onProgress,
+    void Function(int count, String reason)? onReconnect,
   }) async {
+    var reconnects = 0;
+    String? lastReason;
     final files = <String>[];
     var total = 0;
-    var part = 1;
+    var wrote = false;
     Object? lastError;
     var failures = 0;
     while (!_stopped && DateTime.now().isBefore(until) && failures < 30) {
       final cancel = _cancel = CancelToken();
       final controller = StreamController<Uint8List>();
       var partBytes = 0;
+      String? partReason; // warum diese Verbindung endete (zur Anzeige)
       Timer? endTimer;
       Timer? watchdog;
       var lastData = DateTime.now();
@@ -231,7 +275,10 @@ class Recorder {
         endTimer = Timer(until.difference(DateTime.now()), finish);
         lastData = DateTime.now();
         watchdog = Timer.periodic(stallTimeout ~/ 4, (_) {
-          if (DateTime.now().difference(lastData) > stallTimeout) finish();
+          if (DateTime.now().difference(lastData) > stallTimeout) {
+            partReason ??= 'Keine Daten für ${stallTimeout.inSeconds} s';
+            finish();
+          }
         });
         sub = res.data!.stream.listen(
           (chunk) {
@@ -243,25 +290,34 @@ class Recorder {
           },
           onError: (Object e) {
             lastError = e;
+            partReason ??= 'Stream-Fehler: ${_shortError(e)}';
             finish();
           },
-          onDone: finish,
+          onDone: () {
+            partReason ??= 'Anbieter hat die Verbindung beendet';
+            finish();
+          },
           cancelOnError: true,
         );
-        final path = await sink.write(fileName(part), controller.stream);
+        // Alles landet in einer Datei; nach einer Wiederverbindung wird angehängt.
+        final path = await sink.write(fileName(1), controller.stream, append: wrote);
         if (partBytes > 0) {
-          files.add(path);
-          part++;
+          if (!wrote) files.add(path);
+          wrote = true;
           failures = 0;
         } else {
           failures++;
         }
       } catch (e) {
         if (!_stopped) lastError = e;
+        partReason ??= 'Fehler: ${_shortError(e)}';
         failures++;
         finish();
       }
       if (!_stopped && DateTime.now().isBefore(until)) {
+        reconnects++;
+        lastReason = partReason ?? 'unbekannt';
+        onReconnect?.call(reconnects, lastReason);
         await Future<void>.delayed(retryDelay);
       }
     }
@@ -269,7 +325,12 @@ class Recorder {
     if (files.isEmpty && !_stopped) {
       throw lastError ?? StateError('Keine Daten empfangen');
     }
-    return (files: files, bytes: total);
+    return (files: files, bytes: total, reconnects: reconnects, lastReason: lastReason);
+  }
+
+  static String _shortError(Object e) {
+    final s = e.toString().replaceAll(RegExp(r'\s+'), ' ');
+    return s.length > 80 ? '${s.substring(0, 80)}…' : s;
   }
 }
 
@@ -352,6 +413,7 @@ class RecordingsController extends Notifier<List<Recording>> {
     required String title,
     required DateTime start,
     required DateTime stop,
+    String? poster,
   }) {
     if (isScheduled(streamId, start)) return false;
     final r = Recording(
@@ -363,6 +425,7 @@ class RecordingsController extends Notifier<List<Recording>> {
       start: start,
       stop: stop,
       target: target,
+      poster: poster,
     );
     _set([...state, r]..sort((a, b) => a.start.compareTo(b.start)));
     tick();
@@ -437,7 +500,9 @@ class RecordingsController extends Notifier<List<Recording>> {
         url: url,
         until: until,
         sink: sink,
-        fileName: (part) => recordingFileName(r, part: part + r.files.length),
+        fileName: (_) => recordingFileName(r),
+        onReconnect: (count, reason) => _update(
+            r.id, (x) => x.copyWith(note: () => '$count× neu verbunden, zuletzt: $reason')),
         onProgress: (bytes) {
           if (DateTime.now().difference(lastSave) > const Duration(seconds: 5)) {
             lastSave = DateTime.now();

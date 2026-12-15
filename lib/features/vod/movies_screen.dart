@@ -82,6 +82,7 @@ class _MoviesScreenState extends ConsumerState<MoviesScreen> {
   Widget build(BuildContext context) {
     final categories = ref.watch(categoriesProvider(ContentKind.movie)).value ?? const [];
     final favs = ref.watch(favoriteIdsProvider(ContentKind.movie)).value ?? const {};
+    final progress = ref.watch(posterProgressProvider).value?.movies ?? const <String, double>{};
     return CatalogLayout(
       title: 'Filme',
       categories: categories,
@@ -110,6 +111,7 @@ class _MoviesScreenState extends ConsumerState<MoviesScreen> {
             image: m.icon,
             rating: m.rating,
             favorite: favs.contains('${m.streamId}'),
+            progress: progress['${m.streamId}'],
           ),
       ],
       onItem: (i) => pushPage(context, MovieDetailScreen(movie: _movies[i])),

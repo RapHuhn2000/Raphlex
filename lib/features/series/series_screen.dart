@@ -82,6 +82,7 @@ class _SeriesScreenState extends ConsumerState<SeriesScreen> {
   Widget build(BuildContext context) {
     final categories = ref.watch(categoriesProvider(ContentKind.series)).value ?? const [];
     final favs = ref.watch(favoriteIdsProvider(ContentKind.series)).value ?? const {};
+    final progress = ref.watch(posterProgressProvider).value?.series ?? const <String, double>{};
     return CatalogLayout(
       title: 'Serien',
       categories: categories,
@@ -110,6 +111,7 @@ class _SeriesScreenState extends ConsumerState<SeriesScreen> {
             image: s.cover,
             rating: s.rating,
             favorite: favs.contains('${s.seriesId}'),
+            progress: progress['${s.seriesId}'],
           ),
       ],
       onItem: (i) => pushPage(context, SeriesDetailScreen(series: _series[i])),

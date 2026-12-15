@@ -18,6 +18,7 @@ class Focusable extends StatefulWidget {
     this.onLongPress,
     this.onFocusChange,
     this.focusNode,
+    this.onKey,
     this.autofocus = false,
     this.borderRadius = const BorderRadius.all(Radius.circular(14)),
     this.focusScale = 1.06,
@@ -30,6 +31,9 @@ class Focusable extends StatefulWidget {
   final VoidCallback? onLongPress;
   final ValueChanged<bool>? onFocusChange;
   final FocusNode? focusNode;
+
+  /// Eigene Tastenbehandlung vor der Standard-Navigation (z. B. am Listenende umbrechen).
+  final KeyEventResult Function(KeyEvent event)? onKey;
   final bool autofocus;
   final BorderRadius borderRadius;
   final double focusScale;
@@ -88,7 +92,7 @@ class _FocusableState extends State<Focusable> {
     // Schwache TV-Chips: Rahmen und Schein sofort setzen statt weiche Schatten
     // Bild für Bild zu überblenden – der Fokus folgt der Fernbedienung direkter.
     final tv = isTvDevice(context);
-    return FocusableActionDetector(
+    final detector = FocusableActionDetector(
       focusNode: widget.focusNode,
       autofocus: widget.autofocus,
       actions: _actions,
@@ -133,6 +137,14 @@ class _FocusableState extends State<Focusable> {
           ),
         ),
       ),
+    );
+    if (widget.onKey == null) return detector;
+    // Eltern-Fokus sieht die Tasten zuerst nach dem fokussierten Element (Bubbling).
+    return Focus(
+      canRequestFocus: false,
+      skipTraversal: true,
+      onKeyEvent: (_, e) => widget.onKey!(e),
+      child: detector,
     );
   }
 }

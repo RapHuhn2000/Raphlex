@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:media_kit/media_kit.dart';
@@ -418,7 +419,7 @@ class _LiveTvScreenState extends ConsumerState<LiveTvScreen> {
   }
 }
 
-class _ChannelList extends StatelessWidget {
+class _ChannelList extends StatefulWidget {
   const _ChannelList({
     required this.channels,
     required this.nowNext,
@@ -442,21 +443,53 @@ class _ChannelList extends StatelessWidget {
   final String emptyText;
 
   @override
+  State<_ChannelList> createState() => _ChannelListState();
+}
+
+class _ChannelListState extends State<_ChannelList> {
+  final _scroll = ScrollController();
+  final _firstNode = FocusNode();
+  final _lastNode = FocusNode();
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    _firstNode.dispose();
+    _lastNode.dispose();
+    super.dispose();
+  }
+
+  /// Am Listenende springt „Runter“ zum ersten Sender, am Anfang „Hoch“ zum letzten
+  /// (statt nach links zu den Ordnern zu wechseln).
+  KeyEventResult _wrap(KeyEvent e, {required bool toTop}) {
+    final wanted = toTop ? LogicalKeyboardKey.arrowDown : LogicalKeyboardKey.arrowUp;
+    if (e is! KeyDownEvent || e.logicalKey != wanted) return KeyEventResult.ignored;
+    if (_scroll.hasClients) {
+      _scroll.jumpTo(toTop ? 0 : _scroll.position.maxScrollExtent);
+    }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) (toTop ? _firstNode : _lastNode).requestFocus();
+    });
+    return KeyEventResult.handled;
+  }
+
+  @override
   Widget build(BuildContext context) {
-    if (loading) return const LoadingView();
-    if (channels.isEmpty) {
-      return MessageView(icon: Icons.live_tv_outlined, message: emptyText);
+    if (widget.loading) return const LoadingView();
+    if (widget.channels.isEmpty) {
+      return MessageView(icon: Icons.live_tv_outlined, message: widget.emptyText);
     }
     final now = DateTime.now();
     final tv = isTvDevice(context);
     return FocusTraversalGroup(
       child: ListView.builder(
+        controller: _scroll,
         padding: const EdgeInsets.fromLTRB(8, 4, 16, 24),
-        itemCount: channels.length,
+        itemCount: widget.channels.length,
         itemExtent: 78,
         itemBuilder: (context, i) {
-          final c = channels[i];
-          final programs = c.epgChannelId == null ? null : nowNext[c.epgChannelId];
+          final c = widget.channels[i];
+          final programs = c.epgChannelId == null ? null : widget.nowNext[c.epgChannelId];
           final current =
               programs != null && programs.isNotEmpty && programs.first.start.isBefore(now)
               ? programs.first
@@ -464,13 +497,19 @@ class _ChannelList extends StatelessWidget {
           return Padding(
             padding: const EdgeInsets.symmetric(vertical: 4),
             child: Focusable(
-              autofocus: autofocusFirst && i == 0,
+              focusNode: i == 0
+                  ? _firstNode
+                  : (i == widget.channels.length - 1 ? _lastNode : null),
+              onKey: i == widget.channels.length - 1
+                  ? (e) => _wrap(e, toTop: true)
+                  : (i == 0 ? (e) => _wrap(e, toTop: false) : null),
+              autofocus: tv && widget.autofocusFirst && i == 0,
               focusScale: 1.03,
               onFocusChange: (f) {
-                if (f) onFocused(c);
+                if (f) widget.onFocused(c);
               },
-              onPressed: () => onPressed(i),
-              onLongPress: () => onLongPress(c),
+              onPressed: () => widget.onPressed(i),
+              onLongPress: () => widget.onLongPress(c),
               borderRadius: BorderRadius.circular(12),
               child: Container(
                 color: RaphlexColors.surface,
@@ -548,7 +587,7 @@ class _ChannelList extends StatelessWidget {
                           color: RaphlexColors.textSecondary,
                         ),
                       ),
-                    if (favorites.contains('${c.streamId}'))
+                    if (widget.favorites.contains('${c.streamId}'))
                       const Padding(
                         padding: EdgeInsets.only(left: 8),
                         child: Icon(Icons.star_rounded, size: 20, color: RaphlexColors.warning),

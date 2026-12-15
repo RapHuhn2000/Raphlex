@@ -3,6 +3,27 @@
 Alle wichtigen Änderungen an Raphlex. Downloads gibt es unter
 [Releases](https://github.com/RapHuhn2000/Raphlex/releases).
 
+## [1.9.3] – 2026-12-15
+
+### Neu
+- **Aufnahmen:** Jede Aufnahme zeigt ein Titelbild (das Senderlogo) in der Liste und im Player.
+- **Aufnahmen:** Laufende Aufnahmen zeigen einen Zeitbalken. Fertige zeigen, wie weit du sie gesehen hast („Weiter bei 12:30“), und spielen ab dieser Stelle weiter.
+- **Aufnahmen:** Bricht der Anbieter die Verbindung ab, steht an der Aufnahme, wie oft und warum („3× neu verbunden, zuletzt: Keine Daten für 20 s“). Die App verbindet jetzt nach 2 statt 5 Sekunden neu.
+- **Speicherplatz:** Das Speicherort-Fenster und die NAS-Ansicht zeigen, wie viel auf dem NAS frei ist. Vor einer Aufnahme warnt die App, wenn der Platz knapp wird.
+- **Weiterschauen:** Angefangene Filme und Serien zeigen in den Listen einen Fortschrittsbalken auf dem Cover. Bei Serien gilt der Stand der zuletzt gesehenen Folge.
+- **Nächste Folge:** Am Ende einer Folge erscheint eine Karte mit Titelbild und Countdown („Nächste Folge in 5 s“) mit „Jetzt“ und „Abbrechen“. Die Einstellung „Automatisch nächste Folge“ gilt weiterhin.
+- **Favoriten:** Die Reihenfolge der Sender in Favoriten und eigenen Ordnern lässt sich jetzt selbst festlegen: im Favoriten-Editor links „Favoriten“ wählen, Sender ziehen oder die Pfeile nutzen.
+- **Animationen:** Titelbilder blenden sanft ein, Cover in Filme und Serien bauen sich nacheinander auf, neue Seiten gleiten weich herein.
+- **Player:** Obere und untere Leiste gleiten beim Ein- und Ausblenden weich herein. Pause und Abspielen wechseln mit kleiner Animation.
+
+### Behoben
+- **Aufnahmen:** Eine Sendung ergibt jetzt nur noch eine Datei. Bisher entstand bei jedem Verbindungsabbruch des Senders eine neue Datei, jetzt wird an dieselbe Datei angehängt.
+- **NAS-Mediathek:** Der Aufnahmen-Ordner wird nicht mehr als Filme eingelesen. Aufnahmen erscheinen nur noch unter „Aufnahmen“.
+- **Serien:** Folgen zeigen ihr Titelbild. Die App sucht es in mehreren Feldern des Anbieters, und wenn keines da ist, erscheint das Serienbild statt eines leeren Kastens.
+- **Startseite, Live-TV, Filme und Serien:** Am PC und Handy ist beim Öffnen nicht mehr der erste Eintrag dauerhaft hervorgehoben. Auf dem Fire TV und Android TV bleibt der Fokus wie gewohnt.
+- **Startseite:** Im Vollbild auf dem PC bleibt der Inhalt mittig und wird nicht mehr in die Breite gezogen.
+- **Live-TV:** Am Ende der Senderliste springt „Runter“ wieder zum ersten Sender und am Anfang „Hoch“ zum letzten, statt nach links zu den Ordnern zu wechseln.
+
 ## [1.9.2] – 2026-12-15
 
 ### Behoben

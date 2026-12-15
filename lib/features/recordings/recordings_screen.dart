@@ -9,6 +9,7 @@ import '../../ui/widgets/common.dart';
 import '../../ui/widgets/filter_field.dart';
 import '../../ui/widgets/focusable.dart';
 import '../../ui/widgets/hub_chip.dart';
+import '../../ui/widgets/net_image.dart';
 import '../downloads/storage_dialog.dart';
 import '../nas/nas_server.dart';
 import '../nas/nas_service.dart';
@@ -26,6 +27,10 @@ Future<void> scheduleRecording(
 ) async {
   final profileId = ref.read(activeProfileIdProvider);
   if (profileId == null) return;
+  if (!await confirmEnoughSpace(context, ref, program.stop.difference(program.start)) ||
+      !context.mounted) {
+    return;
+  }
   final ctrl = ref.read(recordingsProvider.notifier);
   final added = ctrl.schedule(
     profileId: profileId,
@@ -34,6 +39,7 @@ Future<void> scheduleRecording(
     title: program.title,
     start: program.start,
     stop: program.stop,
+    poster: channel.icon,
   );
   if (!context.mounted) return;
   final where = recordingTargetLabel(ref, ctrl.target);
@@ -49,6 +55,15 @@ String recordingTargetLabel(WidgetRef ref, String target) {
   final s = ref.read(nasServersProvider).where((s) => s.id == target).firstOrNull;
   return s == null ? 'NAS (nicht mehr vorhanden)' : 'NAS „${s.name}“';
 }
+
+/// Wiedergabestand je Aufnahme (Eintrags-ID → Stand), zum Anzeigen von „Weiter bei …“.
+final _recProgressProvider =
+    FutureProvider.autoDispose<Map<String, WatchProgressRow>>((ref) async {
+  final profileId = ref.watch(activeProfileIdProvider);
+  if (profileId == null) return const {};
+  final rows = await ref.watch(databaseProvider).recordingProgress(profileId);
+  return {for (final r in rows) r.itemId: r};
+});
 
 /// Übersicht der geplanten, laufenden und fertigen Aufnahmen.
 class RecordingsScreen extends StatelessWidget {
@@ -111,11 +126,13 @@ class _RecordingsBodyState extends ConsumerState<RecordingsBody> {
           subtitle: r.files.length > 1 ? 'Teil ${i + 1} von ${r.files.length}' : r.channelName,
           kind: ContentKind.movie,
           itemId: 'rec-${r.id}-$i',
+          poster: r.poster,
           extension: 'ts',
         ));
       }
       if (!mounted) return;
-      pushPage(context, PlayerScreen(queue: PlayQueue(items, 0)));
+      await pushPage(context, PlayerScreen(queue: PlayQueue(items, 0)));
+      if (mounted) ref.invalidate(_recProgressProvider);
     } catch (e) {
       messenger.showSnackBar(SnackBar(content: Text('Aufnahme lässt sich nicht öffnen: ${recordingErrorText(e)}')));
     }
@@ -133,6 +150,7 @@ class _RecordingsBodyState extends ConsumerState<RecordingsBody> {
           r
     ];
     final ctrl = ref.read(recordingsProvider.notifier);
+    final watched = ref.watch(_recProgressProvider).value ?? const <String, WatchProgressRow>{};
     final hasFinished = list.any((r) => !r.isActive);
 
     return Column(
@@ -203,6 +221,7 @@ class _RecordingsBodyState extends ConsumerState<RecordingsBody> {
                     recording: list[i],
                     autofocus: i == 0,
                     targetLabel: recordingTargetLabel(ref, list[i].target),
+                    watched: watched['rec-${list[i].id}-0'],
                     onPlay: list[i].status == RecordingStatus.done && list[i].files.isNotEmpty
                         ? () => _play(list[i])
                         : null,
@@ -216,6 +235,19 @@ class _RecordingsBodyState extends ConsumerState<RecordingsBody> {
   }
 }
 
+/// Wie weit die Sendezeit einer laufenden Aufnahme schon ist (0 bis 1).
+double? _timeRatio(Recording r) {
+  final total = r.stop.difference(r.start).inSeconds;
+  if (total <= 0) return null;
+  return (DateTime.now().difference(r.start).inSeconds / total).clamp(0.0, 1.0);
+}
+
+String _clock(Duration d) {
+  String two(int v) => v.toString().padLeft(2, '0');
+  final h = d.inHours;
+  return h > 0 ? '$h:${two(d.inMinutes % 60)}:${two(d.inSeconds % 60)}' : '${two(d.inMinutes)}:${two(d.inSeconds % 60)}';
+}
+
 class _RecordingRow extends StatelessWidget {
   const _RecordingRow({
     required this.recording,
@@ -223,10 +255,14 @@ class _RecordingRow extends StatelessWidget {
     required this.onCancel,
     required this.onRemove,
     this.onPlay,
+    this.watched,
     this.autofocus = false,
   });
 
   final VoidCallback? onPlay;
+
+  /// Bisheriger Wiedergabestand (nur fertige Aufnahmen).
+  final WatchProgressRow? watched;
 
   final Recording recording;
   final String targetLabel;
@@ -270,6 +306,17 @@ class _RecordingRow extends StatelessWidget {
           ),
           child: Row(
             children: [
+              if (r.poster != null && r.poster!.startsWith('http')) ...[
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(10),
+                  child: SizedBox(
+                    width: 64,
+                    height: 64,
+                    child: NetImage(r.poster, cacheWidth: 128, placeholderIcon: Icons.tv_rounded),
+                  ),
+                ),
+                const SizedBox(width: 12),
+              ],
               Icon(icon, color: color, size: 28),
               const SizedBox(width: 14),
               Expanded(
@@ -290,6 +337,29 @@ class _RecordingRow extends StatelessWidget {
                     const SizedBox(height: 2),
                     Text(status,
                         maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(color: color)),
+                    if (r.status == RecordingStatus.recording) ...[
+                      const SizedBox(height: 6),
+                      LinearProgressIndicator(value: _timeRatio(r), minHeight: 4),
+                    ],
+                    if (watched != null && watched!.durationMs > 0 && r.status == RecordingStatus.done) ...[
+                      const SizedBox(height: 6),
+                      LinearProgressIndicator(
+                        value: (watched!.positionMs / watched!.durationMs).clamp(0.0, 1.0),
+                        minHeight: 4,
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        watched!.positionMs / watched!.durationMs > 0.92
+                            ? 'Gesehen'
+                            : 'Weiter bei ${_clock(Duration(milliseconds: watched!.positionMs))}',
+                        style: const TextStyle(color: RaphlexColors.textSecondary, fontSize: 12),
+                      ),
+                    ],
+                    if (r.note != null)
+                      Text(r.note!,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(color: Colors.orangeAccent, fontSize: 12)),
                     if (r.files.isNotEmpty)
                       Text(r.files.join('\n'),
                           maxLines: 3,

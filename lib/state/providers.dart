@@ -152,6 +152,30 @@ final syncControllerProvider =
 
 // ------------------------------------------------------------ Favoriten etc.
 
+/// Angefangene Filme (`stream-ID → Anteil`) und Serien (`Serien-ID → Anteil der zuletzt
+/// gesehenen Folge`) für die Fortschrittsbalken auf den Covern.
+typedef PosterProgress = ({Map<String, double> movies, Map<String, double> series});
+
+final posterProgressProvider = StreamProvider<PosterProgress>((ref) {
+  final id = ref.watch(activeProfileIdProvider);
+  if (id == null) return Stream.value((movies: const {}, series: const {}));
+  return ref.watch(databaseProvider).watchAllProgress(id).map((rows) {
+    final movies = <String, double>{};
+    final series = <String, double>{};
+    for (final r in rows) {
+      if (r.durationMs <= 0) continue;
+      final ratio = (r.positionMs / r.durationMs).clamp(0.0, 1.0);
+      if (ratio < 0.03 || ratio > 0.92) continue; // nicht angefangen oder fertig
+      if (r.kind == ContentKind.movie) {
+        movies[r.itemId] = ratio;
+      } else if (r.seriesId != null) {
+        series.putIfAbsent('${r.seriesId}', () => ratio); // neueste Folge zuerst
+      }
+    }
+    return (movies: movies, series: series);
+  });
+});
+
 /// Favoriten-IDs des aktiven Profils für eine Inhaltsart.
 final favoriteIdsProvider = StreamProvider.family<Set<String>, int>((ref, kind) {
   final id = ref.watch(activeProfileIdProvider);

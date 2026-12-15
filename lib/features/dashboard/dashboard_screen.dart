@@ -15,16 +15,14 @@ import '../../ui/theme/raphlex_theme.dart';
 import '../../ui/widgets/common.dart';
 import '../../ui/widgets/focusable.dart';
 import '../../ui/widgets/net_image.dart';
+import '../browse/resume.dart';
 import '../epg/epg_guide_screen.dart';
 import '../update/update_dialog.dart';
 import '../live/live_tv_screen.dart';
-import '../player/play_item.dart';
-import '../player/player_screen.dart';
 import '../profiles/profiles_screen.dart';
 import '../recordings/recordings.dart';
 import '../remote/remote_control.dart';
 import '../search/search_screen.dart';
-import '../series/series_detail_screen.dart';
 import '../series/series_screen.dart';
 import '../settings/settings_screen.dart';
 import '../vod/movies_screen.dart';
@@ -70,48 +68,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
     super.dispose();
   }
 
-  Future<void> _resume(WatchProgressRow p) async {
-    final creds = ref.read(activeCredentialsProvider);
-    if (creds == null) return;
-    if (p.kind == ContentKind.movie) {
-      final id = int.tryParse(p.itemId);
-      if (id == null) return;
-      await pushPage(
-        context,
-        PlayerScreen(
-          queue: PlayQueue([
-            PlayItem(
-              url: creds.movieUrl(id, p.extension),
-              title: p.title,
-              kind: ContentKind.movie,
-              itemId: p.itemId,
-              poster: p.poster,
-              extension: p.extension,
-            ),
-          ], 0),
-        ),
-      );
-      return;
-    }
-    final seriesId = p.seriesId;
-    if (seriesId == null) return;
-    final series = await ref.read(databaseProvider).seriesById(widget.profile.id, seriesId);
-    if (series == null || !mounted) return;
-    try {
-      final info = await ref.read(seriesInfoProvider(seriesId).future);
-      if (info == null || !mounted) return;
-      final episode = info.allEpisodes.where((e) => e.id == p.itemId).firstOrNull;
-      if (episode == null) {
-        await pushPage(context, SeriesDetailScreen(series: series));
-      } else {
-        await playEpisode(context, ref, series, info, episode);
-      }
-    } on Object catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
-      }
-    }
-  }
+  Future<void> _resume(WatchProgressRow p) => resumeWatching(context, ref, p, widget.profile.id);
 
   @override
   Widget build(BuildContext context) {
@@ -139,13 +96,39 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
       _TileData('Suche', null, Icons.search_rounded,
           const [Color(0xFF38BDF8), Color(0xFF818CF8)], () => go(const SearchScreen())),
     ];
+    if (kSkin == SkinVariant.chill) {
+      // Harmonische Warmtöne für den Chill-Look.
+      const hero0 = [
+        [Color(0xFFF2A65A), Color(0xFFE5785F)],
+        [Color(0xFFE88FB0), Color(0xFFA77BD1)],
+        [Color(0xFF8FCBB0), Color(0xFF5FA79A)],
+      ];
+      const small0 = [
+        [Color(0xFFF5C26B), Color(0xFFF2A65A)],
+        [Color(0xFFA78BFA), Color(0xFF7F72D6)],
+        [Color(0xFFE8A0C0), Color(0xFFC779A8)],
+      ];
+      for (var i = 0; i < hero.length; i++) {
+        final h = hero[i];
+        hero[i] = _TileData(h.label, h.subtitle, h.icon, hero0[i], h.onPressed);
+      }
+      for (var i = 0; i < small.length; i++) {
+        final s = small[i];
+        small[i] = _TileData(s.label, s.subtitle, s.icon, small0[i], s.onPressed);
+      }
+    }
 
     return Scaffold(
       body: Stack(
         children: [
           SafeArea(
             child: ListView(
-              padding: EdgeInsets.fromLTRB(narrow ? 16 : 40, 20, narrow ? 16 : 40, 32),
+              // Auf sehr breiten Fenstern (PC im Vollbild) bleibt der Inhalt mittig und nicht gestreckt.
+              padding: EdgeInsets.fromLTRB(
+                  narrow ? 16 : (width > 1360 ? (width - 1280) / 2 : 40),
+                  20,
+                  narrow ? 16 : (width > 1360 ? (width - 1280) / 2 : 40),
+                  32),
               children: [
                 _Header(
                   profile: profile,
@@ -177,18 +160,18 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                                   padding: const EdgeInsets.only(bottom: 12),
                                   child: SizedBox(
                                     height: 108,
-                                    child: _HeroTile(data: hero[i], autofocus: i == 0, compact: true),
+                                    child: _HeroTile(data: hero[i], autofocus: i == 0 && isTvDevice(context), compact: true),
                                   ),
                                 ),
                             ],
                           )
                         : SizedBox(
-                            height: (width * 0.19).clamp(200.0, 300.0),
+                            height: (width * 0.19).clamp(200.0, 260.0),
                             child: Row(
                               children: [
                                 for (var i = 0; i < hero.length; i++) ...[
                                   if (i > 0) const SizedBox(width: 20),
-                                  Expanded(child: _HeroTile(data: hero[i], autofocus: i == 0)),
+                                  Expanded(child: _HeroTile(data: hero[i], autofocus: i == 0 && isTvDevice(context))),
                                 ],
                               ],
                             ),

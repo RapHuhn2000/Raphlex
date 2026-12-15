@@ -175,6 +175,22 @@ class AppDatabase extends _$AppDatabase {
     return q.map((r) => r.readTable(liveChannels)).get();
   }
 
+  /// Legt die Reihenfolge der Favoriten fest: [itemIds] wird der Reihe nach
+  /// über das Hinzufügedatum gespeichert (die Listen sortieren danach). Neu
+  /// hinzugefügte Favoriten landen dadurch hinten.
+  Future<void> reorderFavorites(int profileId, int kind, List<String> itemIds) =>
+      transaction(() async {
+        final base = DateTime.utc(2000, 1, 1);
+        for (var i = 0; i < itemIds.length; i++) {
+          await (update(favorites)
+                ..where((f) =>
+                    f.profileId.equals(profileId) &
+                    f.kind.equals(kind) &
+                    f.itemId.equals(itemIds[i])))
+              .write(FavoritesCompanion(addedAt: Value(base.add(Duration(seconds: i)))));
+        }
+      });
+
   Future<LiveChannelRow?> liveChannel(int profileId, int streamId) =>
       (select(liveChannels)
             ..where((c) =>
@@ -594,6 +610,19 @@ class AppDatabase extends _$AppDatabase {
           .watch()
           .map((rows) => {for (final r in rows) r.itemId: r});
 
+  /// Alle Wiedergabestände eines Profils (für Fortschrittsbalken in den Listen).
+  Stream<List<WatchProgressRow>> watchAllProgress(int profileId) =>
+      (select(watchProgress)
+            ..where((w) => w.profileId.equals(profileId))
+            ..orderBy([(w) => OrderingTerm.desc(w.updatedAt)]))
+          .watch();
+
+  /// Wiedergabestand der Aufnahmen (Eintrags-ID beginnt mit `rec-`).
+  Future<List<WatchProgressRow>> recordingProgress(int profileId) =>
+      (select(watchProgress)
+            ..where((w) => w.profileId.equals(profileId) & w.itemId.like('rec-%')))
+          .get();
+
   Future<void> deleteProgress(int profileId, int kind, String itemId) =>
       (delete(watchProgress)
             ..where((w) =>
@@ -615,6 +644,7 @@ class AppDatabase extends _$AppDatabase {
       final result = <WatchProgressRow>[];
       for (final r in rows) {
         if (r.durationMs <= 0) continue;
+        if (r.itemId.startsWith('rec-')) continue; // Aufnahmen haben ihre eigene Liste
         final ratio = r.positionMs / r.durationMs;
         if (ratio < 0.05 || ratio > 0.92) continue;
         if (r.seriesId != null && !seenSeries.add(r.seriesId!)) continue;
