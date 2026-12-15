@@ -124,6 +124,14 @@ class _FavoritesEditorScreenState extends ConsumerState<FavoritesEditorScreen> {
         .reorderFavorites(profileId, ContentKind.live, [for (final c in next) '${c.streamId}']);
   }
 
+  /// Sender aus der gewählten Liste entfernen (er ist danach kein Favorit mehr).
+  Future<void> _remove(LiveChannelRow c) async {
+    final profileId = _profileId;
+    if (profileId == null) return;
+    setState(() => _channels = [for (final x in _channels) if (x.streamId != c.streamId) x]);
+    await ref.read(databaseProvider).removeFavorite(profileId, ContentKind.live, '${c.streamId}');
+  }
+
   /// Tippen: in den Ziel-Ordner legen; liegt er schon dort, wieder entfernen.
   Future<void> _toggle(LiveChannelRow c, Map<String, int?> favs) async {
     final profileId = _profileId;
@@ -225,6 +233,7 @@ class _FavoritesEditorScreenState extends ConsumerState<FavoritesEditorScreen> {
                   count: shown.length,
                   onUp: () => _reorder(shown, i, i - 1),
                   onDown: () => _reorder(shown, i, i + 2),
+                  onRemove: () => _remove(c),
                 ),
               );
             },
@@ -290,8 +299,24 @@ class _FavoritesEditorScreenState extends ConsumerState<FavoritesEditorScreen> {
                         });
                         _load();
                       },
-                      icon: const Icon(Icons.swap_vert_rounded),
-                      label: const Text('Sortieren'),
+                      icon: const Icon(Icons.edit_note_rounded),
+                      label: const Text('Liste bearbeiten'),
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: OutlinedButton.icon(
+                      onPressed: () {
+                        setState(() {
+                          _categoryId = VirtualCategory.all;
+                          _categoryName = 'Alle Sender';
+                          _narrowCats = false;
+                          _query = '';
+                        });
+                        _load();
+                      },
+                      icon: const Icon(Icons.add_circle_outline_rounded),
+                      label: const Text('Sender hinzufügen'),
                     ),
                   ),
                   FilledButton.icon(
@@ -343,11 +368,12 @@ class _FavoritesEditorScreenState extends ConsumerState<FavoritesEditorScreen> {
                 padding: const EdgeInsets.fromLTRB(24, 6, 24, 8),
                 child: Text(
                   reorderMode
-                      ? 'Reihenfolge von „$targetName“: am Griff rechts ziehen oder die Pfeile nutzen. Liste oben wählen. '
+                      ? '„$targetName“ bearbeiten: am Griff rechts ziehen oder die Pfeile nutzen, mit dem Papierkorb entfernen. '
+                          'Neue Sender: oben „Sender hinzufügen“. Liste oben wählen. '
                           '($inTargetCount drin).'
                       : 'Sender antippen: zu „$targetName“ hinzufügen, nochmal antippen: entfernen '
                           '($inTargetCount drin). Ordner lange drücken: umbenennen oder löschen. '
-                          'Reihenfolge ändern: links „Favoriten“ wählen.',
+                          'Verschieben und löschen: oben „Liste bearbeiten“.',
                   style: const TextStyle(color: RaphlexColors.textSecondary, fontSize: 13),
                 ),
               ),
@@ -493,6 +519,7 @@ class _SortRow extends StatelessWidget {
     required this.count,
     required this.onUp,
     required this.onDown,
+    required this.onRemove,
   });
 
   final LiveChannelRow channel;
@@ -500,6 +527,7 @@ class _SortRow extends StatelessWidget {
   final int count;
   final VoidCallback onUp;
   final VoidCallback onDown;
+  final VoidCallback onRemove;
 
   @override
   Widget build(BuildContext context) {
@@ -535,6 +563,11 @@ class _SortRow extends StatelessWidget {
               tooltip: 'Nach oben',
               onPressed: index > 0 ? onUp : null,
               icon: const Icon(Icons.keyboard_arrow_up_rounded),
+            ),
+            IconButton(
+              tooltip: 'Aus der Liste entfernen',
+              onPressed: onRemove,
+              icon: const Icon(Icons.delete_outline_rounded, color: RaphlexColors.warning),
             ),
             IconButton(
               tooltip: 'Nach unten',

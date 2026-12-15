@@ -5,8 +5,9 @@ Alle wichtigen Änderungen an Raphlex. Downloads gibt es unter
 
 ## [1.9.4] – 2026-12-15
 
-### Behoben
-- **Favoriten:** Das Sortieren der Sender ist leichter zu finden. Der Favoriten-Editor hat einen Knopf „Sortieren“ und öffnet beim Start aus der Favoritenliste direkt die Sortieransicht. Sender lassen sich am Griff rechts sofort ziehen, ohne langes Drücken.
+### Neu
+- **Neuer Look „Chill“:** Warme, ruhige Farben mit tiefem Pflaumenlila, Bernstein, Rosé und Lavendel, cremefarbener Schrift und sanften Lichtern im Hintergrund. Die Startseiten-Kacheln passen sich an. Das Layout bleibt gleich.
+- **Favoriten-Listen bearbeiten:** Im Favoriten-Editor gibt es „Liste bearbeiten“ (Sender am Griff ziehen oder mit den Pfeilen verschieben, mit dem Papierkorb entfernen) und „Sender hinzufügen“. Aus Live-TV in einer Favoritenliste oder einem Ordner öffnet der Editor direkt die Listenansicht.
 
 ## [1.9.3] – 2026-12-15
 
