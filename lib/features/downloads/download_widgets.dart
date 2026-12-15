@@ -1,26 +1,102 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../data/db/tables.dart';
 import '../../state/providers.dart';
 import '../../ui/theme/raphlex_theme.dart';
 import '../../ui/widgets/common.dart';
 import '../../ui/widgets/detail_scaffold.dart';
 import '../../ui/widgets/focusable.dart';
+import '../../ui/widgets/hub_chip.dart';
+import '../nas/nas_server.dart';
 import '../player/play_item.dart';
 import 'download_manager.dart';
 
 /// Startet/pausiert/setzt einen Download für [item] fort (Toggle-Logik für Buttons).
-void toggleDownload(WidgetRef ref, PlayItem item, DownloadTask? task) {
+Future<void> toggleDownload(
+    BuildContext context, WidgetRef ref, PlayItem item, DownloadTask? task) async {
   final c = ref.read(downloadsProvider.notifier);
   final profileId = ref.read(activeProfileIdProvider);
   if (profileId == null) return;
   if (task == null) {
+    if (!await chooseDownloadTarget(context, ref, series: item.kind == ContentKind.episode)) return;
     c.enqueue(DownloadTask.fromPlayItem(profileId, item));
   } else if (task.isActive) {
     c.pause(task);
   } else if (!task.isDone) {
     c.resume(task);
   }
+}
+
+/// Fragt vor einem neuen Download, ob er lokal oder aufs NAS soll. Ohne eingerichtetes NAS
+/// oder bei „Nicht mehr fragen“ geht es sofort weiter. Der NAS-Ordner kommt aus den
+/// Speicherort-Einstellungen. Gibt false zurück, wenn abgebrochen wurde.
+Future<bool> chooseDownloadTarget(BuildContext context, WidgetRef ref, {required bool series}) async {
+  final servers = ref.read(nasServersProvider);
+  final c = ref.read(downloadsProvider.notifier);
+  if (servers.isEmpty || !c.askTarget) return true;
+  final folder = (series ? c.nasSeriesFolder : c.nasMovieFolder)
+      .replaceAll('\\', '/')
+      .replaceAll(RegExp(r'^/+|/+$'), '');
+  var remember = false;
+  final choice = await showDialog<String>(
+    context: context,
+    builder: (ctx) => StatefulBuilder(
+      builder: (ctx, setState) => AlertDialog(
+        title: const Text('Wohin herunterladen?'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Wrap(
+              spacing: 10,
+              runSpacing: 10,
+              children: [
+                HubChip(
+                  icon: Icons.smartphone_rounded,
+                  label: 'Dieses Gerät',
+                  selected: c.target == 'local',
+                  big: true,
+                  autofocus: c.target == 'local' || !servers.any((s) => s.id == c.target),
+                  onPressed: () => Navigator.pop(ctx, 'local'),
+                ),
+                for (final s in servers)
+                  HubChip(
+                    icon: Icons.dns_rounded,
+                    label: s.label,
+                    selected: c.target == s.id,
+                    big: true,
+                    autofocus: c.target == s.id,
+                    onPressed: () => Navigator.pop(ctx, s.id),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 14),
+            Text(
+              'Auf dem NAS: ${folder.isEmpty ? 'Hauptordner' : folder}'
+              '${series ? ' (je Serie ein Unterordner)' : ''}\n'
+              'Den Ordner änderst du über das Ordner-Symbol bei den Downloads.',
+              style: const TextStyle(color: RaphlexColors.textSecondary, fontSize: 13),
+            ),
+            const SizedBox(height: 14),
+            HubChip(
+              icon: remember ? Icons.check_box_rounded : Icons.check_box_outline_blank_rounded,
+              label: 'Auswahl merken, nicht mehr fragen',
+              selected: remember,
+              onPressed: () => setState(() => remember = !remember),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Abbrechen')),
+        ],
+      ),
+    ),
+  );
+  if (choice == null) return false;
+  await c.setTarget(choice);
+  if (remember) await c.setAskTarget(false);
+  return true;
 }
 
 String downloadLabel(DownloadTask? t) {
@@ -64,7 +140,7 @@ class DownloadPill extends ConsumerWidget {
     return ActionPill(
       icon: downloadIcon(task),
       label: '${downloadLabel(task)}$size',
-      onPressed: task?.isDone == true ? null : () => toggleDownload(ref, item, task),
+      onPressed: task?.isDone == true ? null : () => toggleDownload(context, ref, item, task),
     );
   }
 }
@@ -117,12 +193,13 @@ class SeasonDownloadPill extends ConsumerWidget {
               : 'Staffel $season herunterladen$size',
       onPressed: complete || profileId == null
           ? null
-          : () {
+          : () async {
               final c = ref.read(downloadsProvider.notifier);
               final wanted = [for (final i in items) DownloadTask.fromPlayItem(profileId, i)];
               if (active > 0) {
                 c.pauseAll({for (final t in wanted) t.key});
               } else {
+                if (!await chooseDownloadTarget(context, ref, series: true)) return;
                 c.enqueueAll(wanted);
               }
             },
@@ -141,12 +218,14 @@ class DownloadIconButton extends ConsumerWidget {
     final profileId = ref.watch(activeProfileIdProvider);
     final task = ref.watch(downloadsProvider).forItem(profileId, item.kind, item.itemId);
     final p = task?.status == DownloadStatus.running ? task!.progress : null;
-    return Tooltip(
+    // Größe: beim fertigen/laufenden Download bekannt, sonst beim Server erfragen.
+    final bytes = task != null && task.total > 0 ? task.total : ref.watch(fileSizeProvider(item.url)).value;
+    final button = Tooltip(
       message: downloadLabel(task),
       child: Focusable(
         borderRadius: BorderRadius.circular(24),
         focusScale: 1.12,
-        onPressed: task?.isDone == true ? null : () => toggleDownload(ref, item, task),
+        onPressed: task?.isDone == true ? null : () => toggleDownload(context, ref, item, task),
         child: SizedBox(
           width: 44,
           height: 44,
@@ -173,6 +252,16 @@ class DownloadIconButton extends ConsumerWidget {
           ),
         ),
       ),
+    );
+    if (bytes == null || bytes <= 0) return button;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(formatBytes(bytes),
+            style: const TextStyle(color: RaphlexColors.textSecondary, fontSize: 12)),
+        const SizedBox(width: 6),
+        button,
+      ],
     );
   }
 }

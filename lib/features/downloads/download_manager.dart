@@ -220,6 +220,7 @@ class DownloadController extends Notifier<List<DownloadTask>> {
   static const kCustomDir = 'downloads.dir';
   static const kTarget = 'downloads.target';
   static const kNasFolder = 'downloads.nasFolder'; // bis 1.8.1: ein Oberordner
+  static const kAskTarget = 'downloads.askTarget';
   static const kNasMovies = 'downloads.nasMovies';
   static const kNasSeries = 'downloads.nasSeries';
 
@@ -255,6 +256,14 @@ class DownloadController extends Notifier<List<DownloadTask>> {
 
   String get _legacyNasBase =>
       ref.read(sharedPreferencesProvider).getString(kNasFolder) ?? 'Raphlex';
+
+  /// Vor dem Herunterladen fragen, ob lokal oder aufs NAS (nur wenn ein NAS eingerichtet ist).
+  bool get askTarget => ref.read(sharedPreferencesProvider).getBool(kAskTarget) ?? true;
+
+  Future<void> setAskTarget(bool value) async {
+    await ref.read(sharedPreferencesProvider).setBool(kAskTarget, value);
+    state = [...state];
+  }
 
   Future<void> setTarget(String target) async {
     await ref.read(sharedPreferencesProvider).setString(kTarget, target);
