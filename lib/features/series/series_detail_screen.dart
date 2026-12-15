@@ -255,7 +255,10 @@ class _EpisodeTile extends StatelessWidget {
                   child: Stack(
                     fit: StackFit.expand,
                     children: [
-                      NetImage(episode.image ?? fallbackImage, cacheWidth: 200, placeholderIcon: Icons.play_circle_outline),
+                      NetImage(episode.image ?? fallbackImage,
+                          // Lädt das Folgenbild nicht, erscheint das Serienbild statt des Platzhalters.
+                          fallbackUrl: fallbackImage,
+                          cacheWidth: 200, placeholderIcon: Icons.play_circle_outline),
                       if (ratio != null)
                         Positioned(
                           left: 0,
