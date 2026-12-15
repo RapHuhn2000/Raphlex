@@ -311,3 +311,19 @@ class SmbNasFs implements NasFs {
     return utf8.decode(await _pool.readFile(path), allowMalformed: true);
   }
 }
+
+/// Freier und gesamter Speicher der Freigabe (Byte), `null` wenn nicht abfragbar.
+final nasFreeSpaceProvider =
+    FutureProvider.autoDispose.family<({int free, int total})?, String>((ref, serverId) async {
+  final server = ref.watch(nasServersProvider).where((s) => s.id == serverId).firstOrNull;
+  if (server == null) return null;
+  try {
+    final pool = await ref.read(nasServiceProvider).pool(server);
+    final v = await pool.statvfs('');
+    final unit = v.fragmentSize > 0 ? v.fragmentSize : v.blockSize;
+    if (unit <= 0 || v.totalBlocks <= 0) return null;
+    return (free: v.availableBlocks * unit, total: v.totalBlocks * unit);
+  } catch (_) {
+    return null;
+  }
+});

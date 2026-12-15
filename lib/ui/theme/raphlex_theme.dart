@@ -384,7 +384,7 @@ class _BackdropFadeTransitionsBuilder extends PageTransitionsBuilder {
   const _BackdropFadeTransitionsBuilder();
 
   @override
-  Duration get transitionDuration => const Duration(milliseconds: 220);
+  Duration get transitionDuration => const Duration(milliseconds: 280);
 
   @override
   Duration get reverseTransitionDuration => const Duration(milliseconds: 220);
@@ -399,11 +399,23 @@ class _BackdropFadeTransitionsBuilder extends PageTransitionsBuilder {
   ) {
     return FadeTransition(
       opacity: animation.drive(CurveTween(curve: const Interval(0.35, 1, curve: Curves.easeOut))),
-      child: FadeTransition(
-        opacity: secondaryAnimation.drive(
-          Tween<double>(begin: 1, end: 0).chain(CurveTween(curve: const Interval(0, 0.35))),
+      // Neue Seite gleitet beim Einblenden minimal von unten und wächst auf Normalgröße.
+      child: SlideTransition(
+        position: animation.drive(
+          Tween<Offset>(begin: const Offset(0, 0.02), end: Offset.zero)
+              .chain(CurveTween(curve: Curves.easeOutCubic)),
         ),
-        child: child,
+        child: ScaleTransition(
+          scale: animation.drive(
+            Tween<double>(begin: 0.985, end: 1).chain(CurveTween(curve: Curves.easeOutCubic)),
+          ),
+          child: FadeTransition(
+            opacity: secondaryAnimation.drive(
+              Tween<double>(begin: 1, end: 0).chain(CurveTween(curve: const Interval(0, 0.35))),
+            ),
+            child: child,
+          ),
+        ),
       ),
     );
   }

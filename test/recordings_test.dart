@@ -71,12 +71,9 @@ void main() {
       sink: LocalRecordingSink(dir.path),
       fileName: (part) => recordingFileName(_rec(), part: part),
     );
-    expect(result.files, hasLength(2));
-    var sum = 0;
-    for (final f in result.files) {
-      sum += await File(f).length();
-    }
-    expect(sum, result.bytes);
+    // Auch nach Wiederverbindungen bleibt es eine Datei.
+    expect(result.files, hasLength(1));
+    expect(await File(result.files.single).length(), result.bytes);
     expect(result.bytes, greaterThan(10 * 1024));
   });
 

@@ -289,7 +289,11 @@ class _Nfo {
 // Scanner
 
 class NasScanner {
-  NasScanner(this.fs, {this.onProgress, this.maxDepth = 8});
+  NasScanner(this.fs, {this.onProgress, this.maxDepth = 8, this.skipFolders = const {}});
+
+  /// Ordner (Pfad ab der Freigabe, klein geschrieben), die nicht eingelesen werden,
+  /// z. B. der Aufnahmen-Ordner: Aufnahmen gehören nicht zu den Filmen.
+  final Set<String> skipFolders;
 
   final NasFs fs;
   final void Function(int videosFound, String currentFolder)? onProgress;
@@ -368,6 +372,7 @@ class NasScanner {
     onProgress?.call(_found, dir);
     if (depth >= maxDepth) return;
     for (final e in entries.where((e) => e.isDirectory)) {
+      if (skipFolders.contains(_join(dir, e.name).toLowerCase())) continue;
       try {
         await _walk(_join(dir, e.name), depth + 1, out);
       } catch (_) {

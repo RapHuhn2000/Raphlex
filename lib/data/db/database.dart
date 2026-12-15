@@ -594,6 +594,19 @@ class AppDatabase extends _$AppDatabase {
           .watch()
           .map((rows) => {for (final r in rows) r.itemId: r});
 
+  /// Alle Wiedergabestände eines Profils (für Fortschrittsbalken in den Listen).
+  Stream<List<WatchProgressRow>> watchAllProgress(int profileId) =>
+      (select(watchProgress)
+            ..where((w) => w.profileId.equals(profileId))
+            ..orderBy([(w) => OrderingTerm.desc(w.updatedAt)]))
+          .watch();
+
+  /// Wiedergabestand der Aufnahmen (Eintrags-ID beginnt mit `rec-`).
+  Future<List<WatchProgressRow>> recordingProgress(int profileId) =>
+      (select(watchProgress)
+            ..where((w) => w.profileId.equals(profileId) & w.itemId.like('rec-%')))
+          .get();
+
   Future<void> deleteProgress(int profileId, int kind, String itemId) =>
       (delete(watchProgress)
             ..where((w) =>
@@ -615,6 +628,7 @@ class AppDatabase extends _$AppDatabase {
       final result = <WatchProgressRow>[];
       for (final r in rows) {
         if (r.durationMs <= 0) continue;
+        if (r.itemId.startsWith('rec-')) continue; // Aufnahmen haben ihre eigene Liste
         final ratio = r.positionMs / r.durationMs;
         if (ratio < 0.05 || ratio > 0.92) continue;
         if (r.seriesId != null && !seenSeries.add(r.seriesId!)) continue;

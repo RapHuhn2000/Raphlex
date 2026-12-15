@@ -10,8 +10,39 @@ import '../../ui/widgets/focusable.dart';
 import '../../ui/widgets/hub_chip.dart';
 import '../../ui/widgets/tv_text_gate.dart';
 import '../epg/epg_guide_screen.dart';
+import '../nas/nas_service.dart';
 import 'recordings.dart';
 import 'recordings_screen.dart';
+
+/// Warnt vor einer Aufnahme, wenn auf dem NAS-Ziel wohl zu wenig Platz frei ist.
+/// Schätzung: etwa 45 MB pro Minute (HD-Stream mit ca. 6 MBit/s). Lokal wird nicht geprüft.
+/// Gibt false zurück, wenn der Nutzer abbricht.
+Future<bool> confirmEnoughSpace(BuildContext context, WidgetRef ref, Duration length) async {
+  final target = ref.read(recordingsProvider.notifier).target;
+  if (target == 'local') return true;
+  final free = (await ref.read(nasFreeSpaceProvider(target).future))?.free;
+  if (free == null || !context.mounted) return true;
+  final need = (length.inSeconds / 60 * 45 * 1024 * 1024).round();
+  if (free > need * 1.3) return true;
+  final ok = await showDialog<bool>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      title: const Text('Wenig Speicher auf dem NAS'),
+      content: Text(
+        'Frei sind nur noch ${formatBytes(free)}. Die Aufnahme braucht etwa ${formatBytes(need)}.',
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Abbrechen')),
+        FilledButton(
+          autofocus: true,
+          onPressed: () => Navigator.pop(ctx, true),
+          child: const Text('Trotzdem aufnehmen'),
+        ),
+      ],
+    ),
+  );
+  return ok == true;
+}
 
 /// Startet sofort eine Aufnahme von [channel]: bis zum Ende der laufenden Sendung
 /// ([current], falls bekannt) oder für eine gewählte Dauer.
@@ -75,6 +106,7 @@ Future<void> recordNowDialog(
     ),
   );
   if (stop == null || !context.mounted) return;
+  if (!await confirmEnoughSpace(context, ref, stop.difference(now)) || !context.mounted) return;
   final ctrl = ref.read(recordingsProvider.notifier);
   final title = running ? current.title : '${channel.name} (Live)';
   final added = ctrl.schedule(
@@ -84,6 +116,7 @@ Future<void> recordNowDialog(
     title: title,
     start: now,
     stop: stop,
+    poster: channel.icon,
   );
   ScaffoldMessenger.of(context).showSnackBar(SnackBar(
     content: Text(added

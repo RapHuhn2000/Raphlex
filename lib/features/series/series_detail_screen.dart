@@ -199,6 +199,7 @@ class _SeriesDetailScreenState extends ConsumerState<SeriesDetailScreen> {
                       for (final e in info.seasons[season] ?? const <XtreamEpisode>[])
                         _EpisodeTile(
                           episode: e,
+                          fallbackImage: s.cover,
                           progress: progress[e.id],
                           download: switch (ref.watch(activeCredentialsProvider)) {
                             final c? => DownloadIconButton(item: episodeItem(c, s, e)),
@@ -217,12 +218,19 @@ class _SeriesDetailScreenState extends ConsumerState<SeriesDetailScreen> {
 
 class _EpisodeTile extends StatelessWidget {
   const _EpisodeTile(
-      {required this.episode, required this.progress, required this.onPressed, this.download});
+      {required this.episode,
+      required this.progress,
+      required this.onPressed,
+      this.download,
+      this.fallbackImage});
 
   final XtreamEpisode episode;
   final WatchProgressRow? progress;
   final VoidCallback onPressed;
   final Widget? download;
+
+  /// Bild der Serie, wenn der Anbieter kein Folgenbild liefert.
+  final String? fallbackImage;
 
   @override
   Widget build(BuildContext context) {
@@ -247,7 +255,7 @@ class _EpisodeTile extends StatelessWidget {
                   child: Stack(
                     fit: StackFit.expand,
                     children: [
-                      NetImage(episode.image, cacheWidth: 200, placeholderIcon: Icons.play_circle_outline),
+                      NetImage(episode.image ?? fallbackImage, cacheWidth: 200, placeholderIcon: Icons.play_circle_outline),
                       if (ratio != null)
                         Positioned(
                           left: 0,

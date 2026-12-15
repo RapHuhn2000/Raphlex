@@ -71,6 +71,10 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
   late int _index;
   int? _previousIndex;
 
+  /// Sekunden bis zur nächsten Folge (null = kein Countdown).
+  int? _nextIn;
+  Timer? _nextTimer;
+
   final _rootFocus = FocusNode(debugLabel: 'player-root');
   final _playButtonFocus = FocusNode(debugLabel: 'player-play');
   final _barFocus = FocusNode(debugLabel: 'player-bar');
@@ -170,6 +174,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
     _hideTimer?.cancel();
     _progressTimer?.cancel();
     _epgTimer?.cancel();
+    _nextTimer?.cancel();
     _gestureTimer?.cancel();
     _volumeTimer?.cancel();
     for (final s in _subs) {
@@ -197,7 +202,9 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
       await _saveProgress();
       if (_item.isLive) _previousIndex = _index;
     }
+    _nextTimer?.cancel();
     setState(() {
+      _nextIn = null;
       _index = index;
       _error = null;
       _epg = const [];
@@ -290,10 +297,37 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
     if (item.kind == ContentKind.episode &&
         autoNext &&
         _index + 1 < widget.queue.items.length) {
-      _open(_index + 1, start: Duration.zero);
+      _startNextCountdown();
     } else {
       Navigator.maybePop(context);
     }
+  }
+
+  void _startNextCountdown() {
+    _nextTimer?.cancel();
+    setState(() => _nextIn = 5);
+    _nextTimer = Timer.periodic(const Duration(seconds: 1), (t) {
+      final left = (_nextIn ?? 0) - 1;
+      if (!mounted || _nextIn == null) {
+        t.cancel();
+      } else if (left <= 0) {
+        _playNextNow();
+      } else {
+        setState(() => _nextIn = left);
+      }
+    });
+  }
+
+  void _cancelNextCountdown() {
+    _nextTimer?.cancel();
+    if (mounted) setState(() => _nextIn = null);
+  }
+
+  void _playNextNow() {
+    _nextTimer?.cancel();
+    if (!mounted) return;
+    setState(() => _nextIn = null);
+    if (_index + 1 < widget.queue.items.length) _open(_index + 1, start: Duration.zero);
   }
 
   void _onError(String message) {
@@ -897,6 +931,19 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
                   _retries = 0;
                   _open(_index);
                 }),
+                if (_nextIn != null && _index + 1 < widget.queue.items.length)
+                  Align(
+                    alignment: Alignment.bottomRight,
+                    child: Padding(
+                      padding: const EdgeInsets.all(24),
+                      child: _NextEpisodeCard(
+                        item: widget.queue.items[_index + 1],
+                        seconds: _nextIn!,
+                        onPlay: _playNextNow,
+                        onCancel: _cancelNextCountdown,
+                      ),
+                    ),
+                  ),
                 if (_gestureLabel != null)
                   Align(
                     alignment: const Alignment(0, -0.6),
@@ -956,7 +1003,11 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
+                AnimatedSlide(
+                  offset: _overlay ? Offset.zero : const Offset(0, -0.3),
+                  duration: const Duration(milliseconds: 300),
+                  curve: Curves.easeOutCubic,
+                  child: Row(
                   children: [
                     Padding(
                       padding: const EdgeInsets.only(right: 16),
@@ -1003,7 +1054,15 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
                     const _Clock(),
                   ],
                 ),
+                ),
                 const Spacer(),
+                AnimatedSlide(
+                  offset: _overlay ? Offset.zero : const Offset(0, 0.25),
+                  duration: const Duration(milliseconds: 300),
+                  curve: Curves.easeOutCubic,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
                 if (item.isLive && now != null) _LiveEpgInfo(now: now, next: next),
                 if (!item.isLive) _SeekBar(player: _player, onInteract: _bumpOverlay),
                 const SizedBox(height: 12),
@@ -1099,6 +1158,9 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
                       ),
                   ],
                 )),
+                    ],
+                  ),
+                ),
               ],
             ),
           ),
@@ -1171,9 +1233,19 @@ class _CtrlButton extends StatelessWidget {
             gradient: primary ? RaphlexColors.accentGradient : null,
             color: primary ? null : Colors.white.withValues(alpha: 0.12),
           ),
-          child: Icon(icon,
-              size: primary ? 34 : 26,
-              color: enabled ? Colors.white : Colors.white30),
+          // Pause/Abspielen wechseln mit kurzem Überblenden und Skalieren.
+          child: AnimatedSwitcher(
+            duration: const Duration(milliseconds: 180),
+            switchInCurve: Curves.easeOutBack,
+            transitionBuilder: (child, anim) => ScaleTransition(
+              scale: anim,
+              child: FadeTransition(opacity: anim, child: child),
+            ),
+            child: Icon(icon,
+                key: ValueKey(icon),
+                size: primary ? 34 : 26,
+                color: enabled ? Colors.white : Colors.white30),
+          ),
         ),
       ),
     );
@@ -1378,4 +1450,88 @@ class _ClockState extends State<_Clock> {
         formatTime(DateTime.now()),
         style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700),
       );
+}
+
+/// Karte „Nächste Folge in 5 s“ mit Titelbild, Jetzt-abspielen und Abbrechen.
+class _NextEpisodeCard extends StatelessWidget {
+  const _NextEpisodeCard({
+    required this.item,
+    required this.seconds,
+    required this.onPlay,
+    required this.onCancel,
+  });
+
+  final PlayItem item;
+  final int seconds;
+  final VoidCallback onPlay;
+  final VoidCallback onCancel;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 360,
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: Colors.black.withValues(alpha: 0.82),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: Colors.white12),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              ClipRRect(
+                borderRadius: BorderRadius.circular(8),
+                child: SizedBox(
+                  width: 96,
+                  height: 60,
+                  child: NetImage(item.poster, cacheWidth: 200, placeholderIcon: Icons.play_circle_outline),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Nächste Folge in $seconds s',
+                        style: const TextStyle(color: RaphlexColors.textSecondary, fontSize: 12)),
+                    const SizedBox(height: 2),
+                    Text(item.subtitle ?? item.title,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          TweenAnimationBuilder<double>(
+            tween: Tween(begin: 1, end: 0),
+            duration: const Duration(seconds: 5),
+            builder: (_, v, _) => LinearProgressIndicator(
+              value: v,
+              minHeight: 3,
+              color: RaphlexColors.accent,
+              backgroundColor: Colors.white12,
+            ),
+          ),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              Expanded(
+                child: FilledButton(autofocus: true, onPressed: onPlay, child: const Text('Jetzt')),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: OutlinedButton(onPressed: onCancel, child: const Text('Abbrechen')),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
 }

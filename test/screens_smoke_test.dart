@@ -13,6 +13,7 @@ import 'package:raphlex/features/recordings/recordings_screen.dart';
 import 'package:raphlex/features/nas/nas_screen.dart';
 import 'package:raphlex/features/profiles/login_screen.dart';
 import 'package:raphlex/features/settings/settings_screen.dart';
+import 'package:raphlex/features/series/series_screen.dart';
 import 'package:raphlex/features/vod/movies_screen.dart';
 import 'package:raphlex/state/providers.dart';
 import 'package:raphlex/state/settings.dart';
@@ -118,8 +119,14 @@ void main() {
   });
 
   testWidgets('Filme-Gitter', (tester) async {
-    final db = await _pump(tester, const MoviesScreen());
+    final db = await _pump(tester, const MoviesCatalogScreen());
     expect(find.text('Film 0'), findsWidgets);
+    await _finish(tester, db);
+  });
+
+  testWidgets('Filme-Startansicht zeigt Reihen', (tester) async {
+    final db = await _pump(tester, const MoviesScreen());
+    expect(find.text('Kategorien'), findsOneWidget);
     await _finish(tester, db);
   });
 
@@ -179,6 +186,8 @@ void main() {
   for (final (name, screen) in [
     ('Dashboard', const RootGate()),
     ('Filme', const MoviesScreen()),
+    ('Filme-Katalog', const MoviesCatalogScreen()),
+    ('Serien', const SeriesScreen()),
     ('TV-Guide', const EpgGuideScreen()),
     ('Einstellungen', const SettingsScreen()),
     ('Downloads', const DownloadsScreen()),
@@ -196,6 +205,8 @@ void main() {
   for (final (name, screen) in [
     ('Dashboard', const RootGate()),
     ('Filme', const MoviesScreen()),
+    ('Filme-Katalog', const MoviesCatalogScreen()),
+    ('Serien', const SeriesScreen()),
     ('Live-TV', const LiveTvScreen()),
     ('Login', const LoginScreen()),
     ('Downloads', const DownloadsScreen()),

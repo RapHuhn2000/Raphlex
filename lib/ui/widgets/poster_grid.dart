@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../data/db/database.dart';
+import '../device.dart';
 import '../theme/raphlex_theme.dart';
 import 'focusable.dart';
 import 'net_image.dart';
@@ -42,6 +45,8 @@ class PosterGrid extends StatelessWidget {
   Widget build(BuildContext context) {
     return FocusTraversalGroup(
       child: GridView.builder(
+        // Neue Kategorie/Sortierung/Suche: Cover bauen sich wieder sanft auf.
+        key: ValueKey('${items.length}|${items.isEmpty ? '' : items.first.title}'),
         padding: const EdgeInsets.fromLTRB(12, 8, 24, 32),
         gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
           maxCrossAxisExtent: maxExtent,
@@ -50,12 +55,65 @@ class PosterGrid extends StatelessWidget {
           mainAxisSpacing: 18,
         ),
         itemCount: items.length,
-        itemBuilder: (context, i) => PosterTile(
-          data: items[i],
-          autofocus: autofocusFirst && i == 0,
-          onPressed: () => onPressed(i),
-          onLongPress: onLongPress == null ? null : () => onLongPress!(i),
+        itemBuilder: (context, i) => _FadeSlideIn(
+          // Nur die ersten sichtbaren Cover nacheinander; später nachladende erscheinen sofort.
+          delay: i < 24 ? Duration(milliseconds: 25 * i) : Duration.zero,
+          child: PosterTile(
+            data: items[i],
+            autofocus: autofocusFirst && i == 0 && isTvDevice(context),
+            onPressed: () => onPressed(i),
+            onLongPress: onLongPress == null ? null : () => onLongPress!(i),
+          ),
         ),
+      ),
+    );
+  }
+}
+
+/// Blendet das Kind nach [delay] ein und schiebt es dabei leicht von unten herein.
+class _FadeSlideIn extends StatefulWidget {
+  const _FadeSlideIn({required this.child, required this.delay});
+
+  final Widget child;
+  final Duration delay;
+
+  @override
+  State<_FadeSlideIn> createState() => _FadeSlideInState();
+}
+
+class _FadeSlideInState extends State<_FadeSlideIn> with SingleTickerProviderStateMixin {
+  late final AnimationController _c =
+      AnimationController(vsync: this, duration: const Duration(milliseconds: 380));
+  late final Animation<double> _curve = CurvedAnimation(parent: _c, curve: Curves.easeOutCubic);
+  Timer? _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.delay == Duration.zero) {
+      _c.value = 1;
+    } else {
+      _timer = Timer(widget.delay, () {
+        if (mounted) _c.forward();
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: _curve,
+      child: widget.child,
+      builder: (context, child) => Opacity(
+        opacity: _curve.value,
+        child: Transform.translate(offset: Offset(0, 14 * (1 - _curve.value)), child: child),
       ),
     );
   }

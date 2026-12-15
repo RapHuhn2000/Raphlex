@@ -244,6 +244,7 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
                     selected: s.id == server.id,
                     onPressed: () => setState(() => _serverId = s.id),
                   ),
+                NasFreeSpaceText(server.id),
                 OutlinedButton.icon(
                   onPressed: () => showNasEditor(context, ref),
                   icon: const Icon(Icons.add_rounded),

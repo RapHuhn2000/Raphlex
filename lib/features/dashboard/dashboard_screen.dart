@@ -15,16 +15,14 @@ import '../../ui/theme/raphlex_theme.dart';
 import '../../ui/widgets/common.dart';
 import '../../ui/widgets/focusable.dart';
 import '../../ui/widgets/net_image.dart';
+import '../browse/resume.dart';
 import '../epg/epg_guide_screen.dart';
 import '../update/update_dialog.dart';
 import '../live/live_tv_screen.dart';
-import '../player/play_item.dart';
-import '../player/player_screen.dart';
 import '../profiles/profiles_screen.dart';
 import '../recordings/recordings.dart';
 import '../remote/remote_control.dart';
 import '../search/search_screen.dart';
-import '../series/series_detail_screen.dart';
 import '../series/series_screen.dart';
 import '../settings/settings_screen.dart';
 import '../vod/movies_screen.dart';
@@ -70,48 +68,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
     super.dispose();
   }
 
-  Future<void> _resume(WatchProgressRow p) async {
-    final creds = ref.read(activeCredentialsProvider);
-    if (creds == null) return;
-    if (p.kind == ContentKind.movie) {
-      final id = int.tryParse(p.itemId);
-      if (id == null) return;
-      await pushPage(
-        context,
-        PlayerScreen(
-          queue: PlayQueue([
-            PlayItem(
-              url: creds.movieUrl(id, p.extension),
-              title: p.title,
-              kind: ContentKind.movie,
-              itemId: p.itemId,
-              poster: p.poster,
-              extension: p.extension,
-            ),
-          ], 0),
-        ),
-      );
-      return;
-    }
-    final seriesId = p.seriesId;
-    if (seriesId == null) return;
-    final series = await ref.read(databaseProvider).seriesById(widget.profile.id, seriesId);
-    if (series == null || !mounted) return;
-    try {
-      final info = await ref.read(seriesInfoProvider(seriesId).future);
-      if (info == null || !mounted) return;
-      final episode = info.allEpisodes.where((e) => e.id == p.itemId).firstOrNull;
-      if (episode == null) {
-        await pushPage(context, SeriesDetailScreen(series: series));
-      } else {
-        await playEpisode(context, ref, series, info, episode);
-      }
-    } on Object catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
-      }
-    }
-  }
+  Future<void> _resume(WatchProgressRow p) => resumeWatching(context, ref, p, widget.profile.id);
 
   @override
   Widget build(BuildContext context) {
@@ -177,7 +134,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                                   padding: const EdgeInsets.only(bottom: 12),
                                   child: SizedBox(
                                     height: 108,
-                                    child: _HeroTile(data: hero[i], autofocus: i == 0, compact: true),
+                                    child: _HeroTile(data: hero[i], autofocus: i == 0 && isTvDevice(context), compact: true),
                                   ),
                                 ),
                             ],
@@ -188,7 +145,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                               children: [
                                 for (var i = 0; i < hero.length; i++) ...[
                                   if (i > 0) const SizedBox(width: 20),
-                                  Expanded(child: _HeroTile(data: hero[i], autofocus: i == 0)),
+                                  Expanded(child: _HeroTile(data: hero[i], autofocus: i == 0 && isTvDevice(context))),
                                 ],
                               ],
                             ),

@@ -334,8 +334,19 @@ class XtreamEpisode {
       extension: asString(json['container_extension']) ?? 'mp4',
       plot: asString(info['plot']),
       duration: secs != null && secs > 0 ? Duration(seconds: secs) : null,
-      image: asString(info['movie_image']),
+      image: _episodeImage(info) ?? _episodeImage(json),
     );
+  }
+
+  /// Folgenbild: je nach Anbieter in verschiedenen Feldern; TMDB-Pfade werden ergänzt.
+  static String? _episodeImage(Map<String, Object?> m) {
+    for (final key in const ['movie_image', 'cover_big', 'thumbnail', 'still_path', 'cover', 'image']) {
+      final v = asString(m[key])?.trim();
+      if (v == null || v.isEmpty) continue;
+      if (v.startsWith('http')) return v;
+      if (v.startsWith('/')) return 'https://image.tmdb.org/t/p/w300$v';
+    }
+    return null;
   }
 }
 

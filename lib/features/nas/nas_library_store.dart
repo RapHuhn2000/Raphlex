@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
+import '../recordings/recordings.dart';
 import 'nas_library.dart';
 import 'nas_server.dart';
 import 'nas_service.dart';
@@ -56,8 +57,16 @@ class NasScanController extends Notifier<Map<String, NasScanProgress>> {
     state = {...state, server.id: const NasScanProgress()};
     try {
       final pool = await ref.read(nasServiceProvider).pool(server);
+      // Der Aufnahmen-Ordner gehört nicht in die Film-/Serienliste.
+      final recFolder = ref
+          .read(recordingsProvider.notifier)
+          .nasFolder
+          .replaceAll('\\', '/')
+          .replaceAll(RegExp(r'^/+|/+$'), '')
+          .toLowerCase();
       final scanner = NasScanner(
         SmbNasFs(pool),
+        skipFolders: {if (recFolder.isNotEmpty) recFolder},
         onProgress: (found, folder) {
           if (!ref.mounted) return;
           state = {...state, server.id: NasScanProgress(found: found, folder: folder)};

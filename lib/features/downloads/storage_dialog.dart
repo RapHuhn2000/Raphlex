@@ -5,6 +5,8 @@ import '../../ui/theme/raphlex_theme.dart';
 import '../../ui/widgets/hub_chip.dart';
 import '../nas/nas_folder_dialog.dart';
 import '../nas/nas_server.dart';
+import '../nas/nas_service.dart';
+import '../../ui/widgets/common.dart';
 import '../recordings/recordings.dart';
 import 'download_manager.dart';
 
@@ -21,6 +23,23 @@ class StorageButton extends StatelessWidget {
           builder: (_) => const StorageDialog(),
         ),
       );
+}
+
+/// Zeigt den freien Speicher einer NAS-Freigabe („Frei: 1,2 TB von 3,6 TB“).
+class NasFreeSpaceText extends ConsumerWidget {
+  const NasFreeSpaceText(this.serverId, {super.key});
+
+  final String serverId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final v = ref.watch(nasFreeSpaceProvider(serverId)).value;
+    if (v == null) return const SizedBox.shrink();
+    return Text(
+      'Frei: ${formatBytes(v.free)} von ${formatBytes(v.total)}',
+      style: const TextStyle(color: RaphlexColors.textSecondary, fontSize: 13),
+    );
+  }
 }
 
 /// Wohin neue Downloads und Aufnahmen gespeichert werden (Gerät oder NAS-Ordner).
@@ -92,6 +111,8 @@ class StorageDialog extends ConsumerWidget {
               heading('Downloads speichern auf'),
               targets(dl.target, dl.setTarget),
               if (dlServer != null) ...[
+                const SizedBox(height: 6),
+                NasFreeSpaceText(dlServer.id),
                 const SizedBox(height: 10),
                 Wrap(
                   spacing: 8,
@@ -117,6 +138,8 @@ class StorageDialog extends ConsumerWidget {
               heading('Aufnahmen speichern auf'),
               targets(rec.target, (t) => rec.setTarget(t)),
               if (recServer != null) ...[
+                const SizedBox(height: 6),
+                NasFreeSpaceText(recServer.id),
                 const SizedBox(height: 10),
                 folderButton('Aufnahmen', rec.nasFolder, recServer,
                     (v) => rec.setTarget(rec.target, nasFolder: v.trim())),
