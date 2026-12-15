@@ -3,6 +3,11 @@
 Alle wichtigen Änderungen an Raphlex. Downloads gibt es unter
 [Releases](https://github.com/RapHuhn2000/Raphlex/releases).
 
+## [1.8.1] – 2026-12-15
+
+### Neu
+- **NAS-Downloads:** Der Zielordner lässt sich wählen oder neu benennen (bei den Downloads, wie bei den Aufnahmen). Filme liegen direkt darin, Folgen in einem Ordner je Serie.
+
 ## [1.8.0] – 2026-12-15
 
 ### Neu
