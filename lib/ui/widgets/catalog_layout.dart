@@ -28,11 +28,7 @@ class CatalogLayout extends StatelessWidget {
     this.onSearch,
     this.searchHint = 'Suchen …',
     this.searching = false,
-    this.home,
   });
-
-  /// Startansicht (Reihen); wird statt des Gitters gezeigt, solange „Start“ gewählt ist.
-  final Widget? home;
 
   final String title;
   final List<CategoryRow> categories;
@@ -60,10 +56,7 @@ class CatalogLayout extends StatelessWidget {
   Widget build(BuildContext context) {
     final width = MediaQuery.sizeOf(context).width;
     final narrow = width < 700;
-    final showHome = home != null && selectedCategory == VirtualCategory.home && !searching;
-    final grid = showHome
-        ? home!
-        : loading
+    final grid = loading
         ? const LoadingView()
         : items.isEmpty
             ? MessageView(
@@ -128,7 +121,6 @@ class CatalogLayout extends StatelessWidget {
                 child: narrow
                     ? (showCategoriesNarrow && !searching
                         ? CategoryPanel(
-                            showHome: home != null,
                             width: width,
                             categories: categories,
                             selected: selectedCategory,
@@ -139,7 +131,6 @@ class CatalogLayout extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
                           CategoryPanel(
-                            showHome: home != null,
                             categories: categories,
                             selected: selectedCategory,
                             onSelected: onCategory,

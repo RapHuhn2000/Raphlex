@@ -12,8 +12,6 @@ Alle wichtigen Änderungen an Raphlex. Downloads gibt es unter
 - **Speicherplatz:** Das Speicherort-Fenster und die NAS-Ansicht zeigen, wie viel auf dem NAS frei ist. Vor einer Aufnahme warnt die App, wenn der Platz knapp wird.
 - **Weiterschauen:** Angefangene Filme und Serien zeigen in den Listen einen Fortschrittsbalken auf dem Cover. Bei Serien gilt der Stand der zuletzt gesehenen Folge.
 - **Nächste Folge:** Am Ende einer Folge erscheint eine Karte mit Titelbild und Countdown („Nächste Folge in 5 s“) mit „Jetzt“ und „Abbrechen“. Die Einstellung „Automatisch nächste Folge“ gilt weiterhin.
-- **Filme und Serien:** Neue Startansicht im Streaming-Stil mit den Reihen „Weitersehen“, „Neu hinzugefügt“ und „Kategorien“. Die Kategorienliste bleibt links mit dem neuen Eintrag „Start“. Cover zeigen unter dem Titel das Jahr. Die Startseite der App bleibt schlicht wie bisher.
-- **Farben:** Die App ist in Violett, Blau und Magenta gehalten (Akzent, Hintergrundlichter, Fokusrahmen), Live-TV passend dazu.
 - **Animationen:** Titelbilder blenden sanft ein, Cover in Filme und Serien bauen sich nacheinander auf, neue Seiten gleiten weich herein.
 - **Player:** Obere und untere Leiste gleiten beim Ein- und Ausblenden weich herein. Pause und Abspielen wechseln mit kleiner Animation.
 

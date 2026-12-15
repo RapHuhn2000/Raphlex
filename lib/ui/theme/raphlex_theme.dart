@@ -13,20 +13,20 @@ const _aurora = kSkin == SkinVariant.aurora;
 
 abstract final class RaphlexColors {
   static const background =
-      _clean ? Color(0xFF0E0F13) : (_aurora ? Color(0xFF0A0920) : Color(0xFF04050D));
+      _clean ? Color(0xFF0E0F13) : (_aurora ? Color(0xFF0A0718) : Color(0xFF04050D));
   static const surface =
-      _clean ? Color(0xFF191B22) : (_aurora ? Color(0xFF16143A) : Color(0xFF0D1124));
+      _clean ? Color(0xFF191B22) : (_aurora ? Color(0xFF161230) : Color(0xFF0D1124));
   static const surfaceHigh =
-      _clean ? Color(0xFF23262F) : (_aurora ? Color(0xFF231F52) : Color(0xFF161C38));
+      _clean ? Color(0xFF23262F) : (_aurora ? Color(0xFF221C44) : Color(0xFF161C38));
   static const glass = Color(0x1AFFFFFF);
   static const glassBorder = _clean ? Color(0x14FFFFFF) : Color(0x33A9B8FF);
 
   /// Hauptakzent und Zweitakzent.
   static const accent =
-      _clean ? Color(0xFF4F8CFF) : (_aurora ? Color(0xFF8B5CF6) : Color(0xFF00E5FF));
+      _clean ? Color(0xFF4F8CFF) : (_aurora ? Color(0xFF5EEAD4) : Color(0xFF00E5FF));
   static const accentSoft =
-      _clean ? Color(0xFF8A6CFF) : (_aurora ? Color(0xFFE879F9) : Color(0xFFFF2BD6));
-  static const violet = _aurora ? Color(0xFF6366F1) : Color(0xFF7C4DFF);
+      _clean ? Color(0xFF8A6CFF) : (_aurora ? Color(0xFFC084FC) : Color(0xFFFF2BD6));
+  static const violet = _aurora ? Color(0xFF818CF8) : Color(0xFF7C4DFF);
   static const focus = _clean ? Color(0xFFFFFFFF) : accent;
   static const textPrimary = Color(0xFFEFF3FF);
   static const textSecondary = _clean ? Color(0xFF9AA0AE) : Color(0xFF8C96BC);
@@ -149,7 +149,7 @@ class _BackdropPainter extends CustomPainter {
           end: Alignment.bottomCenter,
           colors: [
             for (final c in _aurora
-                ? const [Color(0xFF06061A), Color(0xFF0A0A22), Color(0xFF0E0824)]
+                ? const [Color(0xFF05060C), Color(0xFF090A15), Color(0xFF0B0817)]
                 : const [Color(0xFF070A1C), RaphlexColors.background, Color(0xFF080414)])
               _tone(c),
           ],
@@ -184,10 +184,9 @@ class _BackdropPainter extends CustomPainter {
     void Function(Offset c, double r, Color color) glow,
   ) {
     final m = size.shortestSide;
-    glow(Offset(-size.width * 0.05, size.height * 0.05), m * 1.0, const Color(0x402563EB));
-    glow(Offset(size.width * 1.05, size.height * 1.05), m * 1.0, const Color(0x38C026D3));
-    glow(Offset(size.width * 0.65, -size.height * 0.05), m * 0.8, const Color(0x387C3AED));
-    glow(Offset(size.width * 0.45, size.height * 0.55), m * 0.8, const Color(0x1A6366F1));
+    glow(Offset(-size.width * 0.05, size.height * 1.05), m * 0.9, const Color(0x2E2DD4BF));
+    glow(Offset(size.width * 1.05, -size.height * 0.05), m * 0.9, const Color(0x337C3AED));
+    glow(Offset(size.width * 0.55, size.height * 0.45), m * 0.8, const Color(0x0F818CF8));
 
     var seed = 11;
     double rnd() {
@@ -216,7 +215,7 @@ class _BackdropPainter extends CustomPainter {
         final d = (nodes[i].$1 - nodes[j].$1).distance;
         if (d > maxDist) continue;
         final a = ((1 - d / maxDist) * 0.16 * _boost).clamp(0.0, 1.0);
-        line.color = Color.fromRGBO(150, 150, 240, a);
+        line.color = Color.fromRGBO(120, 200, 230, a);
         canvas.drawLine(nodes[i].$1, nodes[j].$1, line);
       }
     }
@@ -225,9 +224,9 @@ class _BackdropPainter extends CustomPainter {
     final dot = Paint();
     for (final (o, r) in nodes) {
       final bright = r > 2.8;
-      halo.color = Color.fromRGBO(150, 140, 240, ((bright ? 0.10 : 0.05) * _boost).clamp(0.0, 1.0));
+      halo.color = Color.fromRGBO(110, 200, 230, ((bright ? 0.10 : 0.05) * _boost).clamp(0.0, 1.0));
       canvas.drawCircle(o, r * 3.2, halo);
-      dot.color = Color.fromRGBO(190, 180, 250, ((bright ? 0.55 : 0.32) * _boost).clamp(0.0, 1.0));
+      dot.color = Color.fromRGBO(150, 215, 240, ((bright ? 0.55 : 0.32) * _boost).clamp(0.0, 1.0));
       canvas.drawCircle(o, r, dot);
     }
   }

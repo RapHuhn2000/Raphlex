@@ -11,9 +11,6 @@ abstract final class VirtualCategory {
   static const all = '__all__';
   static const favorites = '__fav__';
 
-  /// Startansicht mit Reihen (Weitersehen, Neu hinzugefügt).
-  static const home = '__home__';
-
   /// Eigener Favoriten-Ordner.
   static String folder(int id) => '__folder__$id';
   static int? folderId(String categoryId) =>
@@ -30,11 +27,7 @@ class CategoryPanel extends StatelessWidget {
     this.autofocusSelected = true,
     this.width = 280,
     this.folders = const [],
-    this.showHome = false,
   });
-
-  /// Zeigt oben den Eintrag „Start“.
-  final bool showHome;
 
   /// Eigene Favoriten-Ordner, erscheinen eingerückt unter „Favoriten“.
   final List<(int id, String name)> folders;
@@ -49,7 +42,6 @@ class CategoryPanel extends StatelessWidget {
   Widget build(BuildContext context) {
     final prefix = commonCategoryPrefix([for (final c in categories) c.name]);
     final entries = <(String, String, IconData?, CategoryRow?)>[
-      if (showHome) (VirtualCategory.home, 'Start', Icons.home_rounded, null),
       (VirtualCategory.favorites, 'Favoriten', Icons.star_rounded, null),
       for (final (id, name) in folders)
         (VirtualCategory.folder(id), '   $name', Icons.folder_rounded, null),

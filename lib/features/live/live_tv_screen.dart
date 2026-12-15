@@ -512,14 +512,7 @@ class _ChannelListState extends State<_ChannelList> {
               onLongPress: () => widget.onLongPress(c),
               borderRadius: BorderRadius.circular(12),
               child: Container(
-                // Weicher Verlauf von Blau-Violett nach Violett wie die übrigen Streaming-Ansichten.
-                decoration: const BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.centerLeft,
-                    end: Alignment.centerRight,
-                    colors: [Color(0xFF1B1A48), Color(0xFF14123A)],
-                  ),
-                ),
+                color: RaphlexColors.surface,
                 padding: const EdgeInsets.symmetric(horizontal: 12),
                 child: Row(
                   children: [
@@ -538,8 +531,8 @@ class _ChannelListState extends State<_ChannelList> {
                       width: tv ? 48 : 64,
                       height: tv ? 36 : 48,
                       decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.08),
-                        borderRadius: BorderRadius.circular(10),
+                        color: Colors.white.withValues(alpha: 0.06),
+                        borderRadius: BorderRadius.circular(8),
                       ),
                       clipBehavior: Clip.antiAlias,
                       padding: const EdgeInsets.all(4),
@@ -576,8 +569,8 @@ class _ChannelListState extends State<_ChannelList> {
                             const SizedBox(height: 4),
                             LinearProgressIndicator(
                               value: _progress(current, now),
-                              minHeight: 4,
-                              color: RaphlexColors.accentSoft,
+                              minHeight: 3,
+                              color: RaphlexColors.accent,
                               backgroundColor: Colors.white12,
                               borderRadius: BorderRadius.circular(2),
                             ),
