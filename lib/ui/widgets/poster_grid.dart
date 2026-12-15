@@ -15,8 +15,11 @@ class PosterData {
     this.rating,
     this.progress,
     this.favorite = false,
+    this.subtitle,
   });
 
+  /// Zeile unter dem Titel, z. B. das Erscheinungsjahr.
+  final String? subtitle;
   final String title;
   final String? image;
   final double? rating;
@@ -50,7 +53,7 @@ class PosterGrid extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(12, 8, 24, 32),
         gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
           maxCrossAxisExtent: maxExtent,
-          childAspectRatio: 2 / 3.55,
+          childAspectRatio: 2 / 3.75,
           crossAxisSpacing: 16,
           mainAxisSpacing: 18,
         ),
@@ -200,6 +203,11 @@ class PosterTile extends StatelessWidget {
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
             style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+        if (data.subtitle != null)
+          Text(data.subtitle!,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 12, color: RaphlexColors.textSecondary)),
       ],
     );
   }
@@ -213,3 +221,7 @@ extension CatalogSortLabel on CatalogSort {
         CatalogSort.nameAsc => 'A–Z',
       };
 }
+
+/// Jahr aus einem Titel wie „Dune (2021)“ oder `null`.
+String? yearInTitle(String name) =>
+    RegExp(r'[\(\[]((?:19|20)\d{2})[\)\]]').firstMatch(name)?.group(1);

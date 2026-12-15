@@ -6,7 +6,6 @@ import '../../state/providers.dart';
 import '../device.dart';
 import '../theme/raphlex_theme.dart';
 import 'category_panel.dart';
-import 'common.dart';
 import 'focusable.dart';
 import 'net_image.dart';
 import 'poster_grid.dart';
@@ -27,10 +26,10 @@ final newestSeriesProvider = FutureProvider.autoDispose<List<SeriesRow>>((ref) a
 
 /// Startansicht eines Bereichs (Filme, Serien) im Streaming-Stil: Weitersehen als breite
 /// Karten, neue Titel als Cover-Reihe, darunter farbige Kategorie-Kacheln.
-class BrowseHome extends ConsumerWidget {
-  const BrowseHome({
+/// Sitzt im Katalog rechts neben der Kategorienliste.
+class BrowseRows extends ConsumerWidget {
+  const BrowseRows({
     super.key,
-    required this.title,
     required this.colors,
     required this.continueItems,
     required this.onContinue,
@@ -39,11 +38,8 @@ class BrowseHome extends ConsumerWidget {
     required this.onNewest,
     required this.categories,
     required this.onCategory,
-    required this.onAll,
-    required this.onFavorites,
   });
 
-  final String title;
   final List<Color> colors;
   final List<WatchProgressRow> continueItems;
   final ValueChanged<WatchProgressRow> onContinue;
@@ -52,99 +48,73 @@ class BrowseHome extends ConsumerWidget {
   final ValueChanged<int> onNewest;
   final List<CategoryRow> categories;
   final ValueChanged<CategoryRow> onCategory;
-  final VoidCallback onAll;
-  final VoidCallback onFavorites;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final tv = isTvDevice(context);
     final prefix = commonCategoryPrefix([for (final c in categories) c.name]);
     final hasContinue = continueItems.isNotEmpty;
-    return Scaffold(
-      body: SafeArea(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            PageHeader(title: title),
-            Expanded(
-              child: FocusTraversalGroup(
-                child: ListView(
-                  padding: const EdgeInsets.fromLTRB(24, 0, 0, 32),
-                  children: [
-                    if (hasContinue) ...[
-                      const _RowTitle('Weitersehen'),
-                      SizedBox(
-                        height: 168,
-                        child: ListView.separated(
-                          scrollDirection: Axis.horizontal,
-                          padding: const EdgeInsets.only(right: 24, top: 6, bottom: 6),
-                          itemCount: continueItems.length,
-                          separatorBuilder: (_, _) => const SizedBox(width: 14),
-                          itemBuilder: (context, i) => _ContinueTile(
-                            item: continueItems[i],
-                            autofocus: tv && i == 0,
-                            onPressed: () => onContinue(continueItems[i]),
-                            onLongPress: () => onRemoveContinue(continueItems[i]),
-                          ),
-                        ),
-                      ),
-                    ],
-                    if (newest.isNotEmpty) ...[
-                      const _RowTitle('Neu hinzugefügt'),
-                      SizedBox(
-                        height: 248,
-                        child: ListView.separated(
-                          scrollDirection: Axis.horizontal,
-                          padding: const EdgeInsets.only(right: 24, top: 6, bottom: 6),
-                          itemCount: newest.length,
-                          separatorBuilder: (_, _) => const SizedBox(width: 14),
-                          itemBuilder: (context, i) => SizedBox(
-                            width: 142,
-                            child: PosterTile(
-                              data: newest[i],
-                              autofocus: tv && !hasContinue && i == 0,
-                              onPressed: () => onNewest(i),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-                    const _RowTitle('Kategorien'),
-                    SizedBox(
-                      height: 72,
-                      child: ListView(
-                        scrollDirection: Axis.horizontal,
-                        padding: const EdgeInsets.only(right: 24, top: 4, bottom: 4),
-                        children: [
-                          _CategoryChip(
-                            label: 'Alle',
-                            icon: Icons.apps_rounded,
-                            colors: colors,
-                            autofocus: tv && !hasContinue && newest.isEmpty,
-                            onPressed: onAll,
-                          ),
-                          _CategoryChip(
-                            label: 'Favoriten',
-                            icon: Icons.star_rounded,
-                            colors: colors,
-                            onPressed: onFavorites,
-                          ),
-                          for (var i = 0; i < categories.length; i++)
-                            _CategoryChip(
-                              label: cleanCategoryName(categories[i].name, prefix: prefix),
-                              icon: categories[i].locked ? Icons.lock_rounded : null,
-                              colors: _shift(colors, i),
-                              onPressed: () => onCategory(categories[i]),
-                            ),
-                        ],
-                      ),
-                    ),
-                  ],
+    return FocusTraversalGroup(
+      child: ListView(
+        padding: const EdgeInsets.fromLTRB(12, 0, 0, 32),
+        children: [
+          if (hasContinue) ...[
+            const _RowTitle('Weitersehen'),
+            SizedBox(
+              height: 190,
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.only(right: 24, top: 6, bottom: 6),
+                itemCount: continueItems.length,
+                separatorBuilder: (_, _) => const SizedBox(width: 16),
+                itemBuilder: (context, i) => _ContinueTile(
+                  item: continueItems[i],
+                  autofocus: tv && i == 0,
+                  onPressed: () => onContinue(continueItems[i]),
+                  onLongPress: () => onRemoveContinue(continueItems[i]),
                 ),
               ),
             ),
           ],
-        ),
+          if (newest.isNotEmpty) ...[
+            const _RowTitle('Neu hinzugefügt'),
+            SizedBox(
+              height: 270,
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.only(right: 24, top: 6, bottom: 6),
+                itemCount: newest.length,
+                separatorBuilder: (_, _) => const SizedBox(width: 16),
+                itemBuilder: (context, i) => SizedBox(
+                  width: 150,
+                  child: PosterTile(
+                    data: newest[i],
+                    autofocus: tv && !hasContinue && i == 0,
+                    onPressed: () => onNewest(i),
+                  ),
+                ),
+              ),
+            ),
+          ],
+          const _RowTitle('Kategorien'),
+          SizedBox(
+            height: 72,
+            child: ListView(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.only(right: 24, top: 4, bottom: 4),
+              children: [
+                for (var i = 0; i < categories.length; i++)
+                  _CategoryChip(
+                    label: cleanCategoryName(categories[i].name, prefix: prefix),
+                    icon: categories[i].locked ? Icons.lock_rounded : null,
+                    colors: _shift(colors, i),
+                    autofocus: tv && !hasContinue && newest.isEmpty && i == 0,
+                    onPressed: () => onCategory(categories[i]),
+                  ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -189,7 +159,7 @@ class _ContinueTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final ratio = item.durationMs <= 0 ? 0.0 : (item.positionMs / item.durationMs).clamp(0.0, 1.0);
     return SizedBox(
-      width: 268,
+      width: 300,
       child: Focusable(
         autofocus: autofocus,
         onPressed: onPressed,

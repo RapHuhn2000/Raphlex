@@ -14,6 +14,7 @@ import 'package:raphlex/features/nas/nas_screen.dart';
 import 'package:raphlex/features/profiles/login_screen.dart';
 import 'package:raphlex/features/settings/settings_screen.dart';
 import 'package:raphlex/features/series/series_screen.dart';
+import 'package:raphlex/ui/widgets/category_panel.dart';
 import 'package:raphlex/features/vod/movies_screen.dart';
 import 'package:raphlex/state/providers.dart';
 import 'package:raphlex/state/settings.dart';
@@ -119,7 +120,10 @@ void main() {
   });
 
   testWidgets('Filme-Gitter', (tester) async {
-    final db = await _pump(tester, const MoviesCatalogScreen());
+    final db = await _pump(
+        tester,
+        const MoviesCatalogScreen(
+            initialCategoryId: VirtualCategory.all, initialCategoryName: 'Alle'));
     expect(find.text('Film 0'), findsWidgets);
     await _finish(tester, db);
   });
