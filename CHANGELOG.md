@@ -16,6 +16,7 @@ Alle wichtigen Änderungen an Raphlex. Downloads gibt es unter
 - **Player:** Obere und untere Leiste gleiten beim Ein- und Ausblenden weich herein. Pause und Abspielen wechseln mit kleiner Animation.
 
 ### Behoben
+- **Favoriten:** Die Reihenfolge der Sender in Favoriten und eigenen Ordnern lässt sich jetzt selbst festlegen: im Favoriten-Editor links „Favoriten“ wählen, Sender ziehen oder die Pfeile nutzen.
 - **Aufnahmen:** Eine Sendung ergibt jetzt nur noch eine Datei. Bisher entstand bei jedem Verbindungsabbruch des Senders eine neue Datei, jetzt wird an dieselbe Datei angehängt.
 - **NAS-Mediathek:** Der Aufnahmen-Ordner wird nicht mehr als Filme eingelesen. Aufnahmen erscheinen nur noch unter „Aufnahmen“.
 - **Serien:** Folgen zeigen ihr Titelbild. Die App sucht es in mehreren Feldern des Anbieters, und wenn keines da ist, erscheint das Serienbild statt eines leeren Kastens.

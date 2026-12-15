@@ -175,6 +175,22 @@ class AppDatabase extends _$AppDatabase {
     return q.map((r) => r.readTable(liveChannels)).get();
   }
 
+  /// Legt die Reihenfolge der Favoriten fest: [itemIds] wird der Reihe nach
+  /// über das Hinzufügedatum gespeichert (die Listen sortieren danach). Neu
+  /// hinzugefügte Favoriten landen dadurch hinten.
+  Future<void> reorderFavorites(int profileId, int kind, List<String> itemIds) =>
+      transaction(() async {
+        final base = DateTime.utc(2000, 1, 1);
+        for (var i = 0; i < itemIds.length; i++) {
+          await (update(favorites)
+                ..where((f) =>
+                    f.profileId.equals(profileId) &
+                    f.kind.equals(kind) &
+                    f.itemId.equals(itemIds[i])))
+              .write(FavoritesCompanion(addedAt: Value(base.add(Duration(seconds: i)))));
+        }
+      });
+
   Future<LiveChannelRow?> liveChannel(int profileId, int streamId) =>
       (select(liveChannels)
             ..where((c) =>

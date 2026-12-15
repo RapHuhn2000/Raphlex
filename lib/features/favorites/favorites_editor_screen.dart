@@ -96,6 +96,26 @@ class _FavoritesEditorScreenState extends ConsumerState<FavoritesEditorScreen> {
     await _load();
   }
 
+  /// Sender in der Ziel-Liste verschieben (Ziehen oder Pfeile) und Reihenfolge speichern.
+  Future<void> _reorder(List<LiveChannelRow> shown, int from, int to) async {
+    final profileId = _profileId;
+    if (profileId == null) return;
+    if (to > from) to -= 1;
+    if (from == to || from < 0 || to < 0 || from >= shown.length || to >= shown.length) return;
+    final next = [...shown];
+    next.insert(to, next.removeAt(from));
+    final order = {for (var i = 0; i < next.length; i++) next[i].streamId: i};
+    setState(() {
+      _channels = [
+        ...next,
+        ..._channels.where((c) => !order.containsKey(c.streamId)),
+      ];
+    });
+    await ref
+        .read(databaseProvider)
+        .reorderFavorites(profileId, ContentKind.live, [for (final c in next) '${c.streamId}']);
+  }
+
   /// Tippen: in den Ziel-Ordner legen; liegt er schon dort, wieder entfernen.
   Future<void> _toggle(LiveChannelRow c, Map<String, int?> favs) async {
     final profileId = _profileId;
@@ -171,8 +191,37 @@ class _FavoritesEditorScreenState extends ConsumerState<FavoritesEditorScreen> {
     final width = MediaQuery.sizeOf(context).width;
     final narrow = width < 700;
 
+    // In „Favoriten“ (ohne Suche) lässt sich die Reihenfolge der gewählten Liste ändern.
+    final reorderMode = _categoryId == VirtualCategory.favorites && _query.isEmpty;
+    final shown = reorderMode
+        ? [
+            for (final c in _channels)
+              if (favs.containsKey('${c.streamId}') && favs['${c.streamId}'] == target) c,
+          ]
+        : _channels;
+
     final list = _loading
         ? const LoadingView()
+        : reorderMode && shown.isNotEmpty
+        ? ReorderableList(
+            padding: const EdgeInsets.fromLTRB(8, 0, 24, 24),
+            itemCount: shown.length,
+            onReorder: (from, to) => _reorder(shown, from, to),
+            itemBuilder: (context, i) {
+              final c = shown[i];
+              return ReorderableDelayedDragStartListener(
+                key: ValueKey(c.streamId),
+                index: i,
+                child: _SortRow(
+                  channel: c,
+                  index: i,
+                  count: shown.length,
+                  onUp: () => _reorder(shown, i, i - 1),
+                  onDown: () => _reorder(shown, i, i + 2),
+                ),
+              );
+            },
+          )
         : _channels.isEmpty
         ? MessageView(
             icon: Icons.tv_off_rounded,
@@ -270,8 +319,12 @@ class _FavoritesEditorScreenState extends ConsumerState<FavoritesEditorScreen> {
               Padding(
                 padding: const EdgeInsets.fromLTRB(24, 6, 24, 8),
                 child: Text(
-                  'Sender antippen: zu „$targetName“ hinzufügen, nochmal antippen: entfernen '
-                  '($inTargetCount drin). Ordner lange drücken: umbenennen oder löschen.',
+                  reorderMode
+                      ? 'Reihenfolge von „$targetName“: Sender festhalten und ziehen oder die Pfeile nutzen '
+                          '($inTargetCount drin).'
+                      : 'Sender antippen: zu „$targetName“ hinzufügen, nochmal antippen: entfernen '
+                          '($inTargetCount drin). Ordner lange drücken: umbenennen oder löschen. '
+                          'Reihenfolge ändern: links „Favoriten“ wählen.',
                   style: const TextStyle(color: RaphlexColors.textSecondary, fontSize: 13),
                 ),
               ),
@@ -403,6 +456,70 @@ class _FolderChip extends StatelessWidget {
               ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Zeile zum Sortieren: Logo, Name, Pfeile nach oben/unten und Ziehgriff.
+class _SortRow extends StatelessWidget {
+  const _SortRow({
+    required this.channel,
+    required this.index,
+    required this.count,
+    required this.onUp,
+    required this.onDown,
+  });
+
+  final LiveChannelRow channel;
+  final int index;
+  final int count;
+  final VoidCallback onUp;
+  final VoidCallback onDown;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 3),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+        decoration: BoxDecoration(
+          color: RaphlexColors.surface,
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Row(
+          children: [
+            SizedBox(
+              width: 32,
+              child: Text('${index + 1}', style: const TextStyle(color: RaphlexColors.textSecondary)),
+            ),
+            SizedBox(
+              width: 52,
+              height: 36,
+              child: ChannelLogo(name: channel.name, icon: channel.icon, cacheWidth: 80),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Text(
+                channel.name,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+              ),
+            ),
+            IconButton(
+              tooltip: 'Nach oben',
+              onPressed: index > 0 ? onUp : null,
+              icon: const Icon(Icons.keyboard_arrow_up_rounded),
+            ),
+            IconButton(
+              tooltip: 'Nach unten',
+              onPressed: index < count - 1 ? onDown : null,
+              icon: const Icon(Icons.keyboard_arrow_down_rounded),
+            ),
+            const Icon(Icons.drag_handle_rounded, color: Colors.white38),
+          ],
         ),
       ),
     );
