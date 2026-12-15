@@ -106,6 +106,7 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
                   ),
               ],
             ),
+            _ProgressBanner(tasks: mine),
             Padding(
               padding: const EdgeInsets.fromLTRB(24, 0, 24, 10),
               child: FocusTraversalGroup(
@@ -295,6 +296,90 @@ class DownloadListView extends ConsumerWidget {
             onRemove: () => _confirmRemoveDownload(context, ref, t),
           );
         },
+      ),
+    );
+  }
+}
+
+/// Zeigt oben, wie viele Downloads laufen und wie weit sie sind; Tippen öffnet die Liste.
+class _ProgressBanner extends StatelessWidget {
+  const _ProgressBanner({required this.tasks});
+
+  final List<DownloadTask> tasks;
+
+  @override
+  Widget build(BuildContext context) {
+    final running = [for (final t in tasks) if (t.isActive) t];
+    if (running.isEmpty) return const SizedBox.shrink();
+    final known = [for (final t in running) if (t.total > 0) t];
+    final total = known.fold<int>(0, (a, t) => a + t.total);
+    final received = known.fold<int>(0, (a, t) => a + t.received);
+    final value = total > 0 ? (received / total).clamp(0.0, 1.0) : null;
+    final label = running.length == 1
+        ? 'Lädt: ${running.first.title}'
+        : '${running.length} Downloads laufen';
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(24, 0, 24, 10),
+      child: Focusable(
+        borderRadius: BorderRadius.circular(14),
+        focusScale: 1.01,
+        onPressed: () => pushPage(context, const _ActiveDownloadsPage()),
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
+          color: RaphlexColors.surface,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  const Icon(Icons.downloading_rounded, size: 20, color: RaphlexColors.accent),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontWeight: FontWeight.w700)),
+                  ),
+                  Text(
+                    value == null ? '' : '${(value * 100).round()} %',
+                    style: const TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                  const SizedBox(width: 6),
+                  const Icon(Icons.chevron_right_rounded, color: RaphlexColors.textSecondary),
+                ],
+              ),
+              const SizedBox(height: 8),
+              LinearProgressIndicator(value: value, minHeight: 4),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Alle laufenden, wartenden und pausierten Downloads (Gerät und NAS).
+class _ActiveDownloadsPage extends ConsumerWidget {
+  const _ActiveDownloadsPage();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final profileId = ref.watch(activeProfileIdProvider);
+    final tasks = [
+      for (final t in ref.watch(downloadsProvider))
+        if (t.profileId == profileId && !t.isDone) t
+    ];
+    return Scaffold(
+      body: SafeArea(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const PageHeader(title: 'Laufende Downloads'),
+            Expanded(
+              child: DownloadListView(tasks: tasks, emptyMessage: 'Keine laufenden Downloads.'),
+            ),
+          ],
+        ),
       ),
     );
   }

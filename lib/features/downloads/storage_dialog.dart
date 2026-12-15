@@ -104,6 +104,15 @@ class StorageDialog extends ConsumerWidget {
                   ],
                 ),
               ],
+              if (servers.isNotEmpty) ...[
+                const SizedBox(height: 10),
+                HubChip(
+                  icon: dl.askTarget ? Icons.check_box_rounded : Icons.check_box_outline_blank_rounded,
+                  label: 'Beim Herunterladen fragen',
+                  selected: dl.askTarget,
+                  onPressed: () => dl.setAskTarget(!dl.askTarget),
+                ),
+              ],
               const SizedBox(height: 22),
               heading('Aufnahmen speichern auf'),
               targets(rec.target, (t) => rec.setTarget(t)),

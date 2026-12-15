@@ -3,6 +3,14 @@
 Alle wichtigen Änderungen an Raphlex. Downloads gibt es unter
 [Releases](https://github.com/RapHuhn2000/Raphlex/releases).
 
+## [1.9.0] – 2026-12-15
+
+### Neu
+- **Serien:** Bei einzelnen Folgen steht neben dem Download-Knopf die Dateigröße.
+- **Herunterladen:** Ist ein NAS eingerichtet, fragt die App vor einem neuen Download, ob er auf dem Gerät oder auf dem NAS landen soll. Der NAS-Ordner kommt aus den Speicherort-Einstellungen. Mit „Auswahl merken“ fragt sie nicht mehr nach.
+- **Einstellungen:** Bei „Download-Ordner“ gibt es „Auf dem NAS speichern …“ (am PC, Handy und Fire TV).
+- **Downloads:** Oben steht eine Fortschrittsanzeige mit der Zahl der laufenden Downloads und dem Gesamtfortschritt. Tippen zeigt die Liste.
+
 ## [1.8.3] – 2026-12-15
 
 ### Neu
