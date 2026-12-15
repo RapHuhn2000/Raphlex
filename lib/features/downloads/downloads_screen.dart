@@ -13,12 +13,12 @@ import '../../ui/widgets/net_image.dart';
 import '../nas/nas_library_body.dart';
 import '../nas/nas_screen.dart';
 import '../nas/nas_server.dart';
-import '../nas/nas_folder_dialog.dart';
 import '../player/play_item.dart';
 import '../player/player_screen.dart';
 import '../recordings/recordings_screen.dart';
 import 'download_manager.dart';
 import 'download_widgets.dart';
+import 'storage_dialog.dart';
 
 enum _Cat { recordings, movies, series }
 
@@ -82,13 +82,6 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
   bool _isCat(DownloadTask t, _Cat c) =>
       c == _Cat.series ? t.kind == ContentKind.episode : t.kind != ContentKind.episode;
 
-  Future<void> _editFolder(
-      BuildContext context, DownloadController ctl, NasServer server, {required bool series}) async {
-    final value = await pickNasFolder(context, server,
-        initial: series ? ctl.nasSeriesFolder : ctl.nasMovieFolder);
-    if (value != null) await ctl.setNasFolder(series: series, folder: value);
-  }
-
   @override
   Widget build(BuildContext context) {
     final profileId = ref.watch(activeProfileIdProvider);
@@ -105,6 +98,7 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
             PageHeader(
               title: 'Downloads',
               actions: [
+                const StorageButton(),
                 if (used > 0)
                   Text(
                     '${formatBytes(used)} belegt',
@@ -186,7 +180,6 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
         ),
       );
     }
-    final ctl = ref.read(downloadsProvider.notifier);
     final nasTasks = server == null ? const <DownloadTask>[] : [for (final t in mine) if (t.nasId == server.id) t];
     final Widget content;
     if (_cat == _Cat.recordings) {
@@ -264,51 +257,10 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
               ],
             ),
           ),
-        if (_cat != _Cat.recordings)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
-            child: Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                const Text('Neue Downloads speichern auf:',
-                    style: TextStyle(color: RaphlexColors.textSecondary)),
-                HubChip(
-                  icon: Icons.smartphone_rounded,
-                  label: 'Dieses Gerät',
-                  selected: ctl.target == 'local',
-                  onPressed: () => ctl.setTarget('local'),
-                ),
-                for (final s in servers)
-                  HubChip(
-                    icon: Icons.dns_rounded,
-                    label: s.label,
-                    selected: ctl.target == s.id,
-                    onPressed: () => ctl.setTarget(s.id),
-                  ),
-                if (servers.any((s) => s.id == ctl.target))
-                  for (final series in const [false, true])
-                    OutlinedButton.icon(
-                      onPressed: () => _editFolder(
-                          context, ctl, servers.firstWhere((s) => s.id == ctl.target),
-                          series: series),
-                      icon: const Icon(Icons.folder_rounded),
-                      label: Text(
-                          '${series ? 'Serien' : 'Filme'}: ${_shortFolder(series ? ctl.nasSeriesFolder : ctl.nasMovieFolder)}'),
-                    ),
-              ],
-            ),
-          ),
         Expanded(child: content),
       ],
     );
   }
-}
-
-String _shortFolder(String p) {
-  final clean = p.replaceAll('\\', '/').replaceAll(RegExp(r'^/+|/+$'), '');
-  return clean.isEmpty ? 'Hauptordner' : clean;
 }
 
 /// Liste von Downloads mit Abspielen, Pausieren und Löschen.
