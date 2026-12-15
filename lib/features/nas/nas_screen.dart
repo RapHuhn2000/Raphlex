@@ -7,6 +7,7 @@ import '../../ui/nav.dart';
 import '../../ui/theme/raphlex_theme.dart';
 import '../../ui/widgets/common.dart';
 import '../../ui/widgets/focusable.dart';
+import '../../ui/widgets/hub_chip.dart';
 import '../player/play_item.dart';
 import '../player/player_screen.dart';
 import 'nas_library_screen.dart';
@@ -250,6 +251,25 @@ class _NasEditorState extends ConsumerState<_NasEditor> {
   String? _error;
   List<String>? _shares;
   String? _host;
+  bool _searching = false;
+  List<String>? _found;
+
+  Future<void> _search() async {
+    setState(() {
+      _searching = true;
+      _error = null;
+    });
+    final hosts = await findSmbHosts();
+    if (!mounted) return;
+    setState(() {
+      _searching = false;
+      _found = hosts;
+      if (hosts.isEmpty) {
+        _error = 'Kein NAS gefunden. Bitte die Adresse selbst eintragen '
+            'und prüfen, dass Handy und NAS im selben WLAN sind.';
+      }
+    });
+  }
 
   @override
   void dispose() {
@@ -331,10 +351,43 @@ class _NasEditorState extends ConsumerState<_NasEditor> {
                 autofocus: true,
                 decoration: const InputDecoration(
                   labelText: 'Adresse',
-                  hintText: r'\\192.168.1.10\Filme',
+                  hintText: '192.168.1.10/Filme',
                   helperText: 'IP oder Name des NAS, optional mit Freigabe',
                 ),
               )),
+              const SizedBox(height: 8),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: OutlinedButton.icon(
+                  onPressed: _busy || _searching ? null : _search,
+                  icon: _searching
+                      ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                      : const Icon(Icons.travel_explore_rounded),
+                  label: Text(_searching ? 'Suche läuft …' : 'Im Netzwerk suchen'),
+                ),
+              ),
+              if (_found != null && _found!.isNotEmpty) ...[
+                const SizedBox(height: 8),
+                const Text('Gefunden – antippen zum Übernehmen:',
+                    style: TextStyle(color: RaphlexColors.textSecondary)),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (final h in _found!)
+                      HubChip(
+                        icon: Icons.dns_rounded,
+                        label: h,
+                        selected: false,
+                        onPressed: () => setState(() {
+                          _address.text = h;
+                          _error = null;
+                        }),
+                      ),
+                  ],
+                ),
+              ],
               const SizedBox(height: 12),
               TvTextGate(child: TextField(
                 controller: _user,
@@ -365,9 +418,10 @@ class _NasEditorState extends ConsumerState<_NasEditor> {
                   runSpacing: 8,
                   children: [
                     for (final s in shares)
-                      ActionChip(
-                        avatar: const Icon(Icons.folder_shared_rounded, size: 18),
-                        label: Text(s),
+                      HubChip(
+                        icon: Icons.folder_shared_rounded,
+                        label: s,
+                        selected: false,
                         onPressed: _busy
                             ? null
                             : () {

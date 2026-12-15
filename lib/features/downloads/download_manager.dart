@@ -7,7 +7,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
+import '../../data/db/tables.dart';
 import '../../data/xtream/xtream_client.dart';
+import '../nas/nas_server.dart';
+import '../nas/nas_service.dart';
 import '../../state/settings.dart';
 import '../player/play_item.dart';
 
@@ -32,6 +35,7 @@ class DownloadTask {
     this.error,
     this.addedAt,
     this.dir,
+    this.nasId,
   });
 
   final int profileId;
@@ -51,7 +55,11 @@ class DownloadTask {
   final DateTime? addedAt;
 
   /// Ordner, in den dieser Download geschrieben wird (beim Einreihen festgelegt).
+  /// Bei [nasId] ein Pfad innerhalb der NAS-Freigabe.
   final String? dir;
+
+  /// Gesetzt, wenn der Download auf ein NAS geschrieben wird.
+  final String? nasId;
 
   String get key => keyFor(profileId, kind, itemId);
   static String keyFor(int profileId, int kind, String itemId) => '$profileId:$kind:$itemId';
@@ -61,7 +69,12 @@ class DownloadTask {
   bool get isActive => status == DownloadStatus.running || status == DownloadStatus.queued;
 
   DownloadTask copyWith(
-          {DownloadStatus? status, int? received, int? total, String? Function()? error, String? dir}) =>
+          {DownloadStatus? status,
+          int? received,
+          int? total,
+          String? Function()? error,
+          String? dir,
+          String? nasId}) =>
       DownloadTask(
         profileId: profileId,
         kind: kind,
@@ -79,6 +92,7 @@ class DownloadTask {
         error: error != null ? error() : this.error,
         addedAt: addedAt,
         dir: dir ?? this.dir,
+        nasId: nasId ?? this.nasId,
       );
 
   Map<String, Object?> toJson() => {
@@ -98,6 +112,7 @@ class DownloadTask {
         'error': error,
         'addedAt': addedAt?.toIso8601String(),
         'dir': dir,
+        'nasId': nasId,
       };
 
   factory DownloadTask.fromJson(Map<String, Object?> j) => DownloadTask(
@@ -117,6 +132,7 @@ class DownloadTask {
         error: j['error'] as String?,
         addedAt: DateTime.tryParse((j['addedAt'] as String?) ?? ''),
         dir: j['dir'] as String?,
+        nasId: j['nasId'] as String?,
       );
 
   /// Aus einem abspielbaren Eintrag (Film/Episode) ableiten.
@@ -202,6 +218,8 @@ Future<int?> fetchFileSize(String url) async {
 class DownloadController extends Notifier<List<DownloadTask>> {
   static const _kPrefs = 'downloads.v1';
   static const kCustomDir = 'downloads.dir';
+  static const kTarget = 'downloads.target';
+  static const kNasFolder = 'downloads.nasFolder';
 
   final Dio _dio = Dio(BaseOptions(
     headers: {'User-Agent': XtreamClient.userAgent},
@@ -221,6 +239,30 @@ class DownloadController extends Notifier<List<DownloadTask>> {
   /// Ordner für neue Downloads.
   Future<String> currentDirectory() async =>
       customDirectory ?? (await resolveDirectory()).path;
+
+  /// Ziel für neue Downloads: `local` oder die ID eines NAS.
+  String get target => ref.read(sharedPreferencesProvider).getString(kTarget) ?? 'local';
+
+  /// Oberordner auf dem NAS.
+  String get nasFolder =>
+      ref.read(sharedPreferencesProvider).getString(kNasFolder) ?? 'Raphlex';
+
+  Future<void> setTarget(String target) async {
+    await ref.read(sharedPreferencesProvider).setString(kTarget, target);
+    state = [...state];
+  }
+
+  /// Wohin [task] geschrieben wird: lokaler Ordner oder Ordner auf dem gewählten NAS.
+  Future<({String dir, String? nasId})> _destination(DownloadTask task) async {
+    final id = target;
+    if (id != 'local' && ref.read(nasServersProvider).any((s) => s.id == id)) {
+      final base = nasFolder.replaceAll('\\', '/').replaceAll(RegExp(r'^/+|/+$'), '');
+      final series = task.title.replaceAll(RegExp(r'[\\/:*?"<>|]+'), ' ').trim();
+      final sub = task.kind == ContentKind.episode ? 'Serien/$series' : 'Filme';
+      return (dir: [if (base.isNotEmpty) base, sub].join('/'), nasId: id);
+    }
+    return (dir: await currentDirectory(), nasId: null);
+  }
 
   /// Neuen Ordner setzen ([path] null = Standard). Bestehende Downloads bleiben, wo sie sind.
   Future<bool> setCustomDirectory(String? path) async {
@@ -268,6 +310,7 @@ class DownloadController extends Notifier<List<DownloadTask>> {
   }
 
   Future<String> filePath(DownloadTask t) async {
+    if (t.nasId != null) return '${t.dir}/${t.fileName}';
     final dir = t.dir ?? (await resolveDirectory()).path;
     return p.join(dir, t.fileName);
   }
@@ -276,6 +319,19 @@ class DownloadController extends Notifier<List<DownloadTask>> {
   Future<String?> localFile(int profileId, int kind, String itemId) async {
     final t = find(profileId, kind, itemId);
     if (t == null || !t.isDone) return null;
+    if (t.nasId != null) {
+      // Vom NAS über den lokalen Stream-Server; ist es nicht erreichbar, gilt der normale Stream.
+      final server = ref.read(nasServersProvider).where((s) => s.id == t.nasId).firstOrNull;
+      if (server == null) return null;
+      final service = ref.read(nasServiceProvider);
+      final nasPath = await filePath(t);
+      try {
+        if (!await (await service.pool(server)).exists(nasPath)) return null;
+        return await service.streamUrl(server, nasPath);
+      } catch (_) {
+        return null;
+      }
+    }
     final path = await filePath(t);
     return File(path).existsSync() ? path : null;
   }
@@ -290,8 +346,8 @@ class DownloadController extends Notifier<List<DownloadTask>> {
       return;
     }
     () async {
-      final dir = await currentDirectory();
-      _set([...state, task.copyWith(dir: dir)]);
+      final d = await _destination(task);
+      _set([...state, task.copyWith(dir: d.dir, nasId: d.nasId)]);
       unawaited(_pump());
     }();
   }
@@ -299,13 +355,14 @@ class DownloadController extends Notifier<List<DownloadTask>> {
   /// Reiht mehrere Einträge in der gegebenen Reihenfolge ein (z. B. eine Staffel).
   /// Pausierte und fehlgeschlagene werden fortgesetzt, vorhandene übersprungen.
   Future<void> enqueueAll(List<DownloadTask> tasks) async {
-    final dir = await currentDirectory();
+    final dest = {for (final t in tasks) t.key: await _destination(t)};
     if (!ref.mounted) return;
     final list = [...state];
     for (final task in tasks) {
       final i = list.indexWhere((t) => t.key == task.key);
       if (i < 0) {
-        list.add(task.copyWith(dir: dir));
+        final d = dest[task.key]!;
+        list.add(task.copyWith(dir: d.dir, nasId: d.nasId));
       } else if (list[i].status == DownloadStatus.failed || list[i].status == DownloadStatus.paused) {
         list[i] = list[i].copyWith(status: DownloadStatus.queued, error: () => null);
       }
@@ -336,6 +393,13 @@ class DownloadController extends Notifier<List<DownloadTask>> {
   Future<void> remove(DownloadTask t) async {
     if (t.key == _runningKey) _cancel?.cancel('remove');
     _set([for (final x in state) if (x.key != t.key) x]);
+    if (t.nasId != null) {
+      try {
+        final server = ref.read(nasServersProvider).where((s) => s.id == t.nasId).firstOrNull;
+        if (server != null) await (await ref.read(nasServiceProvider).pool(server)).deleteFile(await filePath(t));
+      } catch (_) {}
+      return;
+    }
     try {
       final f = File(await filePath(t));
       if (f.existsSync()) await f.delete();
@@ -386,7 +450,63 @@ class DownloadController extends Notifier<List<DownloadTask>> {
     unawaited(_pump());
   }
 
+  /// Schreibt den Download direkt auf das NAS. Fortsetzen beginnt von vorn.
+  Future<void> _runNas(DownloadTask task) async {
+    final server = ref.read(nasServersProvider).where((s) => s.id == task.nasId).firstOrNull;
+    if (server == null) {
+      _replace(task.copyWith(
+          status: DownloadStatus.failed, error: () => 'NAS nicht mehr eingerichtet'));
+      return;
+    }
+    _replace(task.copyWith(status: DownloadStatus.running, received: 0, error: () => null));
+    _cancel = CancelToken();
+    try {
+      final pool = await ref.read(nasServiceProvider).pool(server);
+      final dir = task.dir ?? '';
+      if (dir.isNotEmpty) await pool.mkdir(dir, recursive: true);
+      final resp = await _dio.get<ResponseBody>(
+        task.url,
+        cancelToken: _cancel,
+        options: Options(
+          responseType: ResponseType.stream,
+          validateStatus: (s) => s != null && s < 400,
+        ),
+      );
+      final total = int.tryParse(resp.headers.value(Headers.contentLengthHeader) ?? '') ?? 0;
+      var received = 0;
+      await pool.streamWrite(
+        dir.isEmpty ? task.fileName : '$dir/${task.fileName}',
+        resp.data!.stream.map((chunk) {
+          received += chunk.length;
+          final cur = _byKey(task.key);
+          if (cur != null) _replace(cur.copyWith(received: received, total: total), persist: false);
+          return chunk;
+        }),
+        length: total > 0 ? total : null,
+      );
+      final cur = _byKey(task.key);
+      if (cur == null) return; // entfernt
+      if (total > 0 && received < total) throw const HttpException('Verbindung abgebrochen');
+      _replace(cur.copyWith(status: DownloadStatus.done, received: received, total: received));
+    } catch (e) {
+      final cur = _byKey(task.key);
+      if (cur == null) return;
+      if (_cancel?.isCancelled == true) {
+        if (cur.status == DownloadStatus.running) _replace(cur.copyWith(status: DownloadStatus.paused));
+        return;
+      }
+      _replace(cur.copyWith(
+          status: DownloadStatus.failed,
+          error: () => e is DioException
+              ? (e.response?.statusCode != null
+                  ? 'Server-Fehler ${e.response!.statusCode}'
+                  : 'Netzwerkfehler')
+              : nasErrorText(e)));
+    }
+  }
+
   Future<void> _run(DownloadTask task) async {
+    if (task.nasId != null) return _runNas(task);
     final path = await filePath(task);
     await Directory(p.dirname(path)).create(recursive: true);
     final part = File('$path.part');

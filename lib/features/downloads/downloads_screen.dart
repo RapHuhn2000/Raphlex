@@ -1,21 +1,70 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../data/db/tables.dart';
 import '../../state/providers.dart';
 import '../../ui/nav.dart';
 import '../../ui/theme/raphlex_theme.dart';
 import '../../ui/widgets/common.dart';
 import '../../ui/widgets/filter_field.dart';
 import '../../ui/widgets/focusable.dart';
+import '../../ui/widgets/hub_chip.dart';
 import '../../ui/widgets/net_image.dart';
+import '../nas/nas_library_body.dart';
 import '../nas/nas_screen.dart';
+import '../nas/nas_server.dart';
 import '../player/play_item.dart';
 import '../player/player_screen.dart';
 import '../recordings/recordings_screen.dart';
 import 'download_manager.dart';
 import 'download_widgets.dart';
 
-/// Übersicht aller Downloads des aktiven Profils, inkl. Offline-Wiedergabe.
+enum _Cat { recordings, movies, series }
+
+void _playDownload(BuildContext context, DownloadTask t) {
+  pushPage(
+    context,
+    PlayerScreen(
+      queue: PlayQueue([
+        PlayItem(
+          url: t.url,
+          title: t.title,
+          subtitle: t.subtitle,
+          kind: t.kind,
+          itemId: t.itemId,
+          seriesId: t.seriesId,
+          poster: t.poster,
+          extension: t.extension,
+        ),
+      ], 0),
+    ),
+  );
+}
+
+Future<void> _confirmRemoveDownload(BuildContext context, WidgetRef ref, DownloadTask t) async {
+  final ok = await showDialog<bool>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      title: const Text('Download löschen?'),
+      content: Text(
+        '„${t.title}${t.subtitle != null ? ' · ${t.subtitle}' : ''}“ wird '
+        '${t.nasId != null ? 'vom NAS' : 'vom Gerät'} entfernt.',
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Abbrechen')),
+        FilledButton(
+          autofocus: true,
+          onPressed: () => Navigator.pop(ctx, true),
+          child: const Text('Löschen'),
+        ),
+      ],
+    ),
+  );
+  if (ok == true) await ref.read(downloadsProvider.notifier).remove(t);
+}
+
+/// Übersicht der Downloads, Aufnahmen und NAS-Inhalte des aktiven Profils.
+/// Oben: Lokal oder NAS, darunter Aufnahmen, Filme oder Serien.
 class DownloadsScreen extends ConsumerStatefulWidget {
   const DownloadsScreen({super.key});
 
@@ -25,55 +74,20 @@ class DownloadsScreen extends ConsumerStatefulWidget {
 
 class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
   String _query = '';
+  bool _nas = false;
+  _Cat _cat = _Cat.movies;
+  String? _serverId;
 
-  void _play(BuildContext context, DownloadTask t) {
-    pushPage(
-      context,
-      PlayerScreen(
-        queue: PlayQueue([
-          PlayItem(
-            url: t.url,
-            title: t.title,
-            subtitle: t.subtitle,
-            kind: t.kind,
-            itemId: t.itemId,
-            seriesId: t.seriesId,
-            poster: t.poster,
-            extension: t.extension,
-          ),
-        ], 0),
-      ),
-    );
-  }
-
-  Future<void> _confirmRemove(BuildContext context, DownloadTask t) async {
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Download löschen?'),
-        content: Text(
-          '„${t.title}${t.subtitle != null ? ' · ${t.subtitle}' : ''}“ wird vom Gerät entfernt.',
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Abbrechen')),
-          FilledButton(
-            autofocus: true,
-            onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Löschen'),
-          ),
-        ],
-      ),
-    );
-    if (ok == true) await ref.read(downloadsProvider.notifier).remove(t);
-  }
+  bool _isCat(DownloadTask t, _Cat c) =>
+      c == _Cat.series ? t.kind == ContentKind.episode : t.kind != ContentKind.episode;
 
   @override
   Widget build(BuildContext context) {
     final profileId = ref.watch(activeProfileIdProvider);
+    final servers = ref.watch(nasServersProvider);
+    final server = servers.where((s) => s.id == _serverId).firstOrNull ?? servers.firstOrNull;
     final mine = ref.watch(downloadsProvider).where((t) => t.profileId == profileId).toList();
-    final all = mine.where((t) => matchesFilter('${t.title} ${t.subtitle ?? ''}', _query)).toList()
-      ..sort((a, b) => (b.addedAt ?? DateTime(0)).compareTo(a.addedAt ?? DateTime(0)));
-    final used = mine.where((t) => t.isDone).fold<int>(0, (a, t) => a + t.total);
+    final used = mine.where((t) => t.isDone && t.nasId == null).fold<int>(0, (a, t) => a + t.total);
 
     return Scaffold(
       body: SafeArea(
@@ -84,74 +98,253 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
               title: 'Downloads',
               actions: [
                 if (used > 0)
-                  Padding(
-                    padding: const EdgeInsets.only(right: 8),
-                    child: Text(
-                      '${formatBytes(used)} belegt',
-                      style: const TextStyle(color: RaphlexColors.textSecondary),
-                    ),
+                  Text(
+                    '${formatBytes(used)} belegt',
+                    style: const TextStyle(color: RaphlexColors.textSecondary),
                   ),
-                if (mine.length > 3 && MediaQuery.sizeOf(context).width >= 700)
-                  Padding(
-                    padding: const EdgeInsets.only(right: 12),
-                    child: FilterField(
-                      hint: 'Downloads durchsuchen …',
-                      width: 260,
-                      onChanged: (v) => setState(() => _query = v),
-                    ),
-                  ),
-                OutlinedButton.icon(
-                  onPressed: () => pushPage(context, const RecordingsScreen()),
-                  icon: const Icon(Icons.fiber_manual_record_rounded),
-                  label: const Text('Aufnahmen'),
-                ),
-                const SizedBox(width: 8),
-                OutlinedButton.icon(
-                  autofocus: mine.isEmpty,
-                  onPressed: () => pushPage(context, const NasScreen()),
-                  icon: const Icon(Icons.dns_rounded),
-                  label: const Text('NAS'),
-                ),
               ],
             ),
-            if (mine.length > 3 && MediaQuery.sizeOf(context).width < 700)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
-                child: FilterField(
-                  hint: 'Downloads durchsuchen …',
-                  width: double.infinity,
-                  onChanged: (v) => setState(() => _query = v),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(24, 0, 24, 10),
+              child: FocusTraversalGroup(
+                child: Row(
+                  children: [
+                    HubChip(
+                      icon: Icons.smartphone_rounded,
+                      label: 'Lokal',
+                      selected: !_nas,
+                      big: true,
+                      autofocus: !_nas,
+                      onPressed: () => setState(() => _nas = false),
+                    ),
+                    const SizedBox(width: 10),
+                    HubChip(
+                      icon: Icons.dns_rounded,
+                      label: 'NAS',
+                      selected: _nas,
+                      big: true,
+                      autofocus: _nas,
+                      onPressed: () => setState(() => _nas = true),
+                    ),
+                  ],
                 ),
               ),
-            Expanded(
-              child: all.isEmpty && mine.isNotEmpty
-                  ? const MessageView(icon: Icons.search_off_rounded, message: 'Keine Treffer.')
-                  : all.isEmpty
-                  ? const MessageView(
-                      icon: Icons.download_for_offline_outlined,
-                      message: 'Noch keine Downloads.\nBei Filmen und Serien-Folgen auf „Herunterladen“ tippen, um sie offline anzusehen.\nVideos vom eigenen NAS findest du oben unter „NAS“.',
-                    )
-                  : FocusTraversalGroup(
-                      child: ListView.separated(
-                        padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
-                        itemCount: all.length,
-                        separatorBuilder: (_, _) => const SizedBox(height: 12),
-                        itemBuilder: (context, i) {
-                          final t = all[i];
-                          return _DownloadRow(
-                            task: t,
-                            autofocus: i == 0,
-                            onPlay: t.isDone ? () => _play(context, t) : null,
-                            onToggle: t.isDone
-                                ? null
-                                : () => t.isActive
-                                      ? ref.read(downloadsProvider.notifier).pause(t)
-                                      : ref.read(downloadsProvider.notifier).resume(t),
-                            onRemove: () => _confirmRemove(context, t),
-                          );
-                        },
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(24, 0, 24, 10),
+              child: FocusTraversalGroup(
+                child: Wrap(
+                  spacing: 10,
+                  runSpacing: 10,
+                  children: [
+                    for (final (cat, icon, label) in const [
+                      (_Cat.recordings, Icons.fiber_manual_record_rounded, 'Aufnahmen'),
+                      (_Cat.movies, Icons.movie_rounded, 'Filme'),
+                      (_Cat.series, Icons.tv_rounded, 'Serien'),
+                    ])
+                      HubChip(
+                        icon: icon,
+                        label: label,
+                        selected: _cat == cat,
+                        onPressed: () => setState(() => _cat = cat),
                       ),
-                    ),
+                  ],
+                ),
+              ),
+            ),
+            Expanded(child: _body(context, mine, servers, server)),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _body(
+    BuildContext context,
+    List<DownloadTask> mine,
+    List<NasServer> servers,
+    NasServer? server,
+  ) {
+    if (_nas && server == null) {
+      return MessageView(
+        icon: Icons.dns_outlined,
+        message: 'Noch kein NAS eingerichtet.\n'
+            'Über „NAS hinzufügen“ kannst du dein NAS im Netzwerk suchen und verbinden. '
+            'Danach lassen sich Downloads und Aufnahmen darauf speichern.',
+        action: FilledButton.icon(
+          onPressed: () => showNasEditor(context, ref),
+          icon: const Icon(Icons.add_rounded),
+          label: const Text('NAS hinzufügen'),
+        ),
+      );
+    }
+    final ctl = ref.read(downloadsProvider.notifier);
+    final nasTasks = server == null ? const <DownloadTask>[] : [for (final t in mine) if (t.nasId == server.id) t];
+    final Widget content;
+    if (_cat == _Cat.recordings) {
+      content = RecordingsBody(nas: _nas);
+    } else if (_nas) {
+      content = NasLibraryBody(
+        key: ValueKey('${server!.id}-${_cat.name}'),
+        server: server,
+        shows: _cat == _Cat.series,
+      );
+    } else {
+      final local = [
+        for (final t in mine)
+          if (t.nasId == null && _isCat(t, _cat)) t
+      ];
+      final shown = [for (final t in local) if (matchesFilter('${t.title} ${t.subtitle ?? ''}', _query)) t];
+      content = Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (local.length > 3)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
+              child: FilterField(
+                hint: 'Downloads durchsuchen …',
+                width: double.infinity,
+                onChanged: (v) => setState(() => _query = v),
+              ),
+            ),
+          Expanded(
+            child: DownloadListView(
+              tasks: shown,
+              emptyMessage: local.isEmpty
+                  ? 'Noch keine Downloads.\n'
+                      'Bei Filmen und Serien-Folgen auf „Herunterladen“ tippen, um sie offline anzusehen.'
+                  : 'Keine Treffer.',
+            ),
+          ),
+        ],
+      );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (_nas && server != null)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
+            child: Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                for (final s in servers)
+                  HubChip(
+                    icon: Icons.dns_rounded,
+                    label: s.label,
+                    selected: s.id == server.id,
+                    onPressed: () => setState(() => _serverId = s.id),
+                  ),
+                OutlinedButton.icon(
+                  onPressed: () => showNasEditor(context, ref),
+                  icon: const Icon(Icons.add_rounded),
+                  label: const Text('Hinzufügen'),
+                ),
+                OutlinedButton.icon(
+                  onPressed: () => pushPage(context, const NasScreen()),
+                  icon: const Icon(Icons.settings_rounded),
+                  label: const Text('Verwalten'),
+                ),
+                if (_cat != _Cat.recordings && nasTasks.isNotEmpty)
+                  OutlinedButton.icon(
+                    onPressed: () => pushPage(context, _NasDownloadsPage(server: server)),
+                    icon: const Icon(Icons.download_done_rounded),
+                    label: Text('Downloads auf dem NAS (${nasTasks.length})'),
+                  ),
+              ],
+            ),
+          ),
+        if (_cat != _Cat.recordings)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
+            child: Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                const Text('Neue Downloads speichern auf:',
+                    style: TextStyle(color: RaphlexColors.textSecondary)),
+                HubChip(
+                  icon: Icons.smartphone_rounded,
+                  label: 'Dieses Gerät',
+                  selected: ctl.target == 'local',
+                  onPressed: () => ctl.setTarget('local'),
+                ),
+                for (final s in servers)
+                  HubChip(
+                    icon: Icons.dns_rounded,
+                    label: s.label,
+                    selected: ctl.target == s.id,
+                    onPressed: () => ctl.setTarget(s.id),
+                  ),
+              ],
+            ),
+          ),
+        Expanded(child: content),
+      ],
+    );
+  }
+}
+
+/// Liste von Downloads mit Abspielen, Pausieren und Löschen.
+class DownloadListView extends ConsumerWidget {
+  const DownloadListView({super.key, required this.tasks, required this.emptyMessage});
+
+  final List<DownloadTask> tasks;
+  final String emptyMessage;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    if (tasks.isEmpty) {
+      return MessageView(icon: Icons.download_for_offline_outlined, message: emptyMessage);
+    }
+    final all = [...tasks]
+      ..sort((a, b) => (b.addedAt ?? DateTime(0)).compareTo(a.addedAt ?? DateTime(0)));
+    return FocusTraversalGroup(
+      child: ListView.separated(
+        padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
+        itemCount: all.length,
+        separatorBuilder: (_, _) => const SizedBox(height: 12),
+        itemBuilder: (context, i) {
+          final t = all[i];
+          return _DownloadRow(
+            task: t,
+            onPlay: t.isDone ? () => _playDownload(context, t) : null,
+            onToggle: t.isDone
+                ? null
+                : () => t.isActive
+                    ? ref.read(downloadsProvider.notifier).pause(t)
+                    : ref.read(downloadsProvider.notifier).resume(t),
+            onRemove: () => _confirmRemoveDownload(context, ref, t),
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _NasDownloadsPage extends ConsumerWidget {
+  const _NasDownloadsPage({required this.server});
+
+  final NasServer server;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final profileId = ref.watch(activeProfileIdProvider);
+    final tasks = [
+      for (final t in ref.watch(downloadsProvider))
+        if (t.profileId == profileId && t.nasId == server.id) t
+    ];
+    return Scaffold(
+      body: SafeArea(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            PageHeader(title: 'Downloads auf ${server.label}'),
+            Expanded(
+              child: DownloadListView(tasks: tasks, emptyMessage: 'Keine Downloads auf diesem NAS.'),
             ),
           ],
         ),
@@ -166,14 +359,12 @@ class _DownloadRow extends StatelessWidget {
     required this.onPlay,
     required this.onToggle,
     required this.onRemove,
-    this.autofocus = false,
   });
 
   final DownloadTask task;
   final VoidCallback? onPlay;
   final VoidCallback? onToggle;
   final VoidCallback onRemove;
-  final bool autofocus;
 
   @override
   Widget build(BuildContext context) {
@@ -189,7 +380,6 @@ class _DownloadRow extends StatelessWidget {
       DownloadStatus.failed => t.error ?? 'Fehlgeschlagen',
     };
     return Focusable(
-      autofocus: autofocus,
       focusScale: 1.02,
       borderRadius: BorderRadius.circular(16),
       onPressed: onPlay ?? onToggle,

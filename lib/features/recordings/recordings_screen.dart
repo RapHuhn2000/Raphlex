@@ -6,6 +6,7 @@ import '../../state/providers.dart';
 import '../../ui/theme/raphlex_theme.dart';
 import '../../ui/widgets/common.dart';
 import '../../ui/widgets/focusable.dart';
+import '../../ui/widgets/hub_chip.dart';
 import '../nas/nas_server.dart';
 import 'recordings.dart';
 import '../../ui/widgets/tv_text_gate.dart';
@@ -44,91 +45,106 @@ String recordingTargetLabel(WidgetRef ref, String target) {
 }
 
 /// Übersicht der geplanten, laufenden und fertigen Aufnahmen.
-class RecordingsScreen extends ConsumerWidget {
+class RecordingsScreen extends StatelessWidget {
   const RecordingsScreen({super.key});
 
   @override
+  Widget build(BuildContext context) => const Scaffold(
+        body: SafeArea(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              PageHeader(title: 'Aufnahmen'),
+              Expanded(child: RecordingsBody()),
+            ],
+          ),
+        ),
+      );
+}
+
+/// Inhalt der Aufnahmen-Seite; [nas] filtert auf Aufnahmen auf dem NAS (true),
+/// auf diesem Gerät (false) oder zeigt alle (null).
+class RecordingsBody extends ConsumerWidget {
+  const RecordingsBody({super.key, this.nas});
+
+  final bool? nas;
+
+  @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final list = ref.watch(recordingsProvider);
+    final all = ref.watch(recordingsProvider);
+    final list = nas == null ? all : [for (final r in all) if ((r.target != 'local') == nas) r];
     final ctrl = ref.read(recordingsProvider.notifier);
     final servers = ref.watch(nasServersProvider);
     final target = ctrl.target;
     final hasFinished = list.any((r) => !r.isActive);
 
-    return Scaffold(
-      body: SafeArea(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            PageHeader(
-              title: 'Aufnahmen',
-              actions: [
-                if (hasFinished)
-                  OutlinedButton.icon(
-                    onPressed: ctrl.clearFinished,
-                    icon: const Icon(Icons.cleaning_services_rounded),
-                    label: const Text('Erledigte entfernen'),
-                  ),
-              ],
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(24, 0, 24, 12),
-              child: Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  const Text('Speichern auf:', style: TextStyle(color: RaphlexColors.textSecondary)),
-                  ChoiceChip(
-                    label: const Text('Dieses Gerät'),
-                    selected: target == 'local',
-                    onSelected: (_) => ctrl.setTarget('local'),
-                  ),
-                  for (final s in servers)
-                    ChoiceChip(
-                      avatar: const Icon(Icons.dns_rounded, size: 18),
-                      label: Text(s.name),
-                      selected: target == s.id,
-                      onSelected: (_) => ctrl.setTarget(s.id),
-                    ),
-                  if (target != 'local')
-                    TextButton.icon(
-                      onPressed: () => _editFolder(context, ctrl),
-                      icon: const Icon(Icons.folder_rounded),
-                      label: Text('Ordner: ${ctrl.nasFolder}'),
-                    ),
-                ],
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(24, 0, 24, 12),
+          child: Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              const Text('Neue Aufnahmen speichern auf:',
+                  style: TextStyle(color: RaphlexColors.textSecondary)),
+              HubChip(
+                icon: Icons.smartphone_rounded,
+                label: 'Dieses Gerät',
+                selected: target == 'local',
+                onPressed: () => ctrl.setTarget('local'),
               ),
-            ),
-            const Padding(
-              padding: EdgeInsets.fromLTRB(24, 0, 24, 12),
-              child: Text(
-                'Vormerken: im TV-Guide eine Sendung lange drücken und „Aufnehmen“ wählen. '
-                'Die App muss zur Sendezeit laufen (auch im Hintergrund).',
-                style: TextStyle(color: RaphlexColors.textSecondary, fontSize: 13),
-              ),
-            ),
-            Expanded(
-              child: list.isEmpty
-                  ? const MessageView(
-                      icon: Icons.fiber_manual_record_outlined,
-                      message: 'Noch keine Aufnahmen vorgemerkt.',
-                    )
-                  : ListView.builder(
-                      padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
-                      itemCount: list.length,
-                      itemBuilder: (context, i) => _RecordingRow(
-                        recording: list[i],
-                        autofocus: i == 0,
-                        targetLabel: recordingTargetLabel(ref, list[i].target),
-                        onCancel: () => ctrl.cancel(list[i].id),
-                        onRemove: () => ctrl.remove(list[i].id),
-                      ),
-                    ),
-            ),
-          ],
+              for (final s in servers)
+                HubChip(
+                  icon: Icons.dns_rounded,
+                  label: s.label,
+                  selected: target == s.id,
+                  onPressed: () => ctrl.setTarget(s.id),
+                ),
+              if (target != 'local')
+                OutlinedButton.icon(
+                  onPressed: () => _editFolder(context, ctrl),
+                  icon: const Icon(Icons.folder_rounded),
+                  label: Text('Ordner: ${ctrl.nasFolder}'),
+                ),
+              if (hasFinished)
+                OutlinedButton.icon(
+                  onPressed: ctrl.clearFinished,
+                  icon: const Icon(Icons.cleaning_services_rounded),
+                  label: const Text('Erledigte entfernen'),
+                ),
+            ],
+          ),
         ),
-      ),
+        const Padding(
+          padding: EdgeInsets.fromLTRB(24, 0, 24, 12),
+          child: Text(
+            'Vormerken: im TV-Guide eine Sendung lange drücken und „Aufnehmen“ wählen. '
+            'Die App muss zur Sendezeit laufen (auch im Hintergrund).',
+            style: TextStyle(color: RaphlexColors.textSecondary, fontSize: 13),
+          ),
+        ),
+        Expanded(
+          child: list.isEmpty
+              ? const MessageView(
+                  icon: Icons.fiber_manual_record_outlined,
+                  message: 'Noch keine Aufnahmen vorgemerkt.',
+                )
+              : ListView.builder(
+                  padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+                  itemCount: list.length,
+                  itemBuilder: (context, i) => _RecordingRow(
+                    recording: list[i],
+                    autofocus: i == 0,
+                    targetLabel: recordingTargetLabel(ref, list[i].target),
+                    onCancel: () => ctrl.cancel(list[i].id),
+                    onRemove: () => ctrl.remove(list[i].id),
+                  ),
+                ),
+        ),
+      ],
     );
   }
 

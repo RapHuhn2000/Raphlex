@@ -218,6 +218,66 @@ final nasServiceProvider = Provider<NasService>((ref) {
   return service;
 });
 
+/// Sucht im eigenen Netz nach Geräten mit offenem SMB-Port (NAS, Windows-PC,
+/// Router mit USB-Platte). Ohne [hosts] werden die Adressen .1 bis .254 der
+/// Netze dieses Geräts geprüft. Das Ergebnis ist nach Adresse sortiert.
+Future<List<String>> findSmbHosts({
+  int port = 445,
+  List<String>? hosts,
+  Duration timeout = const Duration(milliseconds: 800),
+}) async {
+  final candidates = hosts ?? await _localSubnetHosts();
+  final found = <String>[];
+  for (var i = 0; i < candidates.length; i += 64) {
+    await Future.wait([
+      for (final host in candidates.skip(i).take(64))
+        () async {
+          try {
+            final socket = await Socket.connect(host, port, timeout: timeout);
+            socket.destroy();
+            found.add(host);
+          } catch (_) {}
+        }(),
+    ]);
+  }
+  List<int> key(String h) => [for (final p in h.split('.')) int.tryParse(p) ?? 0];
+  found.sort((a, b) {
+    final x = key(a), y = key(b);
+    for (var i = 0; i < x.length && i < y.length; i++) {
+      if (x[i] != y[i]) return x[i].compareTo(y[i]);
+    }
+    return 0;
+  });
+  return found;
+}
+
+Future<List<String>> _localSubnetHosts() async {
+  final own = <String>{};
+  final prefixes = <String>[];
+  try {
+    final nics = await NetworkInterface.list(type: InternetAddressType.IPv4);
+    // WLAN und LAN zuerst, Mobilfunk und VPN (rmnet, tun, ccmni …) ganz weglassen.
+    bool mobile(String n) => RegExp(r'^(rmnet|ccmni|tun|ppp|dummy|v4-)', caseSensitive: false).hasMatch(n);
+    int rank(String n) => RegExp(r'^(wlan|wl|eth|en|wi-?fi|ethernet)', caseSensitive: false).hasMatch(n) ? 0 : 1;
+    final usable = [for (final nic in nics) if (!mobile(nic.name)) nic]
+      ..sort((a, b) => rank(a.name).compareTo(rank(b.name)));
+    for (final nic in usable) {
+      for (final a in nic.addresses) {
+        final parts = a.address.split('.');
+        if (parts.length != 4 || a.isLoopback || a.address.startsWith('169.254.')) continue;
+        own.add(a.address);
+        final prefix = parts.take(3).join('.');
+        if (!prefixes.contains(prefix)) prefixes.add(prefix);
+      }
+    }
+  } catch (_) {}
+  return [
+    for (final prefix in prefixes.take(2))
+      for (var n = 1; n < 255; n++)
+        if (!own.contains('$prefix.$n')) '$prefix.$n',
+  ];
+}
+
 /// Verständliche Fehlermeldung für SMB-Fehler.
 String nasErrorText(Object e) {
   if (e is Smb2Exception) {
