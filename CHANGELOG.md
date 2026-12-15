@@ -3,6 +3,21 @@
 Alle wichtigen Änderungen an Raphlex. Downloads gibt es unter
 [Releases](https://github.com/RapHuhn2000/Raphlex/releases).
 
+## [1.8.0] – 2026-12-15
+
+### Neu
+- **Downloads-Seite:** Oben wählst du „Lokal“ oder „NAS“, darunter „Aufnahmen“, „Filme“ oder „Serien“. Auf dem NAS siehst du die eingelesene Mediathek.
+- **NAS als Ziel:** Downloads lassen sich jetzt auch direkt auf das NAS speichern (Fortsetzen beginnt dort von vorn). Aufnahmen konnten das schon.
+- **NAS einrichten:** „Im Netzwerk suchen“ findet das NAS und trägt die Adresse ein. Statt `\\nas\Filme` geht auch `192.168.1.10/Filme`.
+- **PC:** Einstellung „Vollbild über der Taskleiste“: echtes Vollbild oder nur maximiertes Fenster.
+
+### Behoben
+- **PC:** Das Vollbild im Player ließ die Taskleiste sichtbar, wenn das Fenster vorher maximiert war.
+- **Fire TV:** Auswahlknöpfe für NAS, Speicherziel und Freigaben haben einen gut sichtbaren Fokus.
+
+### Geändert
+- **Handy:** Der Lautstärkeregler erscheint erst nach Tipp auf den Lautstärke-Knopf und klappt nach einigen Sekunden wieder zu.
+
 ## [1.7.0] – 2026-12-15
 
 ### Neu

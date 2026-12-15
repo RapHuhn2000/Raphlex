@@ -20,6 +20,7 @@ class AppSettings {
     required this.autoNextEpisode,
     this.introSkipSeconds = 85,
     this.backdropBrightness = 2,
+    this.fullscreenCover = true,
   });
 
   final bool hardwareDecoding;
@@ -34,6 +35,9 @@ class AppSettings {
   /// Helligkeit des App-Hintergrunds, 0 (sehr dunkel) bis 4 (sehr hell).
   final int backdropBrightness;
 
+  /// PC: Vollbild verdeckt die Taskleiste (sonst nur maximiertes Fenster).
+  final bool fullscreenCover;
+
   bool get hasPin => pinHash != null;
 
   AppSettings copyWith({
@@ -44,6 +48,7 @@ class AppSettings {
     bool? autoNextEpisode,
     int? introSkipSeconds,
     int? backdropBrightness,
+    bool? fullscreenCover,
   }) =>
       AppSettings(
         hardwareDecoding: hardwareDecoding ?? this.hardwareDecoding,
@@ -53,6 +58,7 @@ class AppSettings {
         autoNextEpisode: autoNextEpisode ?? this.autoNextEpisode,
         introSkipSeconds: introSkipSeconds ?? this.introSkipSeconds,
         backdropBrightness: backdropBrightness ?? this.backdropBrightness,
+        fullscreenCover: fullscreenCover ?? this.fullscreenCover,
       );
 }
 
@@ -64,6 +70,7 @@ class SettingsController extends Notifier<AppSettings> {
   static const _kAutoNext = 'settings.autoNext';
   static const _kIntro = 'settings.introSkipSeconds';
   static const _kBackdrop = 'settings.backdropBrightness';
+  static const _kFsCover = 'settings.fullscreenCover';
 
   SharedPreferences get _prefs => ref.read(sharedPreferencesProvider);
 
@@ -81,6 +88,7 @@ class SettingsController extends Notifier<AppSettings> {
       autoNextEpisode: prefs.getBool(_kAutoNext) ?? true,
       introSkipSeconds: prefs.getInt(_kIntro) ?? 85,
       backdropBrightness: (prefs.getInt(_kBackdrop) ?? 2).clamp(0, 4),
+      fullscreenCover: prefs.getBool(_kFsCover) ?? true,
     );
   }
 
@@ -113,6 +121,11 @@ class SettingsController extends Notifier<AppSettings> {
     final v = value.clamp(0, 4);
     await _prefs.setInt(_kBackdrop, v);
     state = state.copyWith(backdropBrightness: v);
+  }
+
+  Future<void> setFullscreenCover(bool value) async {
+    await _prefs.setBool(_kFsCover, value);
+    state = state.copyWith(fullscreenCover: value);
   }
 
   Future<void> setPin(String? pin) async {

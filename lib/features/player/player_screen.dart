@@ -83,6 +83,10 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
   String? _error;
   int _retries = 0;
   bool _fullscreen = false;
+
+  /// Beim Betreten gemerkt, damit das Verlassen dieselbe Art wieder rückgängig macht.
+  bool _fsCover = true;
+  bool _wasMaximized = false;
   List<EpgProgramRow> _epg = const [];
 
   // Gesten
@@ -102,6 +106,10 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
   late double _volume =
       _isDesktop ? ref.read(sharedPreferencesProvider).getDouble(_kVolume) ?? 1.0 : 1.0;
   double _volumeBeforeMute = 1.0;
+
+  /// Handy: der Regler erscheint erst nach Tipp auf den Lautstärke-Knopf.
+  bool _volumeOpen = false;
+  Timer? _volumeTimer;
   static const _kVolume = 'player.volume';
 
   /// Android: Aufrufe für Übertragen und Bild-in-Bild (MainActivity).
@@ -162,6 +170,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
     _progressTimer?.cancel();
     _epgTimer?.cancel();
     _gestureTimer?.cancel();
+    _volumeTimer?.cancel();
     for (final s in _subs) {
       s.cancel();
     }
@@ -176,7 +185,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
       ScreenBrightness.instance.resetApplicationScreenBrightness();
       VolumeController.instance.showSystemUI = true;
     }
-    if (_isDesktop && _fullscreen) windowManager.setFullScreen(false);
+    if (_isDesktop && _fullscreen) _applyFullscreen(false);
     super.dispose();
   }
 
@@ -262,7 +271,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
   /// Player sofort verlassen (Zurück-Button, Esc ohne Vollbild).
   Future<void> _exit() async {
     if (_isDesktop && _fullscreen) {
-      await windowManager.setFullScreen(false);
+      await _applyFullscreen(false);
       _fullscreen = false;
     }
     if (mounted) Navigator.of(context).pop();
@@ -409,6 +418,22 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
       VolumeController.instance.setVolume(v);
     }
     _bumpOverlay();
+    _autoCloseVolume();
+  }
+
+  void _toggleVolumeSlider() {
+    setState(() => _volumeOpen = !_volumeOpen);
+    _bumpOverlay();
+    _autoCloseVolume();
+  }
+
+  /// Schließt den Regler nach einer Weile ohne Bedienung wieder.
+  void _autoCloseVolume() {
+    _volumeTimer?.cancel();
+    if (!_volumeOpen) return;
+    _volumeTimer = Timer(const Duration(seconds: 4), () {
+      if (mounted) setState(() => _volumeOpen = false);
+    });
   }
 
   void _toggleMute() {
@@ -495,7 +520,30 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
   Future<void> _toggleFullscreen() async {
     if (!_isDesktop) return;
     _fullscreen = !_fullscreen;
-    await windowManager.setFullScreen(_fullscreen);
+    if (_fullscreen) _fsCover = ref.read(settingsProvider).fullscreenCover;
+    await _applyFullscreen(_fullscreen);
+  }
+
+  /// Echtes Vollbild über der Taskleiste oder nur ein maximiertes Fenster
+  /// (Einstellung „Vollbild über der Taskleiste“).
+  Future<void> _applyFullscreen(bool on) async {
+    if (_fsCover) {
+      if (on) {
+        // Ein maximiertes Fenster bleibt unter Windows auf den Arbeitsbereich begrenzt,
+        // die Taskleiste bliebe sichtbar. Darum erst auf Normalgröße, dann Vollbild.
+        _wasMaximized = await windowManager.isMaximized();
+        if (_wasMaximized) await windowManager.unmaximize();
+      }
+      await windowManager.setFullScreen(on);
+      // Zuoberst halten, damit nichts darüberliegt.
+      await windowManager.setAlwaysOnTop(on);
+      if (!on && _wasMaximized) await windowManager.maximize();
+    } else if (on) {
+      _wasMaximized = await windowManager.isMaximized();
+      await windowManager.maximize();
+    } else if (!_wasMaximized) {
+      await windowManager.unmaximize();
+    }
   }
 
   Future<void> _setHw(bool hw) async {
@@ -1011,8 +1059,14 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
                       label: 'Helligkeit ${(_picture * 100).round()} %',
                       onPressed: _cyclePicture,
                     ),
-                    if (!isTvDevice(context))
-                      _VolumeBar(value: _volume, onChanged: _setVolume, onMute: _toggleMute),
+                    if (!isTvDevice(context) && (_isDesktop || _volumeOpen))
+                      _VolumeBar(value: _volume, onChanged: _setVolume, onMute: _toggleMute)
+                    else if (!isTvDevice(context))
+                      _CtrlButton(
+                        icon: _volume == 0 ? Icons.volume_off_rounded : Icons.volume_up_rounded,
+                        label: 'Lautstärke ${(_volume * 100).round()} %',
+                        onPressed: _toggleVolumeSlider,
+                      ),
                     _CtrlButton(icon: Icons.audiotrack_rounded, label: 'Tonspur', onPressed: _chooseAudio),
                     _CtrlButton(icon: Icons.subtitles_rounded, label: 'Untertitel', onPressed: _chooseSubtitle),
                     _CtrlButton(icon: Icons.aspect_ratio_rounded, label: _aspect.label, onPressed: _cycleAspect),

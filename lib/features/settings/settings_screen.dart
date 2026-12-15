@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -90,6 +92,19 @@ class SettingsScreen extends ConsumerWidget {
                             onPressed: () =>
                                 notifier.setHardwareDecoding(!settings.hardwareDecoding),
                           ),
+                          if (Platform.isWindows || Platform.isLinux || Platform.isMacOS)
+                            SettingsTile(
+                              icon: Icons.fullscreen_rounded,
+                              title: 'Vollbild über der Taskleiste',
+                              subtitle: settings.fullscreenCover
+                                  ? 'Echtes Vollbild, die Taskleiste wird verdeckt'
+                                  : 'Nur maximiertes Fenster, die Taskleiste bleibt sichtbar',
+                              trailing: Switch(
+                                  value: settings.fullscreenCover,
+                                  onChanged: notifier.setFullscreenCover),
+                              onPressed: () =>
+                                  notifier.setFullscreenCover(!settings.fullscreenCover),
+                            ),
                           SettingsTile(
                             icon: Icons.stream_rounded,
                             title: 'Live-Stream-Format',
