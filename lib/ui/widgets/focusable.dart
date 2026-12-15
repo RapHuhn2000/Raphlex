@@ -43,6 +43,8 @@ class Focusable extends StatefulWidget {
 class _FocusableState extends State<Focusable> {
   bool _focused = false;
   bool _hovered = false;
+  // Nach Tippen/Klicken soll der Fokus-Schein nicht hängen bleiben (nur Tastatur/D-Pad).
+  bool _highlight = true;
 
   late final Map<Type, Action<Intent>> _actions = {
     ActivateIntent: CallbackAction<ActivateIntent>(onInvoke: (_) {
@@ -80,7 +82,8 @@ class _FocusableState extends State<Focusable> {
 
   @override
   Widget build(BuildContext context) {
-    final active = _focused || _hovered;
+    final focused = _focused && (_highlight || isTvDevice(context));
+    final active = focused || _hovered;
     final color = widget.focusColor ?? RaphlexColors.focus;
     // Schwache TV-Chips: Rahmen und Schein sofort setzen statt weiche Schatten
     // Bild für Bild zu überblenden – der Fokus folgt der Fernbedienung direkter.
@@ -93,7 +96,7 @@ class _FocusableState extends State<Focusable> {
       mouseCursor: widget.onPressed != null
           ? SystemMouseCursors.click
           : MouseCursor.defer,
-      onShowFocusHighlight: (_) {},
+      onShowFocusHighlight: (v) => setState(() => _highlight = v),
       onFocusChange: _handleFocus,
       onShowHoverHighlight: (v) => setState(() => _hovered = v),
       child: GestureDetector(
@@ -102,7 +105,7 @@ class _FocusableState extends State<Focusable> {
         onLongPress: widget.onLongPress,
         onSecondaryTap: widget.onLongPress,
         child: AnimatedScale(
-          scale: _focused ? widget.focusScale : (_hovered ? 1.02 : 1.0),
+          scale: focused ? widget.focusScale : (_hovered ? 1.02 : 1.0),
           duration: Duration(milliseconds: tv ? 90 : 160),
           curve: Curves.easeOutCubic,
           child: AnimatedContainer(
@@ -111,7 +114,7 @@ class _FocusableState extends State<Focusable> {
               borderRadius: widget.borderRadius,
               border: widget.showBorder
                   ? Border.all(
-                      color: _focused
+                      color: focused
                           ? color
                           : (_hovered ? color.withValues(alpha: 0.45) : Colors.transparent),
                       width: 2.5,
@@ -119,7 +122,7 @@ class _FocusableState extends State<Focusable> {
                     )
                   : null,
               boxShadow: active && widget.showBorder
-                  ? neonGlow(color, _focused ? 1 : 0.4)
+                  ? neonGlow(color, focused ? 1 : 0.4)
                   : const [],
             ),
             child: ClipRRect(

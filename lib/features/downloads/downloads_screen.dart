@@ -10,11 +10,10 @@ import '../../ui/widgets/filter_field.dart';
 import '../../ui/widgets/focusable.dart';
 import '../../ui/widgets/hub_chip.dart';
 import '../../ui/widgets/net_image.dart';
-import '../../ui/widgets/tv_text_gate.dart';
 import '../nas/nas_library_body.dart';
 import '../nas/nas_screen.dart';
 import '../nas/nas_server.dart';
-import '../nas/nas_service.dart';
+import '../nas/nas_folder_dialog.dart';
 import '../player/play_item.dart';
 import '../player/player_screen.dart';
 import '../recordings/recordings_screen.dart';
@@ -83,12 +82,11 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
   bool _isCat(DownloadTask t, _Cat c) =>
       c == _Cat.series ? t.kind == ContentKind.episode : t.kind != ContentKind.episode;
 
-  Future<void> _editFolder(BuildContext context, DownloadController ctl, NasServer server) async {
-    final value = await showDialog<String>(
-      context: context,
-      builder: (_) => _NasFolderDialog(server: server, current: ctl.nasFolder),
-    );
-    if (value != null) await ctl.setNasFolder(value);
+  Future<void> _editFolder(
+      BuildContext context, DownloadController ctl, NasServer server, {required bool series}) async {
+    final value = await pickNasFolder(context, server,
+        initial: series ? ctl.nasSeriesFolder : ctl.nasMovieFolder);
+    if (value != null) await ctl.setNasFolder(series: series, folder: value);
   }
 
   @override
@@ -290,12 +288,15 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
                     onPressed: () => ctl.setTarget(s.id),
                   ),
                 if (servers.any((s) => s.id == ctl.target))
-                  OutlinedButton.icon(
-                    onPressed: () => _editFolder(
-                        context, ctl, servers.firstWhere((s) => s.id == ctl.target)),
-                    icon: const Icon(Icons.folder_rounded),
-                    label: Text('Ordner: ${ctl.nasFolder.isEmpty ? '(Hauptordner)' : ctl.nasFolder}'),
-                  ),
+                  for (final series in const [false, true])
+                    OutlinedButton.icon(
+                      onPressed: () => _editFolder(
+                          context, ctl, servers.firstWhere((s) => s.id == ctl.target),
+                          series: series),
+                      icon: const Icon(Icons.folder_rounded),
+                      label: Text(
+                          '${series ? 'Serien' : 'Filme'}: ${_shortFolder(series ? ctl.nasSeriesFolder : ctl.nasMovieFolder)}'),
+                    ),
               ],
             ),
           ),
@@ -305,110 +306,9 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
   }
 }
 
-/// Ordner für NAS-Downloads: vorhandene Ordner antippen oder einen neuen Namen
-/// eintippen (der Ordner wird beim ersten Download angelegt).
-class _NasFolderDialog extends ConsumerStatefulWidget {
-  const _NasFolderDialog({required this.server, required this.current});
-
-  final NasServer server;
-  final String current;
-
-  @override
-  ConsumerState<_NasFolderDialog> createState() => _NasFolderDialogState();
-}
-
-class _NasFolderDialogState extends ConsumerState<_NasFolderDialog> {
-  late final _controller = TextEditingController(text: widget.current);
-  List<String>? _folders;
-  String? _error;
-
-  @override
-  void initState() {
-    super.initState();
-    _load();
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  Future<void> _load() async {
-    try {
-      final entries = await ref.read(nasServiceProvider).list(widget.server, '');
-      if (!mounted) return;
-      setState(() => _folders = [for (final e in entries) if (e.isDirectory) e.name]);
-    } catch (e) {
-      if (!mounted) return;
-      setState(() {
-        _folders = const [];
-        _error = nasErrorText(e);
-      });
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final folders = _folders;
-    return AlertDialog(
-      title: const Text('Ordner auf dem NAS'),
-      content: SizedBox(
-        width: 460,
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              TvTextGate(
-                autofocus: true,
-                child: TextField(
-                  controller: _controller,
-                  autofocus: true,
-                  decoration: const InputDecoration(
-                    labelText: 'Ordnername',
-                    hintText: 'z. B. Filme oder Videos/Downloads',
-                    helperText: 'Neue Ordner werden automatisch angelegt',
-                  ),
-                  onSubmitted: (v) => Navigator.pop(context, v),
-                ),
-              ),
-              const SizedBox(height: 16),
-              if (folders == null)
-                const Center(child: CircularProgressIndicator())
-              else if (folders.isNotEmpty) ...[
-                const Text('Vorhandene Ordner:',
-                    style: TextStyle(color: RaphlexColors.textSecondary)),
-                const SizedBox(height: 8),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    for (final f in folders)
-                      HubChip(
-                        icon: Icons.folder_rounded,
-                        label: f,
-                        selected: _controller.text.trim() == f,
-                        onPressed: () => setState(() => _controller.text = f),
-                      ),
-                  ],
-                ),
-              ],
-              if (_error != null) ...[
-                const SizedBox(height: 12),
-                Text(_error!, style: const TextStyle(color: RaphlexColors.accentSoft)),
-              ],
-            ],
-          ),
-        ),
-      ),
-      actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Abbrechen')),
-        FilledButton(
-            onPressed: () => Navigator.pop(context, _controller.text), child: const Text('Übernehmen')),
-      ],
-    );
-  }
+String _shortFolder(String p) {
+  final clean = p.replaceAll('\\', '/').replaceAll(RegExp(r'^/+|/+$'), '');
+  return clean.isEmpty ? 'Hauptordner' : clean;
 }
 
 /// Liste von Downloads mit Abspielen, Pausieren und Löschen.
