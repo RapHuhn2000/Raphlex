@@ -96,6 +96,27 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
       _TileData('Suche', null, Icons.search_rounded,
           const [Color(0xFF38BDF8), Color(0xFF818CF8)], () => go(const SearchScreen())),
     ];
+    if (kSkin == SkinVariant.chill) {
+      // Harmonische Warmtöne für den Chill-Look.
+      const hero0 = [
+        [Color(0xFFF2A65A), Color(0xFFE5785F)],
+        [Color(0xFFE88FB0), Color(0xFFA77BD1)],
+        [Color(0xFF8FCBB0), Color(0xFF5FA79A)],
+      ];
+      const small0 = [
+        [Color(0xFFF5C26B), Color(0xFFF2A65A)],
+        [Color(0xFFA78BFA), Color(0xFF7F72D6)],
+        [Color(0xFFE8A0C0), Color(0xFFC779A8)],
+      ];
+      for (var i = 0; i < hero.length; i++) {
+        final h = hero[i];
+        hero[i] = _TileData(h.label, h.subtitle, h.icon, hero0[i], h.onPressed);
+      }
+      for (var i = 0; i < small.length; i++) {
+        final s = small[i];
+        small[i] = _TileData(s.label, s.subtitle, s.icon, small0[i], s.onPressed);
+      }
+    }
 
     return Scaffold(
       body: Stack(

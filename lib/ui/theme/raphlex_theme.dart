@@ -4,32 +4,38 @@ import 'package:material_ui/material_ui.dart';
 
 /// Farbpalette & Theme von Raphlex (Dark Mode, 10-Fuß-tauglich).
 /// Design-Variante (zur Build-Zeit festgelegt).
-enum SkinVariant { neon, clean, aurora }
+enum SkinVariant { neon, clean, aurora, chill }
 
-const kSkin = SkinVariant.aurora;
+/// Look der App. Standard ist der bekannte Skin; ein Test-Build kann mit
+/// `--dart-define=RAPHLEX_SKIN=chill` den ruhigen, warmen Look wählen.
+const _skinName = String.fromEnvironment('RAPHLEX_SKIN');
+const kSkin = _skinName == 'chill' ? SkinVariant.chill : SkinVariant.aurora;
 
 const _clean = kSkin == SkinVariant.clean;
 const _aurora = kSkin == SkinVariant.aurora;
+const _chill = kSkin == SkinVariant.chill;
 
 abstract final class RaphlexColors {
   static const background =
-      _clean ? Color(0xFF0E0F13) : (_aurora ? Color(0xFF0A0718) : Color(0xFF04050D));
+      _chill ? Color(0xFF15101E) : (_clean ? Color(0xFF0E0F13) : (_aurora ? Color(0xFF0A0718) : Color(0xFF04050D)));
   static const surface =
-      _clean ? Color(0xFF191B22) : (_aurora ? Color(0xFF161230) : Color(0xFF0D1124));
+      _chill ? Color(0xFF1F1931) : (_clean ? Color(0xFF191B22) : (_aurora ? Color(0xFF161230) : Color(0xFF0D1124)));
   static const surfaceHigh =
-      _clean ? Color(0xFF23262F) : (_aurora ? Color(0xFF221C44) : Color(0xFF161C38));
+      _chill ? Color(0xFF2B2342) : (_clean ? Color(0xFF23262F) : (_aurora ? Color(0xFF221C44) : Color(0xFF161C38)));
   static const glass = Color(0x1AFFFFFF);
-  static const glassBorder = _clean ? Color(0x14FFFFFF) : Color(0x33A9B8FF);
+  static const glassBorder =
+      _chill ? Color(0x33E8C9B0) : (_clean ? Color(0x14FFFFFF) : Color(0x33A9B8FF));
 
   /// Hauptakzent und Zweitakzent.
   static const accent =
-      _clean ? Color(0xFF4F8CFF) : (_aurora ? Color(0xFF5EEAD4) : Color(0xFF00E5FF));
+      _chill ? Color(0xFFF2A65A) : (_clean ? Color(0xFF4F8CFF) : (_aurora ? Color(0xFF5EEAD4) : Color(0xFF00E5FF)));
   static const accentSoft =
-      _clean ? Color(0xFF8A6CFF) : (_aurora ? Color(0xFFC084FC) : Color(0xFFFF2BD6));
-  static const violet = _aurora ? Color(0xFF818CF8) : Color(0xFF7C4DFF);
+      _chill ? Color(0xFFE88FB0) : (_clean ? Color(0xFF8A6CFF) : (_aurora ? Color(0xFFC084FC) : Color(0xFFFF2BD6)));
+  static const violet = _chill ? Color(0xFFA78BFA) : (_aurora ? Color(0xFF818CF8) : Color(0xFF7C4DFF));
   static const focus = _clean ? Color(0xFFFFFFFF) : accent;
-  static const textPrimary = Color(0xFFEFF3FF);
-  static const textSecondary = _clean ? Color(0xFF9AA0AE) : Color(0xFF8C96BC);
+  static const textPrimary = _chill ? Color(0xFFF5EFE8) : Color(0xFFEFF3FF);
+  static const textSecondary =
+      _chill ? Color(0xFFB8ABC4) : (_clean ? Color(0xFF9AA0AE) : Color(0xFF8C96BC));
   static const success = Color(0xFF39FFB0);
   static const warning = Color(0xFFFFC93C);
 
@@ -148,7 +154,9 @@ class _BackdropPainter extends CustomPainter {
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
           colors: [
-            for (final c in _aurora
+            for (final c in _chill
+                ? const [Color(0xFF1B1328), Color(0xFF15101E), Color(0xFF110D1C)]
+                : _aurora
                 ? const [Color(0xFF05060C), Color(0xFF090A15), Color(0xFF0B0817)]
                 : const [Color(0xFF070A1C), RaphlexColors.background, Color(0xFF080414)])
               _tone(c),
@@ -168,6 +176,13 @@ class _BackdropPainter extends CustomPainter {
 
     final m = size.shortestSide;
     if (_clean) return;
+    if (_chill) {
+      // Ruhige, warme Lichter wie ein Sonnenuntergang: Bernstein, Rosé und Lavendel.
+      glow(Offset(size.width * -0.05, size.height * 1.05), m * 1.05, const Color(0x38F2A65A));
+      glow(Offset(size.width * 1.05, size.height * -0.05), m * 0.95, const Color(0x30E88FB0));
+      glow(Offset(size.width * 0.55, size.height * 0.5), m * 0.85, const Color(0x18A78BFA));
+      return;
+    }
     if (_aurora) {
       _paintNetwork(canvas, size, glow);
       return;
