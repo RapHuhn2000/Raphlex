@@ -3,6 +3,14 @@
 Alle wichtigen Änderungen an Raphlex. Downloads gibt es unter
 [Releases](https://github.com/RapHuhn2000/Raphlex/releases).
 
+## [1.8.2] – 2026-12-15
+
+### Neu
+- **NAS-Ordner wählen:** Ein Ordner-Browser zeigt die Ordner des NAS. Man kann hineingehen, eine Ebene hoch, neue Ordner anlegen und den aktuellen Ordner wählen. Filme und Serien haben je einen eigenen Zielordner, auch die Aufnahmen nutzen den Browser.
+
+### Behoben
+- Der Fokus-Schein bleibt nach Tippen oder Klicken nicht mehr an Knöpfen hängen (nur noch bei Tastatur und Fernbedienung).
+
 ## [1.8.1] – 2026-12-15
 
 ### Neu

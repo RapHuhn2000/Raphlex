@@ -219,7 +219,9 @@ class DownloadController extends Notifier<List<DownloadTask>> {
   static const _kPrefs = 'downloads.v1';
   static const kCustomDir = 'downloads.dir';
   static const kTarget = 'downloads.target';
-  static const kNasFolder = 'downloads.nasFolder';
+  static const kNasFolder = 'downloads.nasFolder'; // bis 1.8.1: ein Oberordner
+  static const kNasMovies = 'downloads.nasMovies';
+  static const kNasSeries = 'downloads.nasSeries';
 
   final Dio _dio = Dio(BaseOptions(
     headers: {'User-Agent': XtreamClient.userAgent},
@@ -243,17 +245,19 @@ class DownloadController extends Notifier<List<DownloadTask>> {
   /// Ziel für neue Downloads: `local` oder die ID eines NAS.
   String get target => ref.read(sharedPreferencesProvider).getString(kTarget) ?? 'local';
 
-  /// Oberordner auf dem NAS.
-  String get nasFolder =>
-      ref.read(sharedPreferencesProvider).getString(kNasFolder) ?? 'Downloads';
+  /// Ordner auf dem NAS für Filme. Ohne Wahl: `<alter Oberordner>/Filme`.
+  String get nasMovieFolder =>
+      ref.read(sharedPreferencesProvider).getString(kNasMovies) ?? '$_legacyNasBase/Filme';
 
-  Future<void> setNasFolder(String folder) async {
-    await ref.read(sharedPreferencesProvider).setString(kNasFolder, folder.trim());
-    state = [...state];
-  }
+  /// Ordner auf dem NAS für Serien (darin ein Unterordner je Serie).
+  String get nasSeriesFolder =>
+      ref.read(sharedPreferencesProvider).getString(kNasSeries) ?? '$_legacyNasBase/Serien';
 
-  Future<void> setTarget(String target) async {
-    await ref.read(sharedPreferencesProvider).setString(kTarget, target);
+  String get _legacyNasBase =>
+      ref.read(sharedPreferencesProvider).getString(kNasFolder) ?? 'Raphlex';
+
+  Future<void> setNasFolder({required bool series, required String folder}) async {
+    await ref.read(sharedPreferencesProvider).setString(series ? kNasSeries : kNasMovies, folder.trim());
     state = [...state];
   }
 
@@ -261,10 +265,13 @@ class DownloadController extends Notifier<List<DownloadTask>> {
   Future<({String dir, String? nasId})> _destination(DownloadTask task) async {
     final id = target;
     if (id != 'local' && ref.read(nasServersProvider).any((s) => s.id == id)) {
-      final base = nasFolder.replaceAll('\\', '/').replaceAll(RegExp(r'^/+|/+$'), '');
+      final isSeries = task.kind == ContentKind.episode;
+      final base = (isSeries ? nasSeriesFolder : nasMovieFolder)
+          .replaceAll('\\', '/')
+          .replaceAll(RegExp(r'^/+|/+$'), '');
       final series = task.title.replaceAll(RegExp(r'[\\/:*?"<>|]+'), ' ').trim();
       // Filme liegen direkt im gewählten Ordner, Folgen in einem Unterordner je Serie.
-      final dir = [if (base.isNotEmpty) base, if (task.kind == ContentKind.episode) series];
+      final dir = [if (base.isNotEmpty) base, if (isSeries) series];
       return (dir: dir.join('/'), nasId: id);
     }
     return (dir: await currentDirectory(), nasId: null);

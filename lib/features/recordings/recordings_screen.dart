@@ -7,9 +7,9 @@ import '../../ui/theme/raphlex_theme.dart';
 import '../../ui/widgets/common.dart';
 import '../../ui/widgets/focusable.dart';
 import '../../ui/widgets/hub_chip.dart';
+import '../nas/nas_folder_dialog.dart';
 import '../nas/nas_server.dart';
 import 'recordings.dart';
-import '../../ui/widgets/tv_text_gate.dart';
 
 /// Sendung aus dem TV-Guide zur Aufnahme vormerken.
 Future<void> scheduleRecording(
@@ -105,7 +105,7 @@ class RecordingsBody extends ConsumerWidget {
                 ),
               if (target != 'local')
                 OutlinedButton.icon(
-                  onPressed: () => _editFolder(context, ctrl),
+                  onPressed: () => _editFolder(context, ref, ctrl),
                   icon: const Icon(Icons.folder_rounded),
                   label: Text('Ordner: ${ctrl.nasFolder}'),
                 ),
@@ -148,25 +148,10 @@ class RecordingsBody extends ConsumerWidget {
     );
   }
 
-  Future<void> _editFolder(BuildContext context, RecordingsController ctrl) async {
-    final controller = TextEditingController(text: ctrl.nasFolder);
-    final value = await showDialog<String>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Ordner auf dem NAS'),
-        content: TvTextGate(autofocus: true, child: TextField(
-          controller: controller,
-          autofocus: true,
-          decoration: const InputDecoration(hintText: 'z. B. Aufnahmen oder Videos/TV'),
-          onSubmitted: (v) => Navigator.pop(context, v),
-        )),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Abbrechen')),
-          FilledButton(
-              onPressed: () => Navigator.pop(context, controller.text), child: const Text('Speichern')),
-        ],
-      ),
-    );
+  Future<void> _editFolder(BuildContext context, WidgetRef ref, RecordingsController ctrl) async {
+    final server = ref.read(nasServersProvider).where((s) => s.id == ctrl.target).firstOrNull;
+    if (server == null) return;
+    final value = await pickNasFolder(context, server, initial: ctrl.nasFolder);
     if (value != null) await ctrl.setTarget(ctrl.target, nasFolder: value.trim());
   }
 }
