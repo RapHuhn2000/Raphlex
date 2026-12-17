@@ -420,6 +420,50 @@ class DownloadController extends Notifier<List<DownloadTask>> {
     return File(path).existsSync() ? path : null;
   }
 
+  /// Entfernt fertige Downloads aus der Liste, deren Datei nicht mehr existiert (z. B. weil sie
+  /// außerhalb der App gelöscht wurde), damit man sie wieder laden kann. Die Datei selbst wird
+  /// nie angefasst. Ist ein Speicherort gerade nicht erreichbar (NAS aus, Laufwerk fehlt),
+  /// bleibt der Eintrag, wo er ist. Mit [only] werden nur diese Downloads geprüft.
+  /// Liefert die Zahl der entfernten Einträge.
+  Future<int> pruneMissing({Iterable<DownloadTask>? only}) async {
+    final keys = only?.map((t) => t.key).toSet();
+    final done = [
+      for (final t in state)
+        if (t.isDone && (keys == null || keys.contains(t.key))) t
+    ];
+    final gone = <String>{};
+    final byNas = <String, List<DownloadTask>>{};
+    for (final t in done) {
+      if (t.nasId != null) {
+        byNas.putIfAbsent(t.nasId!, () => []).add(t);
+        continue;
+      }
+      try {
+        final f = File(await filePath(t));
+        // Fehlt schon der Ordner (z. B. SD-Karte nicht eingelegt), lieber nichts entfernen.
+        if (f.parent.existsSync() && !f.existsSync()) gone.add(t.key);
+      } catch (_) {}
+    }
+    for (final e in byNas.entries) {
+      final server = ref.read(nasServersProvider).where((s) => s.id == e.key).firstOrNull;
+      if (server == null) continue;
+      try {
+        final pool = await ref.read(nasServiceProvider).pool(server);
+        for (final t in e.value) {
+          if (!await pool.exists(await filePath(t))) gone.add(t.key);
+        }
+      } catch (_) {
+        // NAS nicht erreichbar: nichts entfernen.
+      }
+    }
+    if (gone.isEmpty || !ref.mounted) return 0;
+    _set([
+      for (final x in state)
+        if (!gone.contains(x.key)) x
+    ]);
+    return gone.length;
+  }
+
   void enqueue(DownloadTask task) {
     final existing = find(task.profileId, task.kind, task.itemId);
     if (existing != null) {
@@ -954,6 +998,11 @@ class DownloadController extends Notifier<List<DownloadTask>> {
     }
   }
 }
+
+/// Gleicht beim Start die Liste mit den vorhandenen Dateien ab.
+final downloadsPruneProvider = FutureProvider<void>((ref) async {
+  await ref.read(downloadsProvider.notifier).pruneMissing();
+});
 
 final downloadsProvider =
     NotifierProvider<DownloadController, List<DownloadTask>>(DownloadController.new);

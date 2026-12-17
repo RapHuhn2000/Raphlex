@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'core/keep_alive.dart';
 import 'core/secret_box.dart';
+import 'features/downloads/download_manager.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'core/constants/app_info.dart';
@@ -61,6 +62,7 @@ class RootGate extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     ref.watch(credentialMigrationProvider); // alte Klartext-Passwörter verschlüsseln
+    ref.watch(downloadsPruneProvider); // gelöschte Dateien aus der Download-Liste nehmen
     ref.watch(backgroundKeepAliveProvider); // Hintergrunddienst für Downloads und Aufnahmen
     final profiles = ref.watch(profilesProvider);
     final active = ref.watch(activeProfileProvider);

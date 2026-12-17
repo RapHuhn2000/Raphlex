@@ -25,7 +25,23 @@ Future<void> toggleDownload(
     c.pause(task);
   } else if (!task.isDone) {
     c.resume(task);
+  } else {
+    await _recheckDone(context, ref, item, task);
   }
+}
+
+/// Gilt als „heruntergeladen“: Prüft, ob die Datei noch da ist. Wurde sie gelöscht, wird der
+/// Download wieder möglich und startet gleich neu.
+Future<void> _recheckDone(
+    BuildContext context, WidgetRef ref, PlayItem item, DownloadTask task) async {
+  final removed = await ref.read(downloadsProvider.notifier).pruneMissing(only: [task]);
+  if (!context.mounted) return;
+  if (removed == 0) {
+    ScaffoldMessenger.of(context)
+        .showSnackBar(const SnackBar(content: Text('Schon heruntergeladen')));
+    return;
+  }
+  await toggleDownload(context, ref, item, null);
 }
 
 /// Fragt vor einem neuen Download, ob er lokal oder aufs NAS soll. Ohne eingerichtetes NAS
@@ -142,7 +158,7 @@ class DownloadPill extends ConsumerWidget {
     return ActionPill(
       icon: downloadIcon(task),
       label: '${downloadLabel(task)}$size',
-      onPressed: task?.isDone == true ? null : () => toggleDownload(context, ref, item, task),
+      onPressed: () => toggleDownload(context, ref, item, task),
     );
   }
 }
@@ -193,9 +209,20 @@ class SeasonDownloadPill extends ConsumerWidget {
           : active > 0
               ? 'Staffel $season pausieren ($done/${items.length})'
               : 'Staffel $season herunterladen$size',
-      onPressed: complete || profileId == null
+      onPressed: profileId == null
           ? null
           : () async {
+              if (complete) {
+                // Alles „heruntergeladen“: prüfen, ob die Dateien noch da sind.
+                final removed = await ref
+                    .read(downloadsProvider.notifier)
+                    .pruneMissing(only: [for (final t in tasks) ?t]);
+                if (removed == 0 && context.mounted) {
+                  ScaffoldMessenger.of(context)
+                      .showSnackBar(const SnackBar(content: Text('Schon heruntergeladen')));
+                }
+                return;
+              }
               final c = ref.read(downloadsProvider.notifier);
               final wanted = [for (final i in items) DownloadTask.fromPlayItem(profileId, i)];
               if (active > 0) {
@@ -229,7 +256,7 @@ class DownloadIconButton extends ConsumerWidget {
       child: Focusable(
         borderRadius: BorderRadius.circular(24),
         focusScale: 1.12,
-        onPressed: task?.isDone == true ? null : () => toggleDownload(context, ref, item, task),
+        onPressed: () => toggleDownload(context, ref, item, task),
         child: SizedBox(
           width: 44,
           height: 44,

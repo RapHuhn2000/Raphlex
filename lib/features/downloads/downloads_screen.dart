@@ -152,6 +152,15 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
   _Cat _cat = _Cat.movies;
   String? _serverId;
 
+  @override
+  void initState() {
+    super.initState();
+    // Beim Öffnen die Liste mit den vorhandenen Dateien abgleichen.
+    Future.microtask(() {
+      if (mounted) ref.read(downloadsProvider.notifier).pruneMissing();
+    });
+  }
+
   bool _isCat(DownloadTask t, _Cat c) =>
       c == _Cat.series ? t.kind == ContentKind.episode : t.kind != ContentKind.episode;
 
