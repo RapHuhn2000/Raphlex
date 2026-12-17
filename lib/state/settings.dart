@@ -86,7 +86,7 @@ class SettingsController extends Notifier<AppSettings> {
   @override
   AppSettings build() {
     final prefs = ref.watch(sharedPreferencesProvider);
-    final powerSaving = prefs.getBool(_kPower) ?? ref.read(lowEndDeviceProvider);
+    final bool powerSaving = (prefs.getBool(_kPower) ?? ref.read(lowEndDeviceProvider)) == true;
     Motion.reduced = powerSaving;
     return AppSettings(
       hardwareDecoding: prefs.getBool(_kHw) ?? true,
