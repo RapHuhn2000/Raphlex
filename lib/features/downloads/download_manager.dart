@@ -587,6 +587,7 @@ class DownloadController extends Notifier<List<DownloadTask>> {
     _cancel = CancelToken();
     Smb2PoolHandle? handle;
     Smb2Pool? poolRef;
+    Future<void>? inflight; // gerade laufender Schreibvorgang aufs NAS
     try {
       final pool = await ref.read(nasServiceProvider).pool(server);
       poolRef = pool;
@@ -615,11 +616,19 @@ class DownloadController extends Notifier<List<DownloadTask>> {
       var received = have;
       var written = have;
       final buffer = BytesBuilder(copy: false);
-      Future<void> flush() async {
-        if (buffer.isEmpty) return;
-        final data = buffer.takeBytes();
-        await pool.writeToHandle(handle!, data, offset: written);
-        written += data.length;
+      // Schreibt Blöcke aufs NAS, während schon die nächsten Daten aus dem Netz kommen
+      // (statt jedes Mal auf die Bestätigung zu warten). Höchstens ein Block ist unterwegs.
+      Future<void> flush({bool wait = false}) async {
+        if (buffer.isNotEmpty) {
+          final data = buffer.takeBytes();
+          final offset = written;
+          written += data.length;
+          await inflight; // vorherigen Block abwarten, so bleibt die Reihenfolge sicher
+          final write = pool.writeToHandle(handle!, data, offset: offset);
+          write.ignore(); // Fehler zeigen sich beim nächsten await
+          inflight = write;
+        }
+        if (wait) await inflight;
       }
 
       var lastSave = DateTime.now();
@@ -629,7 +638,7 @@ class DownloadController extends Notifier<List<DownloadTask>> {
         received += chunk.length;
         _trackSpeed(task.key, received);
         final now = DateTime.now();
-        if (buffer.length >= 2 * 1024 * 1024) await flush();
+        if (buffer.length >= 4 * 1024 * 1024) await flush();
         if (now.difference(lastUi) < const Duration(milliseconds: 450)) continue;
         lastUi = now;
         final persist = now.difference(lastSave) > const Duration(seconds: 5);
@@ -637,7 +646,7 @@ class DownloadController extends Notifier<List<DownloadTask>> {
         final cur = _byKey(task.key);
         if (cur != null) _replace(cur.copyWith(received: received, total: total), persist: persist);
       }
-      await flush();
+      await flush(wait: true);
       await pool.closeHandle(handle);
       handle = null;
       final cur = _byKey(task.key);
@@ -648,6 +657,9 @@ class DownloadController extends Notifier<List<DownloadTask>> {
       unawaited(_afterNasDownload(task, server, pool, dir));
     } catch (e) {
       if (handle != null) {
+        try {
+          await inflight;
+        } catch (_) {}
         try {
           await poolRef?.closeHandle(handle);
         } catch (_) {}
