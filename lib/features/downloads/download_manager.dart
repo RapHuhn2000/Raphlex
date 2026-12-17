@@ -162,6 +162,22 @@ class DownloadTask {
   }
 }
 
+/// Ordnernamen ohne verbotene Zeichen.
+String _folderName(String s) {
+  final n = s.replaceAll(RegExp(r'[\\/:*?"<>|\x00-\x1f]+'), ' ').replaceAll(RegExp(r'\s+'), ' ').trim();
+  final cut = n.length > 80 ? n.substring(0, 80).trim() : n;
+  return cut.isEmpty ? 'Unbenannt' : cut.replaceAll(RegExp(r'\.+$'), '');
+}
+
+/// Unterordner eines Downloads: Film → [Titel]; Folge → [Serie, Staffel N].
+List<String> downloadSubfolders(DownloadTask task) {
+  final name = _folderName(task.title);
+  if (task.kind != ContentKind.episode) return [name];
+  final m = RegExp(r'^S(\d+)E\d+', caseSensitive: false).firstMatch(task.subtitle ?? '');
+  final season = m == null ? null : int.tryParse(m.group(1)!);
+  return [name, if (season != null) season == 0 ? 'Specials' : 'Staffel $season'];
+}
+
 /// Standard-Ordner für Downloads. Android: app-eigener externer Speicher (keine Berechtigung nötig),
 /// Desktop: Downloads/Raphlex.
 Future<Directory> defaultDownloadDirectory() async {
@@ -290,12 +306,16 @@ class DownloadController extends Notifier<List<DownloadTask>> {
       final base = (isSeries ? nasSeriesFolder : nasMovieFolder)
           .replaceAll('\\', '/')
           .replaceAll(RegExp(r'^/+|/+$'), '');
-      final series = task.title.replaceAll(RegExp(r'[\\/:*?"<>|]+'), ' ').trim();
-      // Filme liegen direkt im gewählten Ordner, Folgen in einem Unterordner je Serie.
-      final dir = [if (base.isNotEmpty) base, if (isSeries) series];
+      // Jeder Film bekommt einen eigenen Ordner, jede Serie einen mit Unterordner je Staffel.
+      final dir = [if (base.isNotEmpty) base, ...downloadSubfolders(task)];
       return (dir: dir.join('/'), nasId: id);
     }
-    return (dir: await currentDirectory(), nasId: null);
+    final root = await currentDirectory();
+    final sub = downloadSubfolders(task);
+    return (
+      dir: p.joinAll([root, task.kind == ContentKind.episode ? 'Serien' : 'Filme', ...sub]),
+      nasId: null
+    );
   }
 
   /// Neuen Ordner setzen ([path] null = Standard). Bestehende Downloads bleiben, wo sie sind.
@@ -456,7 +476,24 @@ class DownloadController extends Notifier<List<DownloadTask>> {
       if (f.existsSync()) await f.delete();
       final part = File('${f.path}.part');
       if (part.existsSync()) await part.delete();
+      // Leeren Film-/Serienordner mit aufräumen (nur wenn wirklich nichts mehr darin liegt).
+      var dir = f.parent;
+      for (var i = 0; i < 2; i++) {
+        if (dir.existsSync() && dir.listSync().isEmpty && _isOwnFolder(dir.path)) {
+          await dir.delete();
+          dir = dir.parent;
+        } else {
+          break;
+        }
+      }
     } catch (_) {}
+  }
+
+  /// Nur Ordner, die die App selbst angelegt hat (unterhalb von „Filme“ oder „Serien“).
+  bool _isOwnFolder(String path) {
+    final parts = p.split(path);
+    final i = parts.lastIndexWhere((s) => s == 'Filme' || s == 'Serien');
+    return i >= 0 && i < parts.length - 1;
   }
 
   int get usedBytes => state.where((t) => t.isDone).fold(0, (a, t) => a + t.total);
@@ -594,7 +631,12 @@ class DownloadController extends Notifier<List<DownloadTask>> {
       final dir = task.dir ?? '';
       if (dir.isNotEmpty) await pool.mkdir(dir, recursive: true);
       // Titelbild gleich beim Start ablegen, damit die Mediathek schon während des Downloads ein Cover zeigt.
-      unawaited(_afterNasDownload(task, server, pool, dir));
+      // Das Serien-Cover gehört in den Serienordner, nicht in den Staffelordner.
+      final posterDir = task.kind == ContentKind.episode &&
+              RegExp(r'(^|/)(Staffel \d+|Specials)$').hasMatch(dir)
+          ? dir.substring(0, dir.lastIndexOf('/') < 0 ? 0 : dir.lastIndexOf('/'))
+          : dir;
+      unawaited(_afterNasDownload(task, server, pool, posterDir));
       final path = dir.isEmpty ? task.fileName : '$dir/${task.fileName}';
       // Nach einer Pause dort weitermachen, wo die Datei auf dem NAS aufhört.
       var have = 0;
@@ -660,7 +702,7 @@ class DownloadController extends Notifier<List<DownloadTask>> {
       }
       _replace(cur.copyWith(status: DownloadStatus.done, received: received, total: received));
       _autoRetries.remove(task.key);
-      unawaited(_afterNasDownload(task, server, pool, dir));
+      unawaited(_afterNasDownload(task, server, pool, posterDir));
     } catch (e) {
       if (handle != null) {
         try {
