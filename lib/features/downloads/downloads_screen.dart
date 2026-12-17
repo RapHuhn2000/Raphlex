@@ -92,7 +92,11 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
 
     return Scaffold(
       body: SafeArea(
-        child: Column(
+        // Kopfbereich (Titel, Fortschritt, Auswahl) scrollt mit der Liste weg und gibt Platz frei.
+        child: NestedScrollView(
+          headerSliverBuilder: (context, _) => [
+            SliverToBoxAdapter(
+              child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             PageHeader(
@@ -160,11 +164,55 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
                 ),
               ),
             ),
-            Expanded(child: _body(context, mine, servers, server)),
           ],
+        ),
+            ),
+            SliverToBoxAdapter(child: _nasBar(servers, server, mine)),
+          ],
+          body: _body(context, mine, servers, server),
         ),
       ),
     );
+  }
+
+  /// Leiste mit NAS-Auswahl, Speicherplatz und Verwalten (nur im NAS-Bereich).
+  Widget _nasBar(List<NasServer> servers, NasServer? server, List<DownloadTask> mine) {
+    if (!_nas || server == null) return const SizedBox.shrink();
+    final nasTasks = [for (final t in mine) if (t.nasId == server.id) t];
+    return Padding(
+            padding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
+            child: Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                for (final s in servers)
+                  HubChip(
+                    icon: Icons.dns_rounded,
+                    label: s.label,
+                    selected: s.id == server.id,
+                    onPressed: () => setState(() => _serverId = s.id),
+                  ),
+                NasFreeSpaceText(server.id),
+                OutlinedButton.icon(
+                  onPressed: () => showNasEditor(context, ref),
+                  icon: const Icon(Icons.add_rounded),
+                  label: const Text('Hinzufügen'),
+                ),
+                OutlinedButton.icon(
+                  onPressed: () => pushPage(context, const NasScreen()),
+                  icon: const Icon(Icons.settings_rounded),
+                  label: const Text('Verwalten'),
+                ),
+                if (_cat != _Cat.recordings && nasTasks.isNotEmpty)
+                  OutlinedButton.icon(
+                    onPressed: () => pushPage(context, _NasDownloadsPage(server: server)),
+                    icon: const Icon(Icons.download_done_rounded),
+                    label: Text('Downloads auf dem NAS (${nasTasks.length})'),
+                  ),
+              ],
+            ),
+          );
   }
 
   Widget _body(
@@ -186,7 +234,6 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
         ),
       );
     }
-    final nasTasks = server == null ? const <DownloadTask>[] : [for (final t in mine) if (t.nasId == server.id) t];
     final Widget content;
     if (_cat == _Cat.recordings) {
       content = RecordingsBody(nas: _nas);
@@ -226,47 +273,7 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
         ],
       );
     }
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        if (_nas && server != null)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
-            child: Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                for (final s in servers)
-                  HubChip(
-                    icon: Icons.dns_rounded,
-                    label: s.label,
-                    selected: s.id == server.id,
-                    onPressed: () => setState(() => _serverId = s.id),
-                  ),
-                NasFreeSpaceText(server.id),
-                OutlinedButton.icon(
-                  onPressed: () => showNasEditor(context, ref),
-                  icon: const Icon(Icons.add_rounded),
-                  label: const Text('Hinzufügen'),
-                ),
-                OutlinedButton.icon(
-                  onPressed: () => pushPage(context, const NasScreen()),
-                  icon: const Icon(Icons.settings_rounded),
-                  label: const Text('Verwalten'),
-                ),
-                if (_cat != _Cat.recordings && nasTasks.isNotEmpty)
-                  OutlinedButton.icon(
-                    onPressed: () => pushPage(context, _NasDownloadsPage(server: server)),
-                    icon: const Icon(Icons.download_done_rounded),
-                    label: Text('Downloads auf dem NAS (${nasTasks.length})'),
-                  ),
-              ],
-            ),
-          ),
-        Expanded(child: content),
-      ],
-    );
+    return content;
   }
 }
 

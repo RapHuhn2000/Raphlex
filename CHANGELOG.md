@@ -6,7 +6,8 @@ Alle wichtigen Änderungen an Raphlex. Downloads gibt es unter
 ## [1.9.5] – 2026-12-17
 
 ### Behoben
-- **Android:** Downloads und Aufnahmen laufen jetzt im Hintergrund weiter, auch wenn du die App schließt oder ins Hintergrundmenü wegwischst. Solange etwas läuft, zeigt Android eine Benachrichtigung „Raphlex läuft im Hintergrund“. Beim ersten Mal fragt Android nach der Erlaubnis für Benachrichtigungen.
+- **Downloads:** Der Kopfbereich (Fortschritt, Lokal/NAS, Filme/Serien, NAS-Leiste) scrollt jetzt mit der Liste weg. Vorher blieb er fest stehen und ließ der Liste auf dem Fernseher kaum Platz.
+- **Android:** Downloads und Aufnahmen laufen jetzt im Hintergrund weiter, auch wenn du die App schließt oder ins Hintergrundmenü wegwischst. Solange etwas läuft, zeigt Android eine Benachrichtigung mit dem Titel und Fortschritt in Prozent (bei Aufnahmen die Dauer). Beim ersten Mal fragt Android nach der Erlaubnis für Benachrichtigungen.
 
 ## [1.9.4] – 2026-12-15
 
