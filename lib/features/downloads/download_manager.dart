@@ -16,6 +16,7 @@ import '../nas/nas_server.dart';
 import '../nas/nas_service.dart';
 import '../../state/settings.dart';
 import '../player/play_item.dart';
+import 'segmented_download.dart';
 
 enum DownloadStatus { queued, running, paused, done, failed }
 
@@ -39,6 +40,7 @@ class DownloadTask {
     this.addedAt,
     this.dir,
     this.nasId,
+    this.segments,
   });
 
   final int profileId;
@@ -64,6 +66,9 @@ class DownloadTask {
   /// Gesetzt, wenn der Download auf ein NAS geschrieben wird.
   final String? nasId;
 
+  /// Abschnitte beim Laden mit mehreren Verbindungen (`start:ende:geschrieben,…`), sonst null.
+  final String? segments;
+
   String get key => keyFor(profileId, kind, itemId);
   static String keyFor(int profileId, int kind, String itemId) => '$profileId:$kind:$itemId';
 
@@ -77,7 +82,8 @@ class DownloadTask {
           int? total,
           String? Function()? error,
           String? dir,
-          String? nasId}) =>
+          String? nasId,
+          String? Function()? segments}) =>
       DownloadTask(
         profileId: profileId,
         kind: kind,
@@ -96,6 +102,7 @@ class DownloadTask {
         addedAt: addedAt,
         dir: dir ?? this.dir,
         nasId: nasId ?? this.nasId,
+        segments: segments != null ? segments() : this.segments,
       );
 
   Map<String, Object?> toJson() => {
@@ -116,6 +123,7 @@ class DownloadTask {
         'addedAt': addedAt?.toIso8601String(),
         'dir': dir,
         'nasId': nasId,
+        'segs': segments,
       };
 
   factory DownloadTask.fromJson(Map<String, Object?> j) => DownloadTask(
@@ -136,6 +144,7 @@ class DownloadTask {
         addedAt: DateTime.tryParse((j['addedAt'] as String?) ?? ''),
         dir: j['dir'] as String?,
         nasId: j['nasId'] as String?,
+        segments: j['segs'] as String?,
       );
 
   /// Aus einem abspielbaren Eintrag (Film/Episode) ableiten.
@@ -237,6 +246,7 @@ Future<int?> fetchFileSize(String url) async {
 class DownloadController extends Notifier<List<DownloadTask>> {
   static const _kPrefs = 'downloads.v1';
   static const kCustomDir = 'downloads.dir';
+  static const kConnections = 'downloads.connections';
   static const kTarget = 'downloads.target';
   static const kNasFolder = 'downloads.nasFolder'; // bis 1.8.1: ein Oberordner
   static const kAskTarget = 'downloads.askTarget';
@@ -251,6 +261,18 @@ class DownloadController extends Notifier<List<DownloadTask>> {
   ));
   CancelToken? _cancel;
   String? _runningKey;
+
+  /// Wie viele Verbindungen pro Datei höchstens gleichzeitig laden dürfen (1 = wie früher).
+  int get connections =>
+      (ref.read(sharedPreferencesProvider).getInt(kConnections) ?? 3).clamp(1, 4);
+
+  Future<void> setConnections(int value) async {
+    await ref.read(sharedPreferencesProvider).setInt(kConnections, value.clamp(1, 4));
+    state = [...state];
+  }
+
+  /// Was ein Anbieter nachweislich an Verbindungen zulässt (gilt, bis die App neu startet).
+  final Map<String, int> _hostLimit = {};
 
   /// Wie oft ein abgebrochener Download schon von selbst neu gestartet wurde.
   final Map<String, int> _autoRetries = {};
@@ -614,6 +636,78 @@ class DownloadController extends Notifier<List<DownloadTask>> {
     });
   }
 
+  /// Lädt [segs] mit mehreren Verbindungen und schreibt sie an ihre Stelle auf dem NAS.
+  Future<void> _runNasSegments(
+      DownloadTask task, Smb2Pool pool, String path, List<DownloadSegment> segs, int total,
+      {required bool fresh, ResponseBody? firstBody}) async {
+    final handle = await pool.openFileWrite(path, truncate: fresh);
+    final host = Uri.tryParse(task.url)?.host ?? '';
+    var lastSave = DateTime.now();
+    var lastUi = DateTime.fromMillisecondsSinceEpoch(0);
+    late final SegmentedDownload engine;
+    engine = SegmentedDownload(
+      dio: _dio,
+      url: task.url,
+      total: total,
+      cancel: _cancel!,
+      segments: segs,
+      maxConnections: connections,
+      firstBody: firstBody,
+      write: (offset, data) => pool.writeToHandle(handle, data, offset: offset),
+      onProgress: () {
+        final now = DateTime.now();
+        if (now.difference(lastUi) < const Duration(milliseconds: 450)) return;
+        lastUi = now;
+        final received = engine.received;
+        _trackSpeed(task.key, received);
+        final persist = now.difference(lastSave) > const Duration(seconds: 5);
+        if (persist) lastSave = now;
+        final cur = _byKey(task.key);
+        if (cur != null) {
+          _replace(cur.copyWith(received: received, total: total, segments: () => engine.encoded),
+              persist: persist);
+        }
+      },
+    );
+    final known = _hostLimit[host];
+    if (known != null) engine.learnedLimit = known;
+    try {
+      await engine.run();
+    } catch (_) {
+      // Stand merken, damit nach Pause oder Fehler jeder Abschnitt dort weitermacht, wo er war.
+      final cur = _byKey(task.key);
+      if (cur != null) {
+        _replace(cur.copyWith(
+            received: segs.fold<int>(0, (a, s) => a + (s.pos - s.start)),
+            total: total,
+            segments: () => engine.encoded));
+      }
+      rethrow;
+    } finally {
+      final learned = engine.learnedLimit;
+      if (learned != null) _hostLimit[host] = learned;
+      try {
+        await pool.closeHandle(handle);
+      } catch (_) {}
+    }
+  }
+
+  /// Prüft die fertige Datei auf dem NAS und schließt den Download ab.
+  Future<void> _finishNas(DownloadTask task, NasServer server, Smb2Pool pool, String path,
+      String posterDir, int total) async {
+    final cur = _byKey(task.key);
+    if (cur == null) return; // entfernt
+    if (await pool.fileSize(path) != total) {
+      // Stimmt nicht: beim nächsten Versuch von vorn.
+      _replace(cur.copyWith(received: 0, segments: () => null));
+      throw const HttpException('Datei auf dem NAS unvollständig');
+    }
+    _replace(cur.copyWith(
+        status: DownloadStatus.done, received: total, total: total, segments: () => null));
+    _autoRetries.remove(task.key);
+    unawaited(_afterNasDownload(task, server, pool, posterDir));
+  }
+
   Future<void> _runNas(DownloadTask task) async {
     final server = ref.read(nasServersProvider).where((s) => s.id == task.nasId).firstOrNull;
     if (server == null) {
@@ -638,6 +732,15 @@ class DownloadController extends Notifier<List<DownloadTask>> {
           : dir;
       unawaited(_afterNasDownload(task, server, pool, posterDir));
       final path = dir.isEmpty ? task.fileName : '$dir/${task.fileName}';
+      // Läuft der Download schon in Abschnitten (mehrere Verbindungen), dort weitermachen.
+      final saved = decodeSegments(task.segments, task.total);
+      if (saved != null && await pool.exists(path)) {
+        final got = saved.fold<int>(0, (a, s) => a + (s.pos - s.start));
+        _replace(task.copyWith(status: DownloadStatus.running, received: got, error: () => null));
+        await _runNasSegments(task, pool, path, saved, task.total, fresh: false);
+        await _finishNas(task, server, pool, path, posterDir, task.total);
+        return;
+      }
       // Nach einer Pause dort weitermachen, wo die Datei auf dem NAS aufhört.
       var have = 0;
       if (task.received > 0 && await pool.exists(path)) have = await pool.fileSize(path);
@@ -654,6 +757,12 @@ class DownloadController extends Notifier<List<DownloadTask>> {
       if (resp.statusCode != 206) have = 0; // Server kann nicht fortsetzen: von vorn
       final len = int.tryParse(resp.headers.value(Headers.contentLengthHeader) ?? '') ?? -1;
       final total = len > 0 ? have + len : 0;
+      if (have == 0 && total > 0 && connections > 1) {
+        await _runNasSegments(task, pool, path, [DownloadSegment(0, total)], total,
+            fresh: true, firstBody: resp.data);
+        await _finishNas(task, server, pool, path, posterDir, total);
+        return;
+      }
       handle = await pool.openFileWrite(path, truncate: have == 0);
       var received = have;
       var written = have;

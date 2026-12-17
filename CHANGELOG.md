@@ -3,6 +3,11 @@
 Alle wichtigen Änderungen an Raphlex. Downloads gibt es unter
 [Releases](https://github.com/RapHuhn2000/Raphlex/releases).
 
+## [1.9.8] – 2026-12-17
+
+### Neu
+- **Schnellere NAS-Downloads:** Die App lädt eine Datei jetzt in Abschnitten über mehrere Verbindungen gleichzeitig. Sie startet mit einer, nimmt alle paar Sekunden eine weitere dazu, solange das Tempo spürbar steigt, und bleibt bei der Zahl, ab der es nichts mehr bringt (höchstens 4). Lehnt der Anbieter eine zusätzliche Verbindung ab oder kennt er keine Teilabrufe, bleibt sie bei einer. Pause und Fortsetzen arbeiten Abschnitt für Abschnitt weiter. Unter Einstellungen, Downloads lässt sich die Höchstzahl einstellen (1 = wie bisher).
+
 ## [1.9.7] – 2026-12-17
 
 ### Neu

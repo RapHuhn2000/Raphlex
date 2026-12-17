@@ -15,6 +15,7 @@ import '../../ui/widgets/common.dart';
 import '../../ui/widgets/focusable.dart';
 import '../../ui/widgets/pin_dialog.dart';
 import '../downloads/download_folder_tile.dart';
+import '../downloads/download_manager.dart';
 import '../favorites/favorites_screen.dart';
 import '../recordings/recordings_screen.dart';
 import '../remote/remote_settings_tile.dart';
@@ -350,6 +351,20 @@ class SettingsSectionScreen extends ConsumerWidget {
                             subtitle: 'Geplante Aufnahmen, Speicherort (Gerät oder NAS)',
                             onPressed: () => pushPage(context, const RecordingsScreen()),
                           ),
+                          Builder(builder: (context) {
+                            ref.watch(downloadsProvider);
+                            final dl = ref.read(downloadsProvider.notifier);
+                            final n = dl.connections;
+                            return SettingsTile(
+                              icon: Icons.speed_rounded,
+                              title: 'Verbindungen pro NAS-Download',
+                              subtitle: n == 1
+                                  ? 'Eine Verbindung (wie früher)'
+                                  : 'Bis zu $n gleichzeitig. Die App probiert aus, wie viele der '
+                                      'Anbieter zulässt, und bleibt sonst bei weniger.',
+                              onPressed: () => dl.setConnections(n >= 4 ? 1 : n + 1),
+                            );
+                          }),
           ];
         case SettingsSection.remote:
           return [
