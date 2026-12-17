@@ -3,6 +3,12 @@
 Alle wichtigen Änderungen an Raphlex. Downloads gibt es unter
 [Releases](https://github.com/RapHuhn2000/Raphlex/releases).
 
+## [1.9.10] – 2026-12-17
+
+### Behoben
+- **Folgenbilder auf dem NAS:** Folgen in der NAS-Serienansicht zeigen jetzt ein Bild. Neue Downloads legen ein Bild je Folge neben die Datei, und wo keines vorhanden ist, nimmt die Ansicht das Serien-Cover.
+- **Folgennamen auf dem NAS:** Aus „Serie - S01E01 - Titel [625277]“ wird in der Folgenliste nur noch „Titel“.
+
 ## [1.9.9] – 2026-12-17
 
 ### Neu

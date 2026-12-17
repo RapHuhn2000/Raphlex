@@ -38,6 +38,7 @@ PlayItem episodeItem(XtreamCredentials creds, SeriesRow series, XtreamEpisode e)
       itemId: e.id,
       seriesId: series.seriesId,
       poster: series.cover,
+      thumb: e.image,
       extension: e.extension,
     );
 

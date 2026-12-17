@@ -327,6 +327,16 @@ class NasMovieScreen extends ConsumerWidget {
   }
 }
 
+/// Macht aus einem Dateinamen wie „Serie - S01E02 - Titel [123]“ nur „Titel“.
+String _cleanTitle(String title, String show) {
+  var t = title.replaceAll(RegExp(r'\s*\[\d+\]\s*$'), '').trim();
+  if (show.isNotEmpty && t.toLowerCase().startsWith(show.toLowerCase())) {
+    t = t.substring(show.length).replaceFirst(RegExp(r'^[\s\-–·:]+'), '');
+  }
+  t = t.replaceFirst(RegExp(r'^S\d+\s*E\d+\s*[\-–·:]?\s*', caseSensitive: false), '').trim();
+  return t.isEmpty ? title : t;
+}
+
 /// Serien-Details mit Staffeln und Folgen.
 class NasShowScreen extends ConsumerStatefulWidget {
   const NasShowScreen({super.key, required this.server, required this.show});
@@ -423,7 +433,8 @@ class _NasShowScreenState extends ConsumerState<NasShowScreen> {
                       for (var i = 0; i < eps.length; i++)
                         _EpisodeRow(
                           episode: eps[i],
-                          thumb: img(eps[i].thumb),
+                          thumb: img(eps[i].thumb ?? show.seasonPosters[season] ?? show.poster),
+                          showTitle: show.title,
                           onPressed: url == null ? null : () => _play(url, eps, i),
                         ),
                     ],
@@ -436,8 +447,13 @@ class _NasShowScreenState extends ConsumerState<NasShowScreen> {
 }
 
 class _EpisodeRow extends StatelessWidget {
-  const _EpisodeRow({required this.episode, required this.thumb, required this.onPressed});
+  const _EpisodeRow(
+      {required this.episode,
+      required this.thumb,
+      required this.onPressed,
+      this.showTitle = ''});
 
+  final String showTitle;
   final NasEpisode episode;
   final String? thumb;
   final VoidCallback? onPressed;
@@ -474,7 +490,7 @@ class _EpisodeRow extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      '${e.episode}. ${e.title}',
+                      '${e.episode}. ${_cleanTitle(e.title, showTitle)}',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
