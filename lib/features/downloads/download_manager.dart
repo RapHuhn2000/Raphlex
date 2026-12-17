@@ -757,6 +757,25 @@ class DownloadController extends Notifier<List<DownloadTask>> {
       if (resp.statusCode != 206) have = 0; // Server kann nicht fortsetzen: von vorn
       final len = int.tryParse(resp.headers.value(Headers.contentLengthHeader) ?? '') ?? -1;
       final total = len > 0 ? have + len : 0;
+      // Vor dem Laden prüfen, ob auf dem NAS genug Platz ist (Reserve 50 MB).
+      if (total > 0) {
+        try {
+          final v = await pool.statvfs('');
+          final unit = v.fragmentSize > 0 ? v.fragmentSize : v.blockSize;
+          final free = unit > 0 ? v.availableBlocks * unit : null;
+          final need = total - have;
+          if (free != null && v.totalBlocks > 0 && free < need + 50 * 1024 * 1024) {
+            String gb(int b) => '${(b / (1024 * 1024 * 1024)).toStringAsFixed(1)} GB';
+            await resp.data!.stream.listen((_) {}).cancel();
+            _replace(task.copyWith(
+                status: DownloadStatus.failed,
+                error: () => 'Zu wenig Platz auf dem NAS: frei ${gb(free)}, benötigt ${gb(need)}'));
+            return;
+          }
+        } catch (_) {
+          // Platz nicht abfragbar: einfach laden.
+        }
+      }
       if (have == 0 && total > 0 && connections > 1) {
         await _runNasSegments(task, pool, path, [DownloadSegment(0, total)], total,
             fresh: true, firstBody: resp.data);

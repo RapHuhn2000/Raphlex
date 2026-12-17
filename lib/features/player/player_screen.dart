@@ -223,7 +223,9 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
     if (startPos == null && item.tracksProgress && profileId != null) {
       final p = await db.progressFor(profileId, item.kind, item.itemId);
       if (p != null && p.durationMs > 0 && p.positionMs / p.durationMs < 0.92) {
-        startPos = Duration(milliseconds: p.positionMs);
+        final saved = Duration(milliseconds: p.positionMs);
+        // Erst ab einer Minute fragen, ob dort weitergeschaut werden soll.
+        if (saved.inSeconds < 60 || await _askResume(saved)) startPos = saved;
       }
     }
     String? local;
@@ -249,6 +251,94 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
       _epgTimer?.cancel();
     }
     _showOverlay();
+  }
+
+  String _clock(Duration d) {
+    String two(int v) => v.toString().padLeft(2, '0');
+    final h = d.inHours;
+    return h > 0 ? '$h:${two(d.inMinutes % 60)}:${two(d.inSeconds % 60)}' : '${two(d.inMinutes)}:${two(d.inSeconds % 60)}';
+  }
+
+  /// Fragt, ob ein angefangener Film dort weiterlaufen soll. Zurück/Schließen = weiterschauen.
+  Future<bool> _askResume(Duration saved) async {
+    if (!mounted) return true;
+    final resume = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Weiterschauen?'),
+        content: Text('Du warst bei ${_clock(saved)}.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Von vorn')),
+          FilledButton(
+            autofocus: true,
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text('Ab ${_clock(saved)}'),
+          ),
+        ],
+      ),
+    );
+    return resume ?? true;
+  }
+
+  double _audioDelay = 0;
+
+  Future<void> _setAudioDelay(double seconds) async {
+    _audioDelay = seconds.clamp(-5.0, 5.0);
+    final native = _player.platform;
+    if (native is NativePlayer) {
+      try {
+        await native.setProperty('audio-delay', _audioDelay.toStringAsFixed(2));
+      } catch (_) {}
+    }
+  }
+
+  /// Ton gegenüber dem Bild verschieben (in 0,1-s-Schritten), falls beides nicht zusammenpasst.
+  Future<void> _chooseAudioDelay() async {
+    _hideTimer?.cancel();
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setLocal) {
+          String label() =>
+              '${_audioDelay > 0 ? '+' : ''}${_audioDelay.toStringAsFixed(1)} s';
+          Future<void> step(double d) async {
+            await _setAudioDelay(((_audioDelay + d * 0.1) * 10).round() / 10);
+            setLocal(() {});
+          }
+
+          return AlertDialog(
+            title: const Text('Ton verschieben'),
+            content: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                IconButton(
+                    autofocus: true,
+                    onPressed: () => step(-1),
+                    icon: const Icon(Icons.remove_circle_outline_rounded)),
+                SizedBox(
+                  width: 96,
+                  child: Text(label(),
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
+                ),
+                IconButton(
+                    onPressed: () => step(1), icon: const Icon(Icons.add_circle_outline_rounded)),
+              ],
+            ),
+            actions: [
+              TextButton(
+                  onPressed: () async {
+                    await _setAudioDelay(0);
+                    setLocal(() {});
+                  },
+                  child: const Text('Zurücksetzen')),
+              FilledButton(onPressed: () => Navigator.pop(ctx), child: const Text('Fertig')),
+            ],
+          );
+        },
+      ),
+    );
+    _bumpOverlay();
   }
 
   Future<void> _loadEpg() async {
@@ -1152,6 +1242,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
                       ),
                     _CtrlButton(icon: Icons.audiotrack_rounded, label: 'Tonspur', onPressed: _chooseAudio),
                     _CtrlButton(icon: Icons.subtitles_rounded, label: 'Untertitel', onPressed: _chooseSubtitle),
+                    _CtrlButton(icon: Icons.av_timer_rounded, label: 'Ton ±', onPressed: _chooseAudioDelay),
                     _CtrlButton(icon: Icons.aspect_ratio_rounded, label: _aspect.label, onPressed: _cycleAspect),
                     _CtrlButton(
                       icon: _hw ? Icons.memory_rounded : Icons.developer_board_off_rounded,

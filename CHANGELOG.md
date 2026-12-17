@@ -3,6 +3,13 @@
 Alle wichtigen Änderungen an Raphlex. Downloads gibt es unter
 [Releases](https://github.com/RapHuhn2000/Raphlex/releases).
 
+## [1.9.9] – 2026-12-17
+
+### Neu
+- **Weiterschauen:** Öffnest du einen Film oder eine Folge, bei der du schon über eine Minute gesehen hast, fragt die App, ob sie dort weiterlaufen oder von vorn starten soll.
+- **Ton verschieben:** Im Player gibt es „Ton ±“, um den Ton in 0,1-Sekunden-Schritten gegenüber dem Bild zu verschieben, wenn beides nicht zusammenpasst.
+- **Speicherplatz:** Vor einem NAS-Download prüft die App, ob genug Platz frei ist, und meldet es sonst mit den genauen Zahlen, statt halb zu laden.
+
 ## [1.9.8] – 2026-12-17
 
 ### Neu
