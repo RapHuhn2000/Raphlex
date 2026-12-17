@@ -3,6 +3,11 @@
 Alle wichtigen Änderungen an Raphlex. Downloads gibt es unter
 [Releases](https://github.com/RapHuhn2000/Raphlex/releases).
 
+## [1.9.12] – 2026-12-17
+
+### Behoben
+- **Gelöschte Downloads:** Hast du einen Film oder eine Folge außerhalb der App gelöscht (Dateimanager, NAS), blieb sie in der Liste als „heruntergeladen“ stehen und ließ sich nicht neu laden. Jetzt gleicht die App die Liste beim Start und beim Öffnen der Downloads mit den vorhandenen Dateien ab. Tippst du bei einem „heruntergeladen“ auf den Knopf, prüft sie die Datei und lädt neu, wenn sie fehlt. Die Dateien selbst fasst sie dabei nicht an, und ist ein NAS oder Laufwerk gerade nicht erreichbar, bleibt der Eintrag stehen.
+
 ## [1.9.10] – 2026-12-17
 
 ### Behoben
