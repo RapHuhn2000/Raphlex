@@ -33,7 +33,7 @@ class SyncService {
         XtreamCredentials(
           serverUrl: profile.serverUrl,
           username: profile.username,
-          password: profile.password,
+          password: profile.plainPassword,
         ),
       );
 

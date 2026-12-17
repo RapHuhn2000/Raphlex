@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/constants/app_info.dart';
+import '../../core/secret_box.dart';
 import '../../data/db/database.dart';
 import '../../data/xtream/xtream_client.dart';
 import '../../data/xtream/xtream_models.dart';
@@ -27,7 +28,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   late final _name = TextEditingController(text: widget.existing?.name ?? '');
   late final _url = TextEditingController(text: widget.existing?.serverUrl ?? '');
   late final _user = TextEditingController(text: widget.existing?.username ?? '');
-  late final _pass = TextEditingController(text: widget.existing?.password ?? '');
+  late final _pass = TextEditingController(text: widget.existing?.plainPassword ?? '');
   bool _obscure = true;
   bool _busy = false;
   String? _error;
@@ -60,7 +61,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         name: Value(name),
         serverUrl: Value(creds.baseUrl),
         username: Value(creds.username),
-        password: Value(creds.password),
+        password: Value(SecretBox.instance.seal(creds.password)),
         status: Value(info.status),
         expiresAt: Value(info.expiresAt),
         maxConnections: Value(info.maxConnections),

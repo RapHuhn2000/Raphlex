@@ -502,7 +502,7 @@ class RecordingsController extends Notifier<List<Recording>> {
       final creds = XtreamCredentials(
         serverUrl: profile.serverUrl,
         username: profile.username,
-        password: profile.password,
+        password: profile.plainPassword,
       );
       final format = ref.read(settingsProvider).liveFormat;
       final url = creds.liveUrl(r.streamId, extension: format.name);
