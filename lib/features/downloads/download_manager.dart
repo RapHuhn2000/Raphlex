@@ -999,10 +999,8 @@ class DownloadController extends Notifier<List<DownloadTask>> {
   }
 }
 
-/// Gleicht beim Start die Liste mit den vorhandenen Dateien ab (nach kurzer Wartezeit).
+/// Gleicht beim Start die Liste mit den vorhandenen Dateien ab.
 final downloadsPruneProvider = FutureProvider<void>((ref) async {
-  await Future<void>.delayed(const Duration(seconds: 5));
-  if (!ref.mounted) return;
   await ref.read(downloadsProvider.notifier).pruneMissing();
 });
 
