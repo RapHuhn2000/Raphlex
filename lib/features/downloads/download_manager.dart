@@ -623,16 +623,19 @@ class DownloadController extends Notifier<List<DownloadTask>> {
       }
 
       var lastSave = DateTime.now();
+      var lastUi = DateTime.fromMillisecondsSinceEpoch(0);
       await for (final chunk in resp.data!.stream) {
         buffer.add(chunk);
         received += chunk.length;
         _trackSpeed(task.key, received);
         final now = DateTime.now();
+        if (buffer.length >= 2 * 1024 * 1024) await flush();
+        if (now.difference(lastUi) < const Duration(milliseconds: 450)) continue;
+        lastUi = now;
         final persist = now.difference(lastSave) > const Duration(seconds: 5);
         if (persist) lastSave = now;
         final cur = _byKey(task.key);
         if (cur != null) _replace(cur.copyWith(received: received, total: total), persist: persist);
-        if (buffer.length >= 1024 * 1024) await flush();
       }
       await flush();
       await pool.closeHandle(handle);
@@ -695,13 +698,18 @@ class DownloadController extends Notifier<List<DownloadTask>> {
       final sink = part.openWrite(mode: partial ? FileMode.append : FileMode.write);
       var received = have;
       try {
+        var lastUi = DateTime.fromMillisecondsSinceEpoch(0);
         await for (final chunk in body.stream) {
           sink.add(chunk);
           received += chunk.length;
           _trackSpeed(task.key, received);
+          // Anzeige nur etwa 2-mal pro Sekunde aktualisieren: Bei jedem Datenpaket die
+          // Liste neu zu melden kostet auf dem Handy spürbar Geschwindigkeit.
+          final now = DateTime.now();
+          if (now.difference(lastUi) < const Duration(milliseconds: 450)) continue;
+          lastUi = now;
           final cur = _byKey(task.key);
           if (cur == null) break;
-          final now = DateTime.now();
           final persist = now.difference(lastSave) > const Duration(seconds: 5);
           if (persist) lastSave = now;
           _replace(cur.copyWith(received: received, total: total), persist: persist);
