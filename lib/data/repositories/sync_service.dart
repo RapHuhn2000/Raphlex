@@ -5,6 +5,7 @@ import 'package:drift/drift.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
+import '../../core/secret_box.dart';
 import '../db/database.dart';
 import '../epg/xmltv_parser.dart';
 import '../xtream/xtream_client.dart';
@@ -33,7 +34,7 @@ class SyncService {
         XtreamCredentials(
           serverUrl: profile.serverUrl,
           username: profile.username,
-          password: profile.password,
+          password: profile.plainPassword,
         ),
       );
 

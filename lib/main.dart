@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:window_manager/window_manager.dart';
 
 import 'app.dart';
+import 'core/secret_box.dart';
 import 'state/settings.dart';
 import 'ui/device.dart';
 
@@ -35,6 +36,7 @@ Future<void> main() async {
   }
 
   final prefs = await SharedPreferences.getInstance();
+  await SecretBox.init(); // Schlüssel für gespeicherte Passwörter
   final deviceType = await detectDeviceType();
   final lowEnd = await detectLowEndDevice();
   final powerSaving = prefs.getBool('settings.powerSaving') ?? lowEnd;
