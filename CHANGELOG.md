@@ -3,6 +3,11 @@
 Alle wichtigen Änderungen an Raphlex. Downloads gibt es unter
 [Releases](https://github.com/RapHuhn2000/Raphlex/releases).
 
+## [1.9.11] – 2026-12-17
+
+### Behoben
+- **Download-Größen:** Während Downloads liefen, blieb die Größe an Filmen und Folgen leer und kam auch danach nicht mehr. Jetzt wird sie nachgeholt, sobald die Downloads durch sind. Schlägt die Abfrage fehl, versucht die App es einmal erneut und wartet länger auf langsame Netze am Fernseher.
+
 ## [1.9.10] – 2026-12-17
 
 ### Behoben
