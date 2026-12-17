@@ -32,6 +32,7 @@ class DownloadTask {
     required this.fileName,
     this.subtitle,
     this.poster,
+    this.thumb,
     this.seriesId,
     this.status = DownloadStatus.queued,
     this.received = 0,
@@ -49,6 +50,9 @@ class DownloadTask {
   final String title;
   final String? subtitle;
   final String? poster;
+
+  /// Bild der einzelnen Folge (sonst das Serien-Cover).
+  final String? thumb;
   final int? seriesId;
   final String url;
   final String extension;
@@ -91,6 +95,7 @@ class DownloadTask {
         title: title,
         subtitle: subtitle,
         poster: poster,
+        thumb: thumb,
         seriesId: seriesId,
         url: url,
         extension: extension,
@@ -112,6 +117,7 @@ class DownloadTask {
         'title': title,
         'subtitle': subtitle,
         'poster': poster,
+        'thumb': thumb,
         'seriesId': seriesId,
         'url': url,
         'extension': extension,
@@ -133,6 +139,7 @@ class DownloadTask {
         title: j['title'] as String,
         subtitle: j['subtitle'] as String?,
         poster: j['poster'] as String?,
+        thumb: j['thumb'] as String?,
         seriesId: j['seriesId'] as int?,
         url: j['url'] as String,
         extension: j['extension'] as String,
@@ -162,6 +169,7 @@ class DownloadTask {
       title: item.title,
       subtitle: item.subtitle,
       poster: item.poster,
+      thumb: item.thumb,
       seriesId: item.seriesId,
       url: item.url,
       extension: item.extension,
@@ -586,38 +594,44 @@ class DownloadController extends Notifier<List<DownloadTask>> {
     return v > 0 ? v : null;
   }
 
-  /// Legt neben die fertige Datei ein Titelbild (damit die NAS-Mediathek ein Cover zeigt)
-  /// und liest die Mediathek kurz darauf neu ein.
+  /// Legt Bilder neben die Datei, damit die NAS-Mediathek Cover zeigt: bei Filmen das Titelbild,
+  /// bei Folgen das Serien-Cover im Serienordner und ein Bild je Folge neben der Folge.
+  /// Danach wird die Mediathek kurz darauf neu eingelesen.
   Future<void> _afterNasDownload(
-      DownloadTask task, NasServer server, Smb2Pool pool, String dir) async {
-    try {
-      final url = task.poster;
-      if (url != null && url.startsWith('http')) {
-        final isSeries = task.kind == ContentKind.episode;
-        final base = task.fileName.contains('.')
-            ? task.fileName.substring(0, task.fileName.lastIndexOf('.'))
-            : task.fileName;
-        final stem = isSeries ? 'poster' : '$base-poster';
-        String join(String name) => dir.isEmpty ? name : '$dir/$name';
+      DownloadTask task, NasServer server, Smb2Pool pool, String posterDir, String fileDir) async {
+    final isSeries = task.kind == ContentKind.episode;
+    final base = task.fileName.contains('.')
+        ? task.fileName.substring(0, task.fileName.lastIndexOf('.'))
+        : task.fileName;
+    final images = <({String? url, String stem, String dir})>[
+      if (isSeries) ...[
+        (url: task.poster, stem: 'poster', dir: posterDir),
+        (url: task.thumb ?? task.poster, stem: '$base-thumb', dir: fileDir),
+      ] else
+        (url: task.poster, stem: '$base-poster', dir: fileDir),
+    ];
+    for (final img in images) {
+      try {
+        final url = img.url;
+        if (url == null || !url.startsWith('http')) continue;
+        String join(String name) => img.dir.isEmpty ? name : '${img.dir}/$name';
         var present = false;
         for (final ext in const ['jpg', 'jpeg', 'png', 'webp']) {
-          if (await pool.exists(join('$stem.$ext'))) {
+          if (await pool.exists(join('${img.stem}.$ext'))) {
             present = true;
             break;
           }
         }
-        if (!present) {
-          final res = await _dio.get<List<int>>(url, options: Options(responseType: ResponseType.bytes));
-          final bytes = Uint8List.fromList(res.data ?? const []);
-          if (bytes.isNotEmpty) {
-            final lower = url.toLowerCase().split('?').first;
-            final ext = lower.endsWith('.png') ? 'png' : (lower.endsWith('.webp') ? 'webp' : 'jpg');
-            await pool.streamWrite(join('$stem.$ext'), Stream.value(bytes), length: bytes.length);
-          }
-        }
+        if (present) continue;
+        final res = await _dio.get<List<int>>(url, options: Options(responseType: ResponseType.bytes));
+        final bytes = Uint8List.fromList(res.data ?? const []);
+        if (bytes.isEmpty) continue;
+        final lower = url.toLowerCase().split('?').first;
+        final ext = lower.endsWith('.png') ? 'png' : (lower.endsWith('.webp') ? 'webp' : 'jpg');
+        await pool.streamWrite(join('${img.stem}.$ext'), Stream.value(bytes), length: bytes.length);
+      } catch (_) {
+        // Bilder sind nur eine Zugabe, der Download gilt trotzdem als fertig.
       }
-    } catch (_) {
-      // Das Titelbild ist nur eine Zugabe, der Download gilt trotzdem als fertig.
     }
     _scheduleRescan(server);
   }
@@ -695,6 +709,7 @@ class DownloadController extends Notifier<List<DownloadTask>> {
   /// Prüft die fertige Datei auf dem NAS und schließt den Download ab.
   Future<void> _finishNas(DownloadTask task, NasServer server, Smb2Pool pool, String path,
       String posterDir, int total) async {
+    final dir = task.dir ?? '';
     final cur = _byKey(task.key);
     if (cur == null) return; // entfernt
     if (await pool.fileSize(path) != total) {
@@ -705,7 +720,7 @@ class DownloadController extends Notifier<List<DownloadTask>> {
     _replace(cur.copyWith(
         status: DownloadStatus.done, received: total, total: total, segments: () => null));
     _autoRetries.remove(task.key);
-    unawaited(_afterNasDownload(task, server, pool, posterDir));
+    unawaited(_afterNasDownload(task, server, pool, posterDir, dir));
   }
 
   Future<void> _runNas(DownloadTask task) async {
@@ -730,7 +745,7 @@ class DownloadController extends Notifier<List<DownloadTask>> {
               RegExp(r'(^|/)(Staffel \d+|Specials)$').hasMatch(dir)
           ? dir.substring(0, dir.lastIndexOf('/') < 0 ? 0 : dir.lastIndexOf('/'))
           : dir;
-      unawaited(_afterNasDownload(task, server, pool, posterDir));
+      unawaited(_afterNasDownload(task, server, pool, posterDir, dir));
       final path = dir.isEmpty ? task.fileName : '$dir/${task.fileName}';
       // Läuft der Download schon in Abschnitten (mehrere Verbindungen), dort weitermachen.
       final saved = decodeSegments(task.segments, task.total);
@@ -830,7 +845,7 @@ class DownloadController extends Notifier<List<DownloadTask>> {
       }
       _replace(cur.copyWith(status: DownloadStatus.done, received: received, total: received));
       _autoRetries.remove(task.key);
-      unawaited(_afterNasDownload(task, server, pool, posterDir));
+      unawaited(_afterNasDownload(task, server, pool, posterDir, dir));
     } catch (e) {
       if (handle != null) {
         try {

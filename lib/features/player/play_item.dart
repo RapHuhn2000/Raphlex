@@ -9,6 +9,7 @@ class PlayItem {
     required this.itemId,
     this.subtitle,
     this.poster,
+    this.thumb,
     this.seriesId,
     this.extension = 'ts',
     this.channel,
@@ -19,6 +20,9 @@ class PlayItem {
   final String title;
   final String? subtitle;
   final String? poster;
+
+  /// Bild der einzelnen Folge, falls vorhanden.
+  final String? thumb;
 
   /// [ContentKind.live], [ContentKind.movie] oder [ContentKind.episode].
   final int kind;
