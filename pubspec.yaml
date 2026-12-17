@@ -46,6 +46,8 @@ dependencies:
 
   # Plattform-Integration (Player, Desktop, Updater)
   wakelock_plus: ^1.8.2
+  # Android: Hintergrunddienst, damit Downloads und Aufnahmen beim Schließen weiterlaufen
+  flutter_foreground_task: ^11.0.3
   screen_brightness: ^2.1.12
   volume_controller: ^3.7.1
   window_manager: ^0.5.2

@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:flutter_foreground_task/flutter_foreground_task.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:media_kit/media_kit.dart';
@@ -14,6 +15,7 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   // Initialisiert libmpv (media_kit) einmalig für alle Plattformen.
   MediaKit.ensureInitialized();
+  if (Platform.isAndroid) FlutterForegroundTask.initCommunicationPort();
 
   if (Platform.isWindows || Platform.isLinux || Platform.isMacOS) {
     await windowManager.ensureInitialized();

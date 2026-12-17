@@ -3,6 +3,13 @@
 Alle wichtigen Änderungen an Raphlex. Downloads gibt es unter
 [Releases](https://github.com/RapHuhn2000/Raphlex/releases).
 
+## [1.9.5] – 2026-12-17
+
+### Behoben
+- **Downloads:** Der Kopfbereich (Fortschritt, Lokal/NAS, Filme/Serien, NAS-Leiste) scrollt jetzt mit der Liste weg. Vorher blieb er fest stehen und ließ der Liste auf dem Fernseher kaum Platz.
+- **NAS-Downloads:** Das Titelbild wird schon beim Start eines Downloads auf das NAS gelegt und nicht erst, wenn die Folge fertig ist. Laufende Serien zeigen dadurch gleich ihr Cover.
+- **Android:** Downloads und Aufnahmen laufen jetzt im Hintergrund weiter, auch wenn du die App schließt oder ins Hintergrundmenü wegwischst. Solange etwas läuft, zeigt Android eine Benachrichtigung mit dem Titel und Fortschritt in Prozent (bei Aufnahmen die Dauer). Beim ersten Mal fragt Android nach der Erlaubnis für Benachrichtigungen.
+
 ## [1.9.4] – 2026-12-15
 
 ### Neu

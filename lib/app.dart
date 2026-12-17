@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'core/keep_alive.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'core/constants/app_info.dart';
@@ -58,6 +59,7 @@ class RootGate extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    ref.watch(backgroundKeepAliveProvider); // Hintergrunddienst für Downloads und Aufnahmen
     final profiles = ref.watch(profilesProvider);
     final active = ref.watch(activeProfileProvider);
     return profiles.when(
