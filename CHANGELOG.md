@@ -10,6 +10,7 @@ Alle wichtigen Änderungen an Raphlex. Downloads gibt es unter
 - **Downloads:** Auf „Laufende Downloads“ und „Downloads auf dem NAS“ gibt es jetzt Sammelaktionen: alle pausieren, alle fortsetzen und alle abbrechen bzw. löschen (mit Rückfrage).
 
 ### Behoben
+- **Downloads:** Bricht ein Download wegen eines Netzwerkfehlers ab, setzt die App ihn nach einer Minute selbst fort, höchstens 5-mal. Ein Download, den du selbst fortsetzt, startet wieder bei null Versuchen.
 - **Live-TV:** Kurze Aussetzer werden besser überbrückt. Die App wartet etwas länger auf das Netz, verbindet bei abgerissener Verbindung automatisch neu und startet den Sender von selbst neu, wenn er länger als 12 Sekunden hängt. Dabei versucht sie jetzt bis zu 6-mal statt 3-mal.
 
 ## [1.9.5] – 2026-12-17

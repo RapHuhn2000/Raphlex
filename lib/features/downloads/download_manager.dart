@@ -236,6 +236,10 @@ class DownloadController extends Notifier<List<DownloadTask>> {
   CancelToken? _cancel;
   String? _runningKey;
 
+  /// Wie oft ein abgebrochener Download schon von selbst neu gestartet wurde.
+  final Map<String, int> _autoRetries = {};
+  final Map<String, Timer> _retryTimers = {};
+
   /// Standardordner; für Tests überschreibbar.
   Future<Directory> Function() resolveDirectory = defaultDownloadDirectory;
 
@@ -415,7 +419,24 @@ class DownloadController extends Notifier<List<DownloadTask>> {
     _replace(t.copyWith(status: DownloadStatus.paused));
   }
 
+  /// Nach einem Netzwerkfehler setzt die App den Download nach einer Minute selbst fort
+  /// (höchstens 5-mal), damit ein kurzer Aussetzer ihn nicht dauerhaft stoppt.
+  void _scheduleAutoRetry(String key) {
+    final n = _autoRetries[key] ?? 0;
+    if (n >= 5) return;
+    _autoRetries[key] = n + 1;
+    _retryTimers[key]?.cancel();
+    _retryTimers[key] = Timer(const Duration(minutes: 1), () {
+      if (!ref.mounted) return;
+      final cur = _byKey(key);
+      if (cur == null || cur.status != DownloadStatus.failed) return;
+      _replace(cur.copyWith(status: DownloadStatus.queued, error: () => null));
+      unawaited(_pump());
+    });
+  }
+
   void resume(DownloadTask t) {
+    _autoRetries.remove(t.key); // von Hand gestartet: Zähler zurücksetzen
     _replace(t.copyWith(status: DownloadStatus.queued, error: () => null));
     _pump();
   }
@@ -620,6 +641,7 @@ class DownloadController extends Notifier<List<DownloadTask>> {
       if (cur == null) return; // entfernt
       if (total > 0 && received < total) throw const HttpException('Verbindung abgebrochen');
       _replace(cur.copyWith(status: DownloadStatus.done, received: received, total: received));
+      _autoRetries.remove(task.key);
       unawaited(_afterNasDownload(task, server, pool, dir));
     } catch (e) {
       if (handle != null) {
@@ -640,6 +662,9 @@ class DownloadController extends Notifier<List<DownloadTask>> {
                   ? 'Server-Fehler ${e.response!.statusCode}'
                   : 'Netzwerkfehler')
               : nasErrorText(e)));
+      if (e is DioException || e is SocketException || e is HttpException) {
+        _scheduleAutoRetry(task.key);
+      }
     }
   }
 
@@ -694,6 +719,7 @@ class DownloadController extends Notifier<List<DownloadTask>> {
       if (target.existsSync()) await target.delete();
       await part.rename(path);
       _replace(cur.copyWith(status: DownloadStatus.done, received: received, total: received));
+      _autoRetries.remove(task.key);
     } on DioException catch (e) {
       final cur = _byKey(task.key);
       if (cur == null) return;
@@ -708,10 +734,12 @@ class DownloadController extends Notifier<List<DownloadTask>> {
           error: () => e.response?.statusCode != null
               ? 'Server-Fehler ${e.response!.statusCode}'
               : 'Netzwerkfehler'));
+      _scheduleAutoRetry(task.key);
     } catch (e) {
       final cur = _byKey(task.key);
       if (cur == null) return;
       _replace(cur.copyWith(status: DownloadStatus.failed, error: () => '$e'));
+      if (e is SocketException || e is HttpException) _scheduleAutoRetry(task.key);
     }
   }
 }
