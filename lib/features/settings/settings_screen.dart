@@ -22,17 +22,39 @@ import '../profiles/profiles_screen.dart';
 import '../update/update_dialog.dart';
 import 'category_manager_screen.dart';
 
-class SettingsScreen extends ConsumerWidget {
+enum SettingsSection { account, playback, favorites, downloads, remote, parental, info }
+
+class _SectionInfo {
+  const _SectionInfo(this.icon, this.title, this.subtitle, this.color);
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final Color color;
+}
+
+const _sections = <SettingsSection, _SectionInfo>{
+  SettingsSection.account: _SectionInfo(
+      Icons.manage_accounts_rounded, 'Konto', 'Profil und Senderliste', Color(0xFF38BDF8)),
+  SettingsSection.playback: _SectionInfo(
+      Icons.play_circle_rounded, 'Wiedergabe', 'Decoder, Stream und Bild', Color(0xFFC084FC)),
+  SettingsSection.favorites:
+      _SectionInfo(Icons.favorite_rounded, 'Favoriten', 'Ordner und Sicherung', Color(0xFFFB7185)),
+  SettingsSection.downloads:
+      _SectionInfo(Icons.download_rounded, 'Downloads', 'Aufnahmen und NAS', Color(0xFF34D399)),
+  SettingsSection.remote: _SectionInfo(Icons.phone_android_rounded, 'Fernbedienung',
+      'Handy steuert den Fernseher', Color(0xFF2DD4BF)),
+  SettingsSection.parental:
+      _SectionInfo(Icons.lock_rounded, 'Kindersicherung', 'PIN und Kategorien', Color(0xFFFBBF24)),
+  SettingsSection.info:
+      _SectionInfo(Icons.info_rounded, 'Info', 'Updates und Version', Color(0xFF818CF8)),
+};
+
+/// Einstellungen als Kacheln: Jede Kachel öffnet ihre Unterpunkte.
+class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final settings = ref.watch(settingsProvider);
-    final notifier = ref.read(settingsProvider.notifier);
-    final profile = ref.watch(activeProfileProvider).value;
-    final sync = ref.watch(syncControllerProvider);
-    final busy = sync.running || sync.epgRunning;
-
+  Widget build(BuildContext context) {
     return Scaffold(
       body: BackKeyScope(
         child: SafeArea(
@@ -41,14 +63,143 @@ class SettingsScreen extends ConsumerWidget {
             children: [
               const PageHeader(title: 'Einstellungen'),
               Expanded(
-                child: Center(
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 820),
-                    child: FocusTraversalGroup(
-                      child: ListView(
-                        padding: const EdgeInsets.fromLTRB(24, 0, 24, 40),
-                        children: [
-                          const _Header('Konto'),
+                child: LayoutBuilder(
+                  builder: (context, c) {
+                    const gap = 16.0;
+                    final w = c.maxWidth - 48;
+                    final cols = w >= 1000 ? 4 : (w >= 700 ? 3 : 2);
+                    final tileW = ((w - gap * (cols - 1)) / cols).clamp(140.0, 280.0);
+                    return FocusTraversalGroup(
+                      child: SingleChildScrollView(
+                        padding: const EdgeInsets.fromLTRB(24, 8, 24, 40),
+                        child: Center(
+                          child: Wrap(
+                            alignment: WrapAlignment.center,
+                            spacing: gap,
+                            runSpacing: gap,
+                            children: [
+                              for (final e in _sections.entries)
+                                _SectionCard(
+                                  info: e.value,
+                                  width: tileW,
+                                  autofocus: e.key == SettingsSection.account,
+                                  onPressed: () => pushPage(context, SettingsSectionScreen(e.key)),
+                                ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _SectionCard extends StatelessWidget {
+  const _SectionCard({
+    required this.info,
+    required this.width,
+    required this.onPressed,
+    this.autofocus = false,
+  });
+
+  final _SectionInfo info;
+  final double width;
+  final VoidCallback onPressed;
+  final bool autofocus;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = info.color;
+    return SizedBox(
+      width: width,
+      height: 156,
+      child: Focusable(
+        autofocus: autofocus,
+        focusScale: 1.05,
+        focusColor: c,
+        borderRadius: BorderRadius.circular(20),
+        onPressed: onPressed,
+        child: Container(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(20),
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [c.withValues(alpha: 0.20), RaphlexColors.surface],
+            ),
+            border: Border.all(color: c.withValues(alpha: 0.40)),
+          ),
+          padding: const EdgeInsets.fromLTRB(12, 14, 12, 10),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Container(
+                width: 46,
+                height: 46,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: c.withValues(alpha: 0.18),
+                  boxShadow: [BoxShadow(color: c.withValues(alpha: 0.35), blurRadius: 18)],
+                ),
+                child: Icon(info.icon, color: c, size: 26),
+              ),
+              const SizedBox(height: 10),
+              Text(info.title.toUpperCase(),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                      fontWeight: FontWeight.w900, letterSpacing: 1.6, fontSize: 15)),
+              const SizedBox(height: 4),
+              Text(info.subtitle,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(color: RaphlexColors.textSecondary, fontSize: 12)),
+              const SizedBox(height: 8),
+              Container(
+                width: width * 0.4,
+                height: 3,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(2),
+                  gradient:
+                      LinearGradient(colors: [c.withValues(alpha: 0), c, c.withValues(alpha: 0)]),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Unterpunkte eines Bereichs der Einstellungen.
+class SettingsSectionScreen extends ConsumerWidget {
+  const SettingsSectionScreen(this.section, {super.key});
+
+  final SettingsSection section;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final settings = ref.watch(settingsProvider);
+    final notifier = ref.read(settingsProvider.notifier);
+    final profile = ref.watch(activeProfileProvider).value;
+    final sync = ref.watch(syncControllerProvider);
+    final busy = sync.running || sync.epgRunning;
+    final info = _sections[section]!;
+
+    List<Widget> tiles() {
+      switch (section) {
+        case SettingsSection.account:
+          return [
                           SettingsTile(
                             autofocus: true,
                             icon: Icons.manage_accounts_outlined,
@@ -81,8 +232,11 @@ class SettingsScreen extends ConsumerWidget {
                                 ? null
                                 : () => ref.read(syncControllerProvider.notifier).syncEpg(profile),
                           ),
-                          const _Header('Wiedergabe'),
+          ];
+        case SettingsSection.playback:
+          return [
                           SettingsTile(
+                            autofocus: true,
                             icon: Icons.memory_rounded,
                             title: 'Hardware-Decoder',
                             subtitle: 'Bei Bildfehlern oder schwarzem Bild deaktivieren',
@@ -159,8 +313,11 @@ class SettingsScreen extends ConsumerWidget {
                             onPressed: () => notifier
                                 .setEpgPastDays(settings.epgPastDays >= 7 ? 1 : settings.epgPastDays + 1),
                           ),
-                          const _Header('Favoriten'),
+          ];
+        case SettingsSection.favorites:
+          return [
                           SettingsTile(
+                            autofocus: true,
                             icon: Icons.star_rounded,
                             title: 'Favoriten & Ordner',
                             subtitle: 'Eigene Ordner, sichern, einspielen, auf andere Profile übertragen',
@@ -182,18 +339,26 @@ class SettingsScreen extends ConsumerWidget {
                                   const FavoritesScreen().importFile(context, ref, profile.id),
                             ),
                           ],
-                          const _Header('Downloads & Aufnahmen'),
+          ];
+        case SettingsSection.downloads:
+          return [
                           const DownloadFolderTile(),
                           SettingsTile(
+                            autofocus: true,
                             icon: Icons.fiber_manual_record_rounded,
                             title: 'Aufnahmen',
                             subtitle: 'Geplante Aufnahmen, Speicherort (Gerät oder NAS)',
                             onPressed: () => pushPage(context, const RecordingsScreen()),
                           ),
-                          const _Header('Handy als Fernbedienung'),
+          ];
+        case SettingsSection.remote:
+          return [
                           const RemoteSettingsTile(),
-                          const _Header('Kindersicherung & Kategorien'),
+          ];
+        case SettingsSection.parental:
+          return [
                           SettingsTile(
+                            autofocus: true,
                             icon: Icons.pin_outlined,
                             title: settings.hasPin ? 'PIN ändern / entfernen' : 'PIN festlegen',
                             subtitle: 'Schützt gesperrte Kategorien',
@@ -209,8 +374,11 @@ class SettingsScreen extends ConsumerWidget {
                               }
                             },
                           ),
-                          const _Header('Info'),
+          ];
+        case SettingsSection.info:
+          return [
                           SettingsTile(
+                            autofocus: true,
                             icon: Icons.system_update_rounded,
                             title: 'Nach Updates suchen',
                             subtitle: 'Neue Versionen von GitHub laden und installieren',
@@ -222,7 +390,25 @@ class SettingsScreen extends ConsumerWidget {
                             subtitle: '${AppInfo.copyright} · ${AppInfo.license}-Lizenz',
                             onPressed: () => pushPage(context, const AboutScreen()),
                           ),
-                        ],
+          ];
+      }
+    }
+
+    return Scaffold(
+      body: BackKeyScope(
+        child: SafeArea(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              PageHeader(title: info.title),
+              Expanded(
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 820),
+                    child: FocusTraversalGroup(
+                      child: ListView(
+                        padding: const EdgeInsets.fromLTRB(24, 0, 24, 40),
+                        children: tiles(),
                       ),
                     ),
                   ),
@@ -234,64 +420,47 @@ class SettingsScreen extends ConsumerWidget {
       ),
     );
   }
-
-  Future<void> _editPin(BuildContext context, WidgetRef ref) async {
-    final settings = ref.read(settingsProvider);
-    final notifier = ref.read(settingsProvider.notifier);
-    if (settings.hasPin) {
-      if (!await verifyPin(context, ref) || !context.mounted) return;
-      final action = await showDialog<String>(
-        context: context,
-        builder: (ctx) => SimpleDialog(
-          title: const Text('PIN'),
-          children: [
-            SimpleDialogOption(
-                onPressed: () => Navigator.pop(ctx, 'change'),
-                child: const Text('PIN ändern')),
-            SimpleDialogOption(
-                onPressed: () => Navigator.pop(ctx, 'remove'),
-                child: const Text('PIN entfernen')),
-          ],
-        ),
-      );
-      if (action == 'remove') {
-        await notifier.setPin(null);
-        return;
-      }
-      if (action != 'change' || !context.mounted) return;
-    }
-    final first = await askPin(context, title: 'Neue PIN (4 Ziffern)');
-    if (first == null || first.length != 4 || !context.mounted) return;
-    final second = await askPin(context, title: 'PIN wiederholen');
-    if (!context.mounted) return;
-    if (first != second) {
-      ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text('PINs stimmen nicht überein')));
-      return;
-    }
-    await notifier.setPin(first);
-    if (context.mounted) {
-      ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text('PIN gespeichert')));
-    }
-  }
 }
 
-class _Header extends StatelessWidget {
-  const _Header(this.text);
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.fromLTRB(4, 24, 4, 8),
-        child: Text(text.toUpperCase(),
-            style: const TextStyle(
-                color: RaphlexColors.accentSoft,
-                fontWeight: FontWeight.w800,
-                letterSpacing: 1.2,
-                fontSize: 12)),
-      );
+Future<void> _editPin(BuildContext context, WidgetRef ref) async {
+  final settings = ref.read(settingsProvider);
+  final notifier = ref.read(settingsProvider.notifier);
+  if (settings.hasPin) {
+    if (!await verifyPin(context, ref) || !context.mounted) return;
+    final action = await showDialog<String>(
+      context: context,
+      builder: (ctx) => SimpleDialog(
+        title: const Text('PIN'),
+        children: [
+          SimpleDialogOption(
+              onPressed: () => Navigator.pop(ctx, 'change'),
+              child: const Text('PIN ändern')),
+          SimpleDialogOption(
+              onPressed: () => Navigator.pop(ctx, 'remove'),
+              child: const Text('PIN entfernen')),
+        ],
+      ),
+    );
+    if (action == 'remove') {
+      await notifier.setPin(null);
+      return;
+    }
+    if (action != 'change' || !context.mounted) return;
+  }
+  final first = await askPin(context, title: 'Neue PIN (4 Ziffern)');
+  if (first == null || first.length != 4 || !context.mounted) return;
+  final second = await askPin(context, title: 'PIN wiederholen');
+  if (!context.mounted) return;
+  if (first != second) {
+    ScaffoldMessenger.of(context)
+        .showSnackBar(const SnackBar(content: Text('PINs stimmen nicht überein')));
+    return;
+  }
+  await notifier.setPin(first);
+  if (context.mounted) {
+    ScaffoldMessenger.of(context)
+        .showSnackBar(const SnackBar(content: Text('PIN gespeichert')));
+  }
 }
 
 class SettingsTile extends StatelessWidget {

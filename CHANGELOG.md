@@ -9,6 +9,7 @@ Alle wichtigen Änderungen an Raphlex. Downloads gibt es unter
 - **Ordner:** Jeder Film, jede Serie und jede Aufnahme bekommt beim Herunterladen einen eigenen Ordner. Bei Serien liegt darin je ein Unterordner pro Staffel („Serie/Staffel 1“). Auf dem Handy und am PC heißen die Oberordner „Filme“, „Serien“ und „Aufnahmen“. Das Titelbild wird weiterhin sofort mitgeladen, bei Serien im Serienordner. Bereits geladene Dateien bleiben, wo sie sind.
 
 ### Geändert
+- **Einstellungen:** Die Einstellungen sind jetzt Kacheln (Konto, Wiedergabe, Favoriten, Downloads, Fernbedienung, Kindersicherung, Info). Jede Kachel öffnet ihre Unterpunkte, die wie bisher funktionieren.
 - **Fire TV / Android TV:** Die Zurück-Taste geht höchstens bis zur Startseite und schließt die App nicht mehr. Beenden geht nur noch über die Home-Taste.
 
 ## [1.9.6] – 2026-12-17
