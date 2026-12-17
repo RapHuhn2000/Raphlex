@@ -163,7 +163,15 @@ void main() {
 
   testWidgets('Einstellungen', (tester) async {
     final db = await _pump(tester, const SettingsScreen());
+    expect(find.text('WIEDERGABE'), findsOneWidget);
+    expect(find.text('KINDERSICHERUNG'), findsOneWidget);
+    await _finish(tester, db);
+  });
+
+  testWidgets('Einstellungen: Bereich zeigt seine Unterpunkte', (tester) async {
+    final db = await _pump(tester, const SettingsSectionScreen(SettingsSection.playback));
     expect(find.text('Hardware-Decoder'), findsOneWidget);
+    expect(find.text('Sparmodus'), findsOneWidget);
     await _finish(tester, db);
   });
 
@@ -181,6 +189,8 @@ void main() {
     ('Filme', const MoviesScreen()),
     ('TV-Guide', const EpgGuideScreen()),
     ('Einstellungen', const SettingsScreen()),
+    ('Einstellungen Wiedergabe', const SettingsSectionScreen(SettingsSection.playback)),
+    ('Einstellungen Downloads', const SettingsSectionScreen(SettingsSection.downloads)),
     ('Downloads', const DownloadsScreen()),
     ('NAS', const NasScreen()),
     ('Aufnahmen', const RecordingsScreen()),

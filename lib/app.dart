@@ -74,7 +74,11 @@ class RootGate extends ConsumerWidget {
           return const Scaffold(body: LoadingView());
         }
         if (profile == null) return const ProfilesScreen();
-        return DashboardScreen(key: ValueKey(profile.id), profile: profile);
+        final home = DashboardScreen(key: ValueKey(profile.id), profile: profile);
+        // Fire TV / Android TV: „Zurück“ geht höchstens bis zur Startseite und schließt die App
+        // nicht. Beenden geht nur über die Home-Taste.
+        if (isTvDevice(context)) return PopScope(canPop: false, child: home);
+        return home;
       },
     );
   }

@@ -140,6 +140,17 @@ String recordingFileName(Recording r, {int part = 1}) {
   return part > 1 ? '$short ($part).ts' : '$short.ts';
 }
 
+/// Eigener Ordner je Sendung, damit nicht alle Aufnahmen in einem Ordner liegen.
+String _recordingFolder(Recording r) {
+  final n = (r.title.trim().isEmpty ? r.channelName : r.title)
+      .replaceAll(RegExp(r'[\\/:*?"<>|\x00-\x1f]+'), ' ')
+      .replaceAll(RegExp(r'\s+'), ' ')
+      .trim();
+  final cut = n.length > 80 ? n.substring(0, 80).trim() : n;
+  final clean = cut.replaceAll(RegExp(r'\.+$'), '');
+  return clean.isEmpty ? 'Unbenannt' : clean;
+}
+
 /// Ziel einer Aufnahme: lokal oder NAS.
 abstract class RecordingSink {
   /// Schreibt [data] nach [name] und liefert den vollständigen Pfad. Mit [append] wird an
@@ -471,12 +482,12 @@ class RecordingsController extends Notifier<List<Recording>> {
   Future<RecordingSink> _sink(Recording r) async {
     if (r.target == 'local') {
       final base = await ref.read(downloadsProvider.notifier).currentDirectory();
-      return LocalRecordingSink(p.join(base, 'Aufnahmen'));
+      return LocalRecordingSink(p.join(base, 'Aufnahmen', _recordingFolder(r)));
     }
     final server = ref.read(nasServersProvider).where((s) => s.id == r.target).firstOrNull;
     if (server == null) throw StateError('NAS nicht mehr eingerichtet');
     final pool = await ref.read(nasServiceProvider).pool(server);
-    return NasRecordingSink(pool, nasFolder, server.name);
+    return NasRecordingSink(pool, '$nasFolder/${_recordingFolder(r)}', server.name);
   }
 
   Future<void> _record(Recording r, DateTime until) async {
