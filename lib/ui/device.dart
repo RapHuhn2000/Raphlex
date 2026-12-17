@@ -35,3 +35,25 @@ Future<DeviceType> detectDeviceType() async {
   }
   return DeviceType.mobile;
 }
+
+/// Sparmodus: reduziert Bewegung (Einblenden, Gleiten). Wird beim Start und beim
+/// Umschalten der Einstellung gesetzt.
+class Motion {
+  static bool reduced = false;
+
+  static Duration d(Duration normal) => reduced ? Duration.zero : normal;
+}
+
+/// Ob das Gerät schwach ist (wenig Arbeitsspeicher). Bestimmt, ob der Sparmodus
+/// beim ersten Start schon an ist.
+final lowEndDeviceProvider = Provider<bool>((ref) => false);
+
+Future<bool> detectLowEndDevice() async {
+  if (!Platform.isAndroid) return false;
+  try {
+    final info = await DeviceInfoPlugin().androidInfo;
+    return info.isLowRamDevice || info.physicalRamSize <= 1800;
+  } catch (_) {
+    return false;
+  }
+}

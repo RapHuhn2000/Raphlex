@@ -133,7 +133,9 @@ class DownloadPill extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final profileId = ref.watch(activeProfileIdProvider);
-    final task = ref.watch(downloadsProvider).forItem(profileId, item.kind, item.itemId);
+    // Nur neu zeichnen, wenn sich genau dieser Download ändert (nicht bei jedem anderen).
+    final task = ref.watch(
+        downloadsProvider.select((l) => l.forItem(profileId, item.kind, item.itemId)));
     // Vor dem Laden den Server fragen, danach ist die Größe bekannt.
     final bytes = task == null ? ref.watch(fileSizeProvider(item.url)).value : task.total;
     final size = bytes != null && bytes > 0 ? ' · ${formatBytes(bytes)}' : '';
@@ -216,7 +218,9 @@ class DownloadIconButton extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final profileId = ref.watch(activeProfileIdProvider);
-    final task = ref.watch(downloadsProvider).forItem(profileId, item.kind, item.itemId);
+    // Nur neu zeichnen, wenn sich genau dieser Download ändert (nicht bei jedem anderen).
+    final task = ref.watch(
+        downloadsProvider.select((l) => l.forItem(profileId, item.kind, item.itemId)));
     final p = task?.status == DownloadStatus.running ? task!.progress : null;
     // Größe: beim fertigen/laufenden Download bekannt, sonst beim Server erfragen.
     final bytes = task != null && task.total > 0 ? task.total : ref.watch(fileSizeProvider(item.url)).value;

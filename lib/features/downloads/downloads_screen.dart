@@ -64,6 +64,79 @@ Future<void> _confirmRemoveDownload(BuildContext context, WidgetRef ref, Downloa
   if (ok == true) await ref.read(downloadsProvider.notifier).remove(t);
 }
 
+/// Fragt nach und löscht dann alle [tasks] (laufende werden abgebrochen, Dateien entfernt).
+Future<void> _confirmRemoveMany(
+    BuildContext context, WidgetRef ref, List<DownloadTask> tasks) async {
+  final running = tasks.where((t) => !t.isDone).length;
+  final done = tasks.length - running;
+  final ok = await showDialog<bool>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      title: Text('${tasks.length} Download${tasks.length == 1 ? '' : 's'} löschen?'),
+      content: Text(
+        [
+          if (running > 0) '$running noch nicht fertige werden abgebrochen',
+          if (done > 0) '$done fertige werden entfernt',
+        ].join(', ') +
+            '. Die Dateien werden vom Gerät bzw. NAS gelöscht. Das lässt sich nicht rückgängig machen.',
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Abbrechen')),
+        FilledButton(
+          autofocus: true,
+          onPressed: () => Navigator.pop(ctx, true),
+          child: const Text('Alle löschen'),
+        ),
+      ],
+    ),
+  );
+  if (ok != true) return;
+  final ctl = ref.read(downloadsProvider.notifier);
+  for (final t in tasks) {
+    await ctl.remove(t);
+  }
+}
+
+/// Sammelaktionen für eine Liste: alle pausieren, alle fortsetzen, alle löschen.
+class _BulkActions extends ConsumerWidget {
+  const _BulkActions({required this.tasks, required this.deleteLabel});
+
+  final List<DownloadTask> tasks;
+  final String deleteLabel;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    if (tasks.isEmpty) return const SizedBox.shrink();
+    final ctl = ref.read(downloadsProvider.notifier);
+    final active = tasks.where((t) => t.isActive).toList();
+    final paused = tasks.where((t) => t.status == DownloadStatus.paused).toList();
+    final compact = MediaQuery.sizeOf(context).width < 700;
+
+    Widget action(IconData icon, String label, VoidCallback onPressed) => compact
+        ? IconButton(tooltip: label, onPressed: onPressed, icon: Icon(icon))
+        : Padding(
+            padding: const EdgeInsets.only(left: 8),
+            child: OutlinedButton.icon(onPressed: onPressed, icon: Icon(icon), label: Text(label)),
+          );
+
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (active.isNotEmpty)
+          action(Icons.pause_rounded, 'Alle pausieren',
+              () => ctl.pauseAll({for (final t in active) t.key})),
+        if (paused.isNotEmpty)
+          action(Icons.play_arrow_rounded, 'Alle fortsetzen', () {
+            for (final t in paused) {
+              ctl.resume(t);
+            }
+          }),
+        action(Icons.delete_sweep_rounded, deleteLabel, () => _confirmRemoveMany(context, ref, tasks)),
+      ],
+    );
+  }
+}
+
 /// Übersicht der Downloads, Aufnahmen und NAS-Inhalte des aktiven Profils.
 /// Oben: Lokal oder NAS, darunter Aufnahmen, Filme oder Serien.
 class DownloadsScreen extends ConsumerStatefulWidget {
@@ -394,7 +467,10 @@ class _ActiveDownloadsPage extends ConsumerWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const PageHeader(title: 'Laufende Downloads'),
+            PageHeader(
+              title: 'Laufende Downloads',
+              actions: [_BulkActions(tasks: tasks, deleteLabel: 'Alle abbrechen')],
+            ),
             Expanded(
               child: DownloadListView(tasks: tasks, emptyMessage: 'Keine laufenden Downloads.'),
             ),
@@ -422,7 +498,10 @@ class _NasDownloadsPage extends ConsumerWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            PageHeader(title: 'Downloads auf ${server.label}'),
+            PageHeader(
+              title: 'Downloads auf ${server.label}',
+              actions: [_BulkActions(tasks: tasks, deleteLabel: 'Alle löschen')],
+            ),
             Expanded(
               child: DownloadListView(tasks: tasks, emptyMessage: 'Keine Downloads auf diesem NAS.'),
             ),

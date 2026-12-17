@@ -87,6 +87,8 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
   AspectMode _aspect = AspectMode.contain;
   String? _error;
   int _retries = 0;
+  int _stallRetries = 0;
+  Timer? _stallTimer;
   bool _fullscreen = false;
 
   /// Beim Betreten gemerkt, damit das Verlassen dieselbe Art wieder rückgängig macht.
@@ -131,12 +133,15 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
     super.initState();
     _index = widget.queue.index;
     _hw = ref.read(settingsProvider).hardwareDecoding;
+    final saving = ref.read(settingsProvider).powerSaving;
     _player = Player(
-      configuration: const PlayerConfiguration(
+      configuration: PlayerConfiguration(
         title: 'Raphlex',
-        bufferSize: 48 * 1024 * 1024,
+        // Sparmodus: kleinerer Puffer für schwache Geräte.
+        bufferSize: (saving ? 20 : 48) * 1024 * 1024,
       ),
     );
+    unawaited(applyPlayerTuning(_player, lowMemory: saving));
     _video = VideoController(
       _player,
       configuration: VideoControllerConfiguration(
@@ -147,6 +152,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
     _subs
       ..add(_player.stream.completed.listen(_onCompleted))
       ..add(_player.stream.error.listen(_onError))
+      ..add(_player.stream.buffering.listen(_onBuffering))
       ..add(_player.stream.playing.listen((playing) {
         if (playing && _error != null) setState(() => _error = null);
         if (playing) _retries = 0;
@@ -171,6 +177,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
   @override
   void dispose() {
     _saveProgress();
+    _stallTimer?.cancel();
     _hideTimer?.cancel();
     _progressTimer?.cancel();
     _epgTimer?.cancel();
@@ -330,9 +337,24 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
     if (_index + 1 < widget.queue.items.length) _open(_index + 1, start: Duration.zero);
   }
 
+  /// Hängt ein Live-Stream länger als 12 s im Laden, verbindet die App von selbst neu.
+  void _onBuffering(bool buffering) {
+    _stallTimer?.cancel();
+    if (!buffering) {
+      _stallRetries = 0;
+      return;
+    }
+    if (!mounted || _away || !_item.isLive) return;
+    _stallTimer = Timer(const Duration(seconds: 12), () {
+      if (!mounted || _away || _stallRetries >= 6) return;
+      _stallRetries++;
+      _open(_index);
+    });
+  }
+
   void _onError(String message) {
     if (!mounted || _away) return;
-    if (_item.isLive && _retries < 3) {
+    if (_item.isLive && _retries < 6) {
       _retry();
       return;
     }
@@ -341,7 +363,8 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
 
   void _retry() {
     _retries++;
-    Future<void>.delayed(const Duration(seconds: 2), () {
+    // Kurze Pausen zuerst, dann etwas längere, damit ein Netz-Aussetzer überbrückt wird.
+    Future<void>.delayed(Duration(seconds: 1 + _retries.clamp(0, 4)), () {
       if (mounted && !_away) _open(_index);
     });
   }
@@ -1005,7 +1028,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
               children: [
                 AnimatedSlide(
                   offset: _overlay ? Offset.zero : const Offset(0, -0.3),
-                  duration: const Duration(milliseconds: 300),
+                  duration: Motion.d(const Duration(milliseconds: 300)),
                   curve: Curves.easeOutCubic,
                   child: Row(
                   children: [
@@ -1058,7 +1081,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
                 const Spacer(),
                 AnimatedSlide(
                   offset: _overlay ? Offset.zero : const Offset(0, 0.25),
-                  duration: const Duration(milliseconds: 300),
+                  duration: Motion.d(const Duration(milliseconds: 300)),
                   curve: Curves.easeOutCubic,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -1534,4 +1557,24 @@ class _NextEpisodeCard extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Netzwerk-Feinschliff für libmpv: etwas mehr Geduld bei kurzen Aussetzern,
+/// automatisches Neuverbinden bei abgerissenen Verbindungen und sparsamer Cache.
+Future<void> applyPlayerTuning(Player player, {required bool lowMemory}) async {
+  final native = player.platform;
+  if (native is! NativePlayer) return;
+  Future<void> set(String key, String value) async {
+    try {
+      await native.setProperty(key, value);
+    } catch (_) {
+      // Einzelne Optionen gibt es nicht überall; die Wiedergabe läuft trotzdem.
+    }
+  }
+
+  await set('network-timeout', '20');
+  await set('stream-lavf-o',
+      'reconnect=1,reconnect_streamed=1,reconnect_on_network_error=1,reconnect_delay_max=5');
+  await set('cache-on-disk', 'no');
+  await set('demuxer-max-back-bytes', '${(lowMemory ? 6 : 24) << 20}');
 }

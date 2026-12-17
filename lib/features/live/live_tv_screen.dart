@@ -163,7 +163,11 @@ class _LiveTvScreenState extends ConsumerState<LiveTvScreen> {
     // Sofort merken, damit ein schneller zweiter Klick schon Vollbild öffnet.
     _previewStreamId = channel.streamId;
     if (_previewPlayer == null) {
-      final player = Player();
+      final saving = ref.read(settingsProvider).powerSaving;
+      final player = Player(
+        configuration: PlayerConfiguration(bufferSize: (saving ? 8 : 24) * 1024 * 1024),
+      );
+      unawaited(applyPlayerTuning(player, lowMemory: saving));
       _previewPlayer = player;
       _previewController = VideoController(
         player,

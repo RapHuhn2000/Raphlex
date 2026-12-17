@@ -92,6 +92,15 @@ class SettingsScreen extends ConsumerWidget {
                             onPressed: () =>
                                 notifier.setHardwareDecoding(!settings.hardwareDecoding),
                           ),
+                          SettingsTile(
+                            icon: Icons.battery_saver_rounded,
+                            title: 'Sparmodus',
+                            subtitle: 'Für schwache Geräte: kleinerer Videopuffer, weniger Animationen. '
+                                'Gilt für neue Wiedergaben.',
+                            trailing: Switch(
+                                value: settings.powerSaving, onChanged: notifier.setPowerSaving),
+                            onPressed: () => notifier.setPowerSaving(!settings.powerSaving),
+                          ),
                           if (Platform.isWindows || Platform.isLinux || Platform.isMacOS)
                             SettingsTile(
                               icon: Icons.fullscreen_rounded,

@@ -236,6 +236,10 @@ class DownloadController extends Notifier<List<DownloadTask>> {
   CancelToken? _cancel;
   String? _runningKey;
 
+  /// Wie oft ein abgebrochener Download schon von selbst neu gestartet wurde.
+  final Map<String, int> _autoRetries = {};
+  final Map<String, Timer> _retryTimers = {};
+
   /// Standardordner; für Tests überschreibbar.
   Future<Directory> Function() resolveDirectory = defaultDownloadDirectory;
 
@@ -415,7 +419,24 @@ class DownloadController extends Notifier<List<DownloadTask>> {
     _replace(t.copyWith(status: DownloadStatus.paused));
   }
 
+  /// Nach einem Netzwerkfehler setzt die App den Download nach einer Minute selbst fort
+  /// (höchstens 5-mal), damit ein kurzer Aussetzer ihn nicht dauerhaft stoppt.
+  void _scheduleAutoRetry(String key) {
+    final n = _autoRetries[key] ?? 0;
+    if (n >= 5) return;
+    _autoRetries[key] = n + 1;
+    _retryTimers[key]?.cancel();
+    _retryTimers[key] = Timer(const Duration(minutes: 1), () {
+      if (!ref.mounted) return;
+      final cur = _byKey(key);
+      if (cur == null || cur.status != DownloadStatus.failed) return;
+      _replace(cur.copyWith(status: DownloadStatus.queued, error: () => null));
+      unawaited(_pump());
+    });
+  }
+
   void resume(DownloadTask t) {
+    _autoRetries.remove(t.key); // von Hand gestartet: Zähler zurücksetzen
     _replace(t.copyWith(status: DownloadStatus.queued, error: () => null));
     _pump();
   }
@@ -566,6 +587,7 @@ class DownloadController extends Notifier<List<DownloadTask>> {
     _cancel = CancelToken();
     Smb2PoolHandle? handle;
     Smb2Pool? poolRef;
+    Future<void>? inflight; // gerade laufender Schreibvorgang aufs NAS
     try {
       final pool = await ref.read(nasServiceProvider).pool(server);
       poolRef = pool;
@@ -594,35 +616,56 @@ class DownloadController extends Notifier<List<DownloadTask>> {
       var received = have;
       var written = have;
       final buffer = BytesBuilder(copy: false);
-      Future<void> flush() async {
-        if (buffer.isEmpty) return;
-        final data = buffer.takeBytes();
-        await pool.writeToHandle(handle!, data, offset: written);
-        written += data.length;
+      // Schreibt Blöcke aufs NAS, während schon die nächsten Daten aus dem Netz kommen
+      // (statt jedes Mal auf die Bestätigung zu warten). Höchstens ein Block ist unterwegs.
+      Future<void> flush({bool wait = false}) async {
+        if (buffer.isNotEmpty) {
+          final data = buffer.takeBytes();
+          final offset = written;
+          written += data.length;
+          await inflight; // vorherigen Block abwarten, so bleibt die Reihenfolge sicher
+          final write = pool.writeToHandle(handle!, data, offset: offset);
+          write.ignore(); // Fehler zeigen sich beim nächsten await
+          inflight = write;
+        }
+        if (wait) await inflight;
       }
 
       var lastSave = DateTime.now();
+      var lastUi = DateTime.fromMillisecondsSinceEpoch(0);
       await for (final chunk in resp.data!.stream) {
         buffer.add(chunk);
         received += chunk.length;
         _trackSpeed(task.key, received);
         final now = DateTime.now();
+        if (buffer.length >= 4 * 1024 * 1024) await flush();
+        if (now.difference(lastUi) < const Duration(milliseconds: 450)) continue;
+        lastUi = now;
         final persist = now.difference(lastSave) > const Duration(seconds: 5);
         if (persist) lastSave = now;
         final cur = _byKey(task.key);
         if (cur != null) _replace(cur.copyWith(received: received, total: total), persist: persist);
-        if (buffer.length >= 1024 * 1024) await flush();
       }
-      await flush();
+      await flush(wait: true);
       await pool.closeHandle(handle);
       handle = null;
       final cur = _byKey(task.key);
       if (cur == null) return; // entfernt
       if (total > 0 && received < total) throw const HttpException('Verbindung abgebrochen');
+      // Sicherung: Die Datei auf dem NAS muss genau so groß sein wie das Empfangene.
+      // Sonst gilt der Download als abgebrochen und setzt an der richtigen Stelle fort.
+      final onNas = await pool.fileSize(path);
+      if (onNas != received) {
+        throw const HttpException('Datei auf dem NAS unvollständig');
+      }
       _replace(cur.copyWith(status: DownloadStatus.done, received: received, total: received));
+      _autoRetries.remove(task.key);
       unawaited(_afterNasDownload(task, server, pool, dir));
     } catch (e) {
       if (handle != null) {
+        try {
+          await inflight;
+        } catch (_) {}
         try {
           await poolRef?.closeHandle(handle);
         } catch (_) {}
@@ -640,6 +683,9 @@ class DownloadController extends Notifier<List<DownloadTask>> {
                   ? 'Server-Fehler ${e.response!.statusCode}'
                   : 'Netzwerkfehler')
               : nasErrorText(e)));
+      if (e is DioException || e is SocketException || e is HttpException) {
+        _scheduleAutoRetry(task.key);
+      }
     }
   }
 
@@ -670,13 +716,18 @@ class DownloadController extends Notifier<List<DownloadTask>> {
       final sink = part.openWrite(mode: partial ? FileMode.append : FileMode.write);
       var received = have;
       try {
+        var lastUi = DateTime.fromMillisecondsSinceEpoch(0);
         await for (final chunk in body.stream) {
           sink.add(chunk);
           received += chunk.length;
           _trackSpeed(task.key, received);
+          // Anzeige nur etwa 2-mal pro Sekunde aktualisieren: Bei jedem Datenpaket die
+          // Liste neu zu melden kostet auf dem Handy spürbar Geschwindigkeit.
+          final now = DateTime.now();
+          if (now.difference(lastUi) < const Duration(milliseconds: 450)) continue;
+          lastUi = now;
           final cur = _byKey(task.key);
           if (cur == null) break;
-          final now = DateTime.now();
           final persist = now.difference(lastSave) > const Duration(seconds: 5);
           if (persist) lastSave = now;
           _replace(cur.copyWith(received: received, total: total), persist: persist);
@@ -694,6 +745,7 @@ class DownloadController extends Notifier<List<DownloadTask>> {
       if (target.existsSync()) await target.delete();
       await part.rename(path);
       _replace(cur.copyWith(status: DownloadStatus.done, received: received, total: received));
+      _autoRetries.remove(task.key);
     } on DioException catch (e) {
       final cur = _byKey(task.key);
       if (cur == null) return;
@@ -708,10 +760,12 @@ class DownloadController extends Notifier<List<DownloadTask>> {
           error: () => e.response?.statusCode != null
               ? 'Server-Fehler ${e.response!.statusCode}'
               : 'Netzwerkfehler'));
+      _scheduleAutoRetry(task.key);
     } catch (e) {
       final cur = _byKey(task.key);
       if (cur == null) return;
       _replace(cur.copyWith(status: DownloadStatus.failed, error: () => '$e'));
+      if (e is SocketException || e is HttpException) _scheduleAutoRetry(task.key);
     }
   }
 }

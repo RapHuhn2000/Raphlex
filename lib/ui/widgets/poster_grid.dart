@@ -90,7 +90,7 @@ class _FadeSlideInState extends State<_FadeSlideIn> with SingleTickerProviderSta
   @override
   void initState() {
     super.initState();
-    if (widget.delay == Duration.zero) {
+    if (widget.delay == Duration.zero || Motion.reduced) {
       _c.value = 1;
     } else {
       _timer = Timer(widget.delay, () {

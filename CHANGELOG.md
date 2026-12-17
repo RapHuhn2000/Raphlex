@@ -3,6 +3,18 @@
 Alle wichtigen Änderungen an Raphlex. Downloads gibt es unter
 [Releases](https://github.com/RapHuhn2000/Raphlex/releases).
 
+## [1.9.6] – 2026-12-17
+
+### Neu
+- **Sparmodus:** Neue Einstellung unter Wiedergabe für schwache Geräte wie ältere Fire TV Sticks: kleinerer Videopuffer, kleinerer Bildspeicher und keine Einblend-Animationen. Er schaltet sich beim ersten Start von selbst ein, wenn das Gerät wenig Arbeitsspeicher hat.
+- **Downloads:** Auf „Laufende Downloads“ und „Downloads auf dem NAS“ gibt es jetzt Sammelaktionen: alle pausieren, alle fortsetzen und alle abbrechen bzw. löschen (mit Rückfrage).
+
+### Behoben
+- **Flüssiger:** Bei laufenden Downloads zeichnen sich Folgen- und Filmlisten nicht mehr bei jedem Fortschritt komplett neu, sondern nur die Zeile des ladenden Downloads.
+- **Downloads:** Downloads laufen schneller, besonders auf dem Handy. Die App meldet den Fortschritt nur noch etwa zweimal pro Sekunde statt bei jedem Datenpaket, und auf das NAS schreibt sie in größeren Blöcken (4 statt 1 MB), während schon die nächsten Daten ankommen, statt jedes Mal auf das NAS zu warten.
+- **Downloads:** Bricht ein Download wegen eines Netzwerkfehlers ab, setzt die App ihn nach einer Minute selbst fort, höchstens 5-mal. Ein Download, den du selbst fortsetzt, startet wieder bei null Versuchen.
+- **Live-TV:** Kurze Aussetzer werden besser überbrückt. Die App wartet etwas länger auf das Netz, verbindet bei abgerissener Verbindung automatisch neu und startet den Sender von selbst neu, wenn er länger als 12 Sekunden hängt. Dabei versucht sie jetzt bis zu 6-mal statt 3-mal.
+
 ## [1.9.5] – 2026-12-17
 
 ### Behoben
