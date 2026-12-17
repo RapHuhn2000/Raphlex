@@ -36,12 +36,18 @@ Future<void> main() async {
 
   final prefs = await SharedPreferences.getInstance();
   final deviceType = await detectDeviceType();
+  final lowEnd = await detectLowEndDevice();
+  final powerSaving = prefs.getBool('settings.powerSaving') ?? lowEnd;
+  Motion.reduced = powerSaving;
+  // Sparmodus: kleinerer Bildspeicher, damit schwache Geräte nicht ins Ruckeln kommen.
+  if (powerSaving) PaintingBinding.instance.imageCache.maximumSizeBytes = 50 << 20;
 
   runApp(
     ProviderScope(
       overrides: [
         sharedPreferencesProvider.overrideWithValue(prefs),
         deviceTypeProvider.overrideWithValue(deviceType),
+        lowEndDeviceProvider.overrideWithValue(lowEnd),
       ],
       child: const RaphlexApp(),
     ),

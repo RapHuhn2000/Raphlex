@@ -1,6 +1,7 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../device.dart';
 import '../theme/raphlex_theme.dart';
 
 /// Netzwerkbild mit Cache, Platzhalter und reduzierter Dekodiergröße
@@ -62,7 +63,7 @@ class NetImage extends StatelessWidget {
       // Logos (contain) beim Verkleinern sauber glätten, damit sie scharf bleiben.
       filterQuality: fit == BoxFit.contain ? FilterQuality.medium : FilterQuality.low,
       memCacheWidth: (cacheWidth * dpr).round(),
-      fadeInDuration: const Duration(milliseconds: 350),
+      fadeInDuration: Motion.d(const Duration(milliseconds: 350)),
       fadeInCurve: Curves.easeOut,
       fadeOutDuration: const Duration(milliseconds: 200),
       placeholder: (_, _) => placeholder,

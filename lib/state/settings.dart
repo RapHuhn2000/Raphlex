@@ -4,6 +4,8 @@ import 'package:crypto/crypto.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../ui/device.dart';
+
 /// Wird in `main()` mit der geladenen Instanz überschrieben.
 final sharedPreferencesProvider = Provider<SharedPreferences>(
   (ref) => throw StateError('SharedPreferences nicht initialisiert'),
@@ -21,6 +23,7 @@ class AppSettings {
     this.introSkipSeconds = 85,
     this.backdropBrightness = 2,
     this.fullscreenCover = true,
+    this.powerSaving = false,
   });
 
   final bool hardwareDecoding;
@@ -38,6 +41,9 @@ class AppSettings {
   /// PC: Vollbild verdeckt die Taskleiste (sonst nur maximiertes Fenster).
   final bool fullscreenCover;
 
+  /// Sparmodus für schwache Geräte: kleinerer Videopuffer, weniger Animationen.
+  final bool powerSaving;
+
   bool get hasPin => pinHash != null;
 
   AppSettings copyWith({
@@ -49,6 +55,7 @@ class AppSettings {
     int? introSkipSeconds,
     int? backdropBrightness,
     bool? fullscreenCover,
+    bool? powerSaving,
   }) =>
       AppSettings(
         hardwareDecoding: hardwareDecoding ?? this.hardwareDecoding,
@@ -59,6 +66,7 @@ class AppSettings {
         introSkipSeconds: introSkipSeconds ?? this.introSkipSeconds,
         backdropBrightness: backdropBrightness ?? this.backdropBrightness,
         fullscreenCover: fullscreenCover ?? this.fullscreenCover,
+        powerSaving: powerSaving ?? this.powerSaving,
       );
 }
 
@@ -71,12 +79,15 @@ class SettingsController extends Notifier<AppSettings> {
   static const _kIntro = 'settings.introSkipSeconds';
   static const _kBackdrop = 'settings.backdropBrightness';
   static const _kFsCover = 'settings.fullscreenCover';
+  static const _kPower = 'settings.powerSaving';
 
   SharedPreferences get _prefs => ref.read(sharedPreferencesProvider);
 
   @override
   AppSettings build() {
     final prefs = ref.watch(sharedPreferencesProvider);
+    final powerSaving = prefs.getBool(_kPower) ?? ref.read(lowEndDeviceProvider);
+    Motion.reduced = powerSaving;
     return AppSettings(
       hardwareDecoding: prefs.getBool(_kHw) ?? true,
       liveFormat: LiveStreamFormat.values.firstWhere(
@@ -89,7 +100,14 @@ class SettingsController extends Notifier<AppSettings> {
       introSkipSeconds: prefs.getInt(_kIntro) ?? 85,
       backdropBrightness: (prefs.getInt(_kBackdrop) ?? 2).clamp(0, 4),
       fullscreenCover: prefs.getBool(_kFsCover) ?? true,
+      powerSaving: powerSaving,
     );
+  }
+
+  Future<void> setPowerSaving(bool value) async {
+    await _prefs.setBool(_kPower, value);
+    Motion.reduced = value;
+    state = state.copyWith(powerSaving: value);
   }
 
   Future<void> setHardwareDecoding(bool value) async {
