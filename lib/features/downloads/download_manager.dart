@@ -571,6 +571,8 @@ class DownloadController extends Notifier<List<DownloadTask>> {
       poolRef = pool;
       final dir = task.dir ?? '';
       if (dir.isNotEmpty) await pool.mkdir(dir, recursive: true);
+      // Titelbild gleich beim Start ablegen, damit die Mediathek schon während des Downloads ein Cover zeigt.
+      unawaited(_afterNasDownload(task, server, pool, dir));
       final path = dir.isEmpty ? task.fileName : '$dir/${task.fileName}';
       // Nach einer Pause dort weitermachen, wo die Datei auf dem NAS aufhört.
       var have = 0;
