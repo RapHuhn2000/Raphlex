@@ -9,6 +9,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
 import 'package:wakelock_plus/wakelock_plus.dart';
 
+import '../../core/secret_box.dart';
 import '../../data/xtream/xtream_client.dart';
 import '../../data/xtream/xtream_models.dart';
 import '../../state/providers.dart';
@@ -502,7 +503,7 @@ class RecordingsController extends Notifier<List<Recording>> {
       final creds = XtreamCredentials(
         serverUrl: profile.serverUrl,
         username: profile.username,
-        password: profile.password,
+        password: profile.plainPassword,
       );
       final format = ref.read(settingsProvider).liveFormat;
       final url = creds.liveUrl(r.streamId, extension: format.name);

@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/secret_box.dart';
 import '../../state/settings.dart';
 
 /// Zugangsdaten einer SMB-Freigabe (NAS, Windows-PC, Samba).
@@ -36,7 +37,7 @@ class NasServer {
         'host': host,
         'share': share,
         'user': user,
-        'password': password,
+        'password': SecretBox.instance.seal(password),
         'domain': domain,
       };
 
@@ -46,7 +47,7 @@ class NasServer {
         host: j['host'] as String? ?? '',
         share: j['share'] as String? ?? '',
         user: j['user'] as String? ?? '',
-        password: j['password'] as String? ?? '',
+        password: SecretBox.instance.open(j['password'] as String? ?? ''),
         domain: j['domain'] as String? ?? '',
       );
 
@@ -95,6 +96,9 @@ class NasServersController extends Notifier<List<NasServer>> {
     }
     return _save(list);
   }
+
+  /// Speichert alle Server neu, damit alte Klartext-Passwörter verschlüsselt abgelegt werden.
+  Future<void> resave() => _save([...state]);
 
   Future<void> remove(String id) => _save(state.where((s) => s.id != id).toList());
 }

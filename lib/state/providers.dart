@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../core/secret_box.dart';
 import '../data/db/database.dart';
 import '../data/repositories/sync_service.dart';
 import '../data/xtream/xtream_client.dart';
@@ -54,7 +55,7 @@ final activeCredentialsProvider = Provider<XtreamCredentials?>((ref) {
   return XtreamCredentials(
     serverUrl: profile.serverUrl,
     username: profile.username,
-    password: profile.password,
+    password: profile.plainPassword,
   );
 });
 

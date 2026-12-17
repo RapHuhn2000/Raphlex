@@ -3,6 +3,16 @@
 Alle wichtigen Änderungen an Raphlex. Downloads gibt es unter
 [Releases](https://github.com/RapHuhn2000/Raphlex/releases).
 
+## [1.9.11] – 2026-12-17
+
+### Neu
+- **Passwörter verschlüsselt:** Die Passwörter deiner Profile und NAS-Server werden jetzt verschlüsselt gespeichert (AES). Der Schlüssel liegt im sicheren Speicher des Geräts (Android Keystore, Windows-Anmeldeinformationen), nicht neben den Daten. Vorhandene Passwörter werden beim ersten Start umgestellt. Ist der sichere Speicher nicht nutzbar, bleibt alles wie bisher, niemand wird ausgesperrt. Wird eine Sicherung auf ein anderes Gerät zurückgespielt, lässt sich das Passwort dort nicht entschlüsseln und muss im Profil neu eingegeben werden. Die Adresse zum Abrufen eines laufenden Downloads enthält die Zugangsdaten noch im Klartext, bis der Download fertig ist.
+
+### Behoben
+- **Fire TV / Android TV:** Die Zurück-Taste geht immer genau eine Seite zurück. Bisher konnte ein etwas längerer Tastendruck mehrere Zurück-Schritte auslösen, und die App sprang ganz zur Startseite.
+- **Gelöschte Downloads:** Hast du einen Film oder eine Folge außerhalb der App gelöscht (Dateimanager, NAS), blieb sie in der Liste als „heruntergeladen“ stehen und ließ sich nicht neu laden. Jetzt gleicht die App die Liste beim Start und beim Öffnen der Downloads mit den vorhandenen Dateien ab. Tippst du bei einem „heruntergeladen“ auf den Knopf, prüft sie die Datei und lädt neu, wenn sie fehlt. Die Dateien selbst fasst sie dabei nicht an, und ist ein NAS oder Laufwerk gerade nicht erreichbar, bleibt der Eintrag stehen.
+- **Download-Größen:** Während Downloads liefen, blieb die Größe an Filmen und Folgen leer und kam auch danach nicht mehr. Jetzt wird sie nachgeholt, sobald die Downloads durch sind. Schlägt die Abfrage fehl, versucht die App es einmal erneut und wartet länger auf langsame Netze am Fernseher.
+
 ## [1.9.10] – 2026-12-17
 
 ### Behoben

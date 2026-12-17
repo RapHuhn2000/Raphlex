@@ -43,6 +43,9 @@ dependencies:
   # Einstellungen & PIN-Hash
   shared_preferences: ^2.5.6
   crypto: ^3.0.8
+  # Passwörter verschlüsselt ablegen (Schlüssel im Gerätespeicher)
+  flutter_secure_storage: ^11.2.0
+  encrypt: ^5.0.3
 
   # Plattform-Integration (Player, Desktop, Updater)
   wakelock_plus: ^1.8.2
