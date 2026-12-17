@@ -652,6 +652,12 @@ class DownloadController extends Notifier<List<DownloadTask>> {
       final cur = _byKey(task.key);
       if (cur == null) return; // entfernt
       if (total > 0 && received < total) throw const HttpException('Verbindung abgebrochen');
+      // Sicherung: Die Datei auf dem NAS muss genau so groß sein wie das Empfangene.
+      // Sonst gilt der Download als abgebrochen und setzt an der richtigen Stelle fort.
+      final onNas = await pool.fileSize(path);
+      if (onNas != received) {
+        throw const HttpException('Datei auf dem NAS unvollständig');
+      }
       _replace(cur.copyWith(status: DownloadStatus.done, received: received, total: received));
       _autoRetries.remove(task.key);
       unawaited(_afterNasDownload(task, server, pool, dir));
