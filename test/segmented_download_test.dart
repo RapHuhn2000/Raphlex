@@ -12,11 +12,11 @@ void main() {
   late Directory dir;
   final payload = Uint8List.fromList(List<int>.generate(300000, (i) => i % 251));
   var mode = _Mode.normal;
-  var open = 0;
 
   setUp(() async {
     mode = _Mode.normal;
-    open = 0;
+    // Zähler gehört zu genau diesem Server, damit späte Aufräumarbeiten alter Tests nicht stören.
+    var open = 0;
     dir = await Directory.systemTemp.createTemp('raphlex_seg');
     server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
     server.listen((req) async {
