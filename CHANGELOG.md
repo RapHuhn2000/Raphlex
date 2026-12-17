@@ -3,6 +3,11 @@
 Alle wichtigen Änderungen an Raphlex. Downloads gibt es unter
 [Releases](https://github.com/RapHuhn2000/Raphlex/releases).
 
+## [1.9.5] – 2026-12-17
+
+### Behoben
+- **Android:** Downloads und Aufnahmen laufen jetzt im Hintergrund weiter, auch wenn du die App schließt oder ins Hintergrundmenü wegwischst. Solange etwas läuft, zeigt Android eine Benachrichtigung „Raphlex läuft im Hintergrund“. Beim ersten Mal fragt Android nach der Erlaubnis für Benachrichtigungen.
+
 ## [1.9.4] – 2026-12-15
 
 ### Neu
