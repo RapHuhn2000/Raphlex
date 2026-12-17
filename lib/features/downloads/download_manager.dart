@@ -231,8 +231,8 @@ Future<bool> isWritableDirectory(String dir) async {
 Future<int?> fetchFileSize(String url) async {
   final dio = Dio(BaseOptions(
     headers: {'User-Agent': XtreamClient.userAgent},
-    connectTimeout: const Duration(seconds: 10),
-    receiveTimeout: const Duration(seconds: 10),
+    connectTimeout: const Duration(seconds: 15),
+    receiveTimeout: const Duration(seconds: 15),
   ));
   try {
     final resp = await dio.get<ResponseBody>(url,
@@ -960,9 +960,16 @@ final downloadsProvider =
 
 final fileSizeProvider = FutureProvider.autoDispose.family<int?, String>((ref, url) async {
   // Nicht nebenher fragen, während geladen wird: viele Anbieter erlauben nur eine Verbindung.
-  if (ref.read(downloadsProvider).any((t) => t.isActive)) return null;
+  // Mit watch statt read: Sobald die Downloads durch sind, wird die Größe nachgeholt.
+  final busy = ref.watch(downloadsProvider.select((l) => l.any((t) => t.isActive)));
+  if (busy) return null;
   final link = ref.keepAlive();
-  final size = await fetchFileSize(url);
+  var size = await fetchFileSize(url);
+  if (size == null) {
+    // Ein Fehlversuch (z. B. kurzer Netzaussetzer am Fernseher): einmal wiederholen.
+    await Future<void>.delayed(const Duration(seconds: 2));
+    size = await fetchFileSize(url);
+  }
   if (size == null) link.close();
   return size;
 });
