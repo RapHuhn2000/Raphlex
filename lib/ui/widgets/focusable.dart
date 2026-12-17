@@ -165,9 +165,11 @@ class BackKeyScope extends StatelessWidget {
   Widget build(BuildContext context) {
     return CallbackShortcuts(
       bindings: {
-        const SingleActivator(LogicalKeyboardKey.escape): () =>
+        // Ohne Wiederholungen: Wird die Taste an der Fernbedienung etwas länger gedrückt,
+        // meldet das Gerät mehrere Tastenereignisse und die App ging gleich mehrere Seiten zurück.
+        const SingleActivator(LogicalKeyboardKey.escape, includeRepeats: false): () =>
             onBack != null ? onBack!() : Navigator.maybePop(context),
-        const SingleActivator(LogicalKeyboardKey.goBack): () =>
+        const SingleActivator(LogicalKeyboardKey.goBack, includeRepeats: false): () =>
             onBack != null ? onBack!() : Navigator.maybePop(context),
       },
       child: child,
