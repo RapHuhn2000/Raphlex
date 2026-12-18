@@ -3,6 +3,12 @@
 Alle wichtigen Änderungen an Raphlex. Downloads gibt es unter
 [Releases](https://github.com/RapHuhn2000/Raphlex/releases).
 
+## [1.9.12] – 2026-12-18
+
+### Neu
+- **NAS erkennt kopierte Ordner von selbst:** Kopierst du Filme oder Serienordner am PC in den Film- oder Serienordner auf dem NAS, bemerkt die App das binnen etwa 45 Sekunden, solange die NAS-Downloads offen sind, und liest die Mediathek neu ein. Vorher dauerte es bis zu 10 Minuten. Die App schaut dafür nur in die Film- und Serienordner und liest nur bei Änderungen alles neu.
+- **Eigene Dateien aufs NAS hochladen:** In den Downloads gibt es im NAS-Bereich bei Filme und Serien den Knopf „Filme hochladen“ bzw. „Serien hochladen“. Du wählst Videodateien aus, die App legt sie im Film- oder Serienordner des NAS ab und liest die Mediathek danach neu ein, sodass sie gleich erscheinen. Bestehende Dateien werden nie überschrieben. Bei Serien sollte der Dateiname Staffel und Folge enthalten (z. B. S01E02), damit die Folgen richtig einsortiert werden.
+
 ## [1.9.11] – 2026-12-17
 
 ### Neu
