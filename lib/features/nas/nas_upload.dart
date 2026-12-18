@@ -26,7 +26,6 @@ Future<void> uploadToNas(BuildContext context, WidgetRef ref, NasServer server,
       dialogTitle: series ? 'Serien-Dateien wählen' : 'Filme wählen',
       type: FileType.custom,
       allowedExtensions: _videoTypes,
-      allowMultiple: true,
     );
   } catch (e) {
     say('Dateiauswahl nicht möglich: $e');
