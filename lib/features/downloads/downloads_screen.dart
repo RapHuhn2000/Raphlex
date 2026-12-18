@@ -13,6 +13,7 @@ import '../../ui/widgets/net_image.dart';
 import '../nas/nas_library_body.dart';
 import '../nas/nas_screen.dart';
 import '../nas/nas_server.dart';
+import '../nas/nas_upload.dart';
 import '../player/play_item.dart';
 import '../player/player_screen.dart';
 import '../recordings/recordings_screen.dart';
@@ -281,6 +282,12 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
                   icon: const Icon(Icons.add_rounded),
                   label: const Text('Hinzufügen'),
                 ),
+                if (_cat != _Cat.recordings)
+                  OutlinedButton.icon(
+                    onPressed: () => uploadToNas(context, ref, server, series: _cat == _Cat.series),
+                    icon: const Icon(Icons.upload_rounded),
+                    label: Text(_cat == _Cat.series ? 'Serien hochladen' : 'Filme hochladen'),
+                  ),
                 OutlinedButton.icon(
                   onPressed: () => pushPage(context, const NasScreen()),
                   icon: const Icon(Icons.settings_rounded),
