@@ -25,7 +25,8 @@ class NasService {
   final String _token = _randomToken();
 
   static const _chunk = 1 << 20; // 1 MiB, passt in eine einzige Anfrage ans NAS
-  static const _readsAhead = 4;
+  static const _connections = 4;
+  static const _readsAhead = 8; // zwei je Verbindung, damit keine auf Nachschub wartet
 
   static String _randomToken() {
     final r = Random.secure();
@@ -49,7 +50,7 @@ class NasService {
       domain: s.domain.isEmpty ? null : s.domain,
       // Jeder hat eine eigene Verbindung: So laufen die vorausgeschickten Lese-Anfragen
       // der Wiedergabe wirklich gleichzeitig.
-      workers: _readsAhead,
+      workers: _connections,
       timeout: const Duration(seconds: 15),
     );
     _pools[s.id] = (key: key, pool: future);
