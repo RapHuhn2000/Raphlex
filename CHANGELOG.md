@@ -3,6 +3,11 @@
 Alle wichtigen Änderungen an Raphlex. Downloads gibt es unter
 [Releases](https://github.com/RapHuhn2000/Raphlex/releases).
 
+## [1.9.15] – 2026-12-20
+
+### Geändert
+- **Keine Größen-Abfragen mehr:** Die App fragt beim Durchblättern nicht mehr beim Anbieter nach Dateigrößen. Downloads funktionieren wie bisher; die Größe steht da, sobald ein Download läuft oder fertig ist.
+
 ## [1.9.14] – 2026-12-20
 
 ### Geändert
