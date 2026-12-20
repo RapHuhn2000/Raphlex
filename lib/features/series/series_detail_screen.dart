@@ -190,7 +190,6 @@ class _SeriesDetailScreenState extends ConsumerState<SeriesDetailScreen> {
                   SeasonDownloadPill(
                     season: season,
                     items: [for (final e in info.seasons[season]!) episodeItem(c, s, e)],
-                    durations: [for (final e in info.seasons[season]!) e.duration],
                   ),
                 ],
                 const SizedBox(height: 16),

@@ -152,8 +152,8 @@ class DownloadPill extends ConsumerWidget {
     // Nur neu zeichnen, wenn sich genau dieser Download ändert (nicht bei jedem anderen).
     final task = ref.watch(
         downloadsProvider.select((l) => l.forItem(profileId, item.kind, item.itemId)));
-    // Vor dem Laden den Server fragen, danach ist die Größe bekannt.
-    final bytes = task == null ? ref.watch(fileSizeProvider(item.url)).value : task.total;
+    // Die Größe kommt mit dem Download; vorab wird der Anbieter nicht gefragt.
+    final bytes = task?.total;
     final size = bytes != null && bytes > 0 ? ' · ${formatBytes(bytes)}' : '';
     return ActionPill(
       icon: downloadIcon(task),
@@ -165,23 +165,10 @@ class DownloadPill extends ConsumerWidget {
 
 /// Lädt alle Episoden einer Staffel herunter; läuft es schon, pausiert er sie.
 class SeasonDownloadPill extends ConsumerWidget {
-  const SeasonDownloadPill(
-      {super.key, required this.season, required this.items, required this.durations});
+  const SeasonDownloadPill({super.key, required this.season, required this.items});
 
   final int season;
   final List<PlayItem> items;
-
-  /// Laufzeit je Episode (für die Schätzung der Staffelgröße).
-  final List<Duration?> durations;
-
-  /// Nur die erste Folge wird abgefragt, der Rest hochgerechnet: nach Laufzeit,
-  /// wenn alle bekannt sind, sonst nach Anzahl.
-  int _estimate(int firstBytes) {
-    final first = durations.first?.inSeconds ?? 0;
-    if (first <= 0 || durations.any((d) => d == null)) return firstBytes * items.length;
-    final total = durations.fold(0, (sum, d) => sum + d!.inSeconds);
-    return (firstBytes * (total / first)).round();
-  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -191,13 +178,8 @@ class SeasonDownloadPill extends ConsumerWidget {
     final done = tasks.where((t) => t?.isDone == true).length;
     final active = tasks.where((t) => t?.isActive == true).length;
     final complete = done == items.length;
-    var size = '';
-    if (complete) {
-      size = ' · ${formatBytes(tasks.fold(0, (sum, t) => sum + t!.total))}';
-    } else if (active == 0) {
-      final first = ref.watch(fileSizeProvider(items.first.url)).value;
-      if (first != null) size = ' · ca. ${formatBytes(_estimate(first))}';
-    }
+    final size =
+        complete ? ' · ${formatBytes(tasks.fold(0, (sum, t) => sum + t!.total))}' : '';
     return ActionPill(
       icon: complete
           ? Icons.download_done_rounded
@@ -249,8 +231,8 @@ class DownloadIconButton extends ConsumerWidget {
     final task = ref.watch(
         downloadsProvider.select((l) => l.forItem(profileId, item.kind, item.itemId)));
     final p = task?.status == DownloadStatus.running ? task!.progress : null;
-    // Größe: beim fertigen/laufenden Download bekannt, sonst beim Server erfragen.
-    final bytes = task != null && task.total > 0 ? task.total : ref.watch(fileSizeProvider(item.url)).value;
+    // Größe: erst beim laufenden oder fertigen Download bekannt.
+    final bytes = task?.total;
     final button = Tooltip(
       message: downloadLabel(task),
       child: Focusable(
