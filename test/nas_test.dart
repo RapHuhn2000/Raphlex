@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -9,6 +10,27 @@ import 'package:raphlex/state/settings.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
+  test('liest voraus und liefert trotzdem alles in der richtigen Reihenfolge', () async {
+    final file = Uint8List.fromList(List.generate(1000, (i) => i % 251));
+    var running = 0, most = 0, calls = 0;
+    Future<Uint8List> read(int offset, int length) async {
+      final call = calls++;
+      running++;
+      if (running > most) most = running;
+      // Spätere Anfragen antworten teils früher; eine liefert weniger als verlangt.
+      await Future<void>.delayed(Duration(milliseconds: (7 - call % 5) * 2));
+      running--;
+      final n = call == 2 ? length ~/ 2 : length;
+      return Uint8List.sublistView(file, offset, offset + n);
+    }
+
+    final got = await NasService.readAhead(read, 5, 994, chunk: 64, depth: 4)
+        .expand((part) => part)
+        .toList();
+    expect(got, file.sublist(5, 995));
+    expect(most, 4);
+  });
+
   test('Adresse wird in Host und Freigabe zerlegt', () {
     expect(NasServer.parseAddress(r'\\192.168.1.10\Filme'), (host: '192.168.1.10', share: 'Filme'));
     expect(NasServer.parseAddress('smb://nas.local/Serien/'), (host: 'nas.local', share: 'Serien'));

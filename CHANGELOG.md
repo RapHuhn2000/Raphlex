@@ -3,6 +3,11 @@
 Alle wichtigen Änderungen an Raphlex. Downloads gibt es unter
 [Releases](https://github.com/RapHuhn2000/Raphlex/releases).
 
+## [1.9.16] – 2026-12-20
+
+### Geändert
+- **Wiedergabe vom NAS:** Die App liest jetzt mehrere Stücke gleichzeitig voraus, statt auf jedes einzeln zu warten. Das betrifft die NAS-Bibliothek und Downloads, die auf dem NAS liegen.
+
 ## [1.9.15] – 2026-12-20
 
 ### Geändert

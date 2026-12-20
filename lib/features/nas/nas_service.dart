@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:collection';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
@@ -23,7 +24,8 @@ class NasService {
   HttpServer? _http;
   final String _token = _randomToken();
 
-  static const _chunk = 1 << 20; // 1 MiB
+  static const _chunk = 1 << 20; // 1 MiB, passt in eine einzige Anfrage ans NAS
+  static const _readsAhead = 4;
 
   static String _randomToken() {
     final r = Random.secure();
@@ -45,7 +47,9 @@ class NasService {
       user: s.user.isEmpty ? null : s.user,
       password: s.password.isEmpty ? null : s.password,
       domain: s.domain.isEmpty ? null : s.domain,
-      workers: 2,
+      // Jeder hat eine eigene Verbindung: So laufen die vorausgeschickten Lese-Anfragen
+      // der Wiedergabe wirklich gleichzeitig.
+      workers: _readsAhead,
       timeout: const Duration(seconds: 15),
     );
     _pools[s.id] = (key: key, pool: future);
@@ -141,7 +145,8 @@ class NasService {
       res.contentLength = size == 0 ? 0 : end - start + 1;
       if (req.method == 'HEAD' || size == 0) return await res.close();
 
-      await res.addStream(_read(pool, path, start, end));
+      await res.addStream(readAhead(
+          (offset, length) => pool.readFileRange(path, offset: offset, length: length), start, end));
       await res.close();
     } catch (_) {
       try {
@@ -153,14 +158,32 @@ class NasService {
     }
   }
 
-  Stream<Uint8List> _read(Smb2Pool pool, String path, int start, int end) async* {
-    var pos = start;
+  /// Liefert die Bytes [start] bis [end] der Reihe nach, hat dabei aber immer mehrere
+  /// Anfragen gleichzeitig unterwegs. Einzeln nacheinander zu lesen bremst die Wiedergabe.
+  static Stream<Uint8List> readAhead(
+      Future<Uint8List> Function(int offset, int length) read, int start, int end,
+      {int chunk = _chunk, int depth = _readsAhead}) async* {
+    final queue = Queue<({Future<Uint8List> data, int length})>();
+    var pos = start; // nächstes Byte, das ausgeliefert wird
+    var next = start; // nächstes Byte, das angefragt wird
     while (pos <= end) {
-      final len = min(_chunk, end - pos + 1);
-      final data = await pool.readFileRange(path, offset: pos, length: len);
+      while (queue.length < depth && next <= end) {
+        final length = min(chunk, end - next + 1);
+        // Bricht der Player ab (Spulen), bleiben Anfragen offen; deren Fehler sind egal.
+        final data = read(next, length)..ignore();
+        queue.add((data: data, length: length));
+        next += length;
+      }
+      final head = queue.removeFirst();
+      final data = await head.data;
       if (data.isEmpty) break;
       yield data;
       pos += data.length;
+      // Kam weniger als verlangt, passt das Vorausgelesene nicht mehr: ab hier neu anfragen.
+      if (data.length < head.length) {
+        queue.clear();
+        next = pos;
+      }
     }
   }
 
