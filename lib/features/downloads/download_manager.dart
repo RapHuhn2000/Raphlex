@@ -11,6 +11,7 @@ import 'package:path_provider/path_provider.dart';
 
 import '../../data/db/tables.dart';
 import '../../data/xtream/xtream_client.dart';
+import '../nas/nas_library.dart';
 import '../nas/nas_library_store.dart';
 import '../nas/nas_server.dart';
 import '../nas/nas_service.dart';
@@ -515,13 +516,51 @@ class DownloadController extends Notifier<List<DownloadTask>> {
     _pump();
   }
 
+  /// Setzt oder entfernt neben der Videodatei auf dem NAS die Kennzeichnung „noch nicht fertig“,
+  /// damit jedes Gerät das in der Mediathek sieht.
+  Future<void> _mark(Smb2Pool pool, String path, {required bool unfinished}) async {
+    final marker = '$path$nasUnfinishedSuffix';
+    try {
+      if (unfinished) {
+        await pool.writeFile(marker, Uint8List(0));
+      } else {
+        await pool.deleteFile(marker);
+      }
+    } catch (_) {
+      // Nur ein Hinweis: Der Download läuft auch ohne.
+    }
+  }
+
+  /// Kennzeichnet abgebrochene Downloads, die schon vorher halb auf dem NAS lagen.
+  Future<void> markUnfinished() async {
+    for (final t in [...state]) {
+      if (t.nasId == null || t.isDone) continue;
+      final server = ref.read(nasServersProvider).where((s) => s.id == t.nasId).firstOrNull;
+      if (server == null) continue;
+      try {
+        final pool = await ref.read(nasServiceProvider).pool(server);
+        final path = await filePath(t);
+        if (!await pool.exists(path) || await pool.exists('$path$nasUnfinishedSuffix')) continue;
+        await _mark(pool, path, unfinished: true);
+        _scheduleRescan(server);
+      } catch (_) {
+        // NAS nicht erreichbar: beim nächsten Start wieder.
+      }
+    }
+  }
+
   Future<void> remove(DownloadTask t) async {
     if (t.key == _runningKey) _cancel?.cancel('remove');
     _set([for (final x in state) if (x.key != t.key) x]);
     if (t.nasId != null) {
       try {
         final server = ref.read(nasServersProvider).where((s) => s.id == t.nasId).firstOrNull;
-        if (server != null) await (await ref.read(nasServiceProvider).pool(server)).deleteFile(await filePath(t));
+        if (server != null) {
+          final pool = await ref.read(nasServiceProvider).pool(server);
+          final path = await filePath(t);
+          await _mark(pool, path, unfinished: false);
+          await pool.deleteFile(path);
+        }
       } catch (_) {}
       return;
     }
@@ -744,6 +783,7 @@ class DownloadController extends Notifier<List<DownloadTask>> {
     _replace(cur.copyWith(
         status: DownloadStatus.done, received: total, total: total, segments: () => null));
     _autoRetries.remove(task.key);
+    await _mark(pool, path, unfinished: false);
     unawaited(_afterNasDownload(task, server, pool, posterDir, dir));
   }
 
@@ -771,6 +811,7 @@ class DownloadController extends Notifier<List<DownloadTask>> {
           : dir;
       unawaited(_afterNasDownload(task, server, pool, posterDir, dir));
       final path = dir.isEmpty ? task.fileName : '$dir/${task.fileName}';
+      await _mark(pool, path, unfinished: true);
       // Läuft der Download schon in Abschnitten (mehrere Verbindungen), dort weitermachen.
       final saved = decodeSegments(task.segments, task.total);
       if (saved != null && await pool.exists(path)) {
@@ -869,6 +910,7 @@ class DownloadController extends Notifier<List<DownloadTask>> {
       }
       _replace(cur.copyWith(status: DownloadStatus.done, received: received, total: received));
       _autoRetries.remove(task.key);
+      await _mark(pool, path, unfinished: false);
       unawaited(_afterNasDownload(task, server, pool, posterDir, dir));
     } catch (e) {
       if (handle != null) {
@@ -983,7 +1025,9 @@ class DownloadController extends Notifier<List<DownloadTask>> {
 
 /// Gleicht beim Start die Liste mit den vorhandenen Dateien ab.
 final downloadsPruneProvider = FutureProvider<void>((ref) async {
-  await ref.read(downloadsProvider.notifier).pruneMissing();
+  final downloads = ref.read(downloadsProvider.notifier);
+  await downloads.pruneMissing();
+  await downloads.markUnfinished();
 });
 
 final downloadsProvider =
