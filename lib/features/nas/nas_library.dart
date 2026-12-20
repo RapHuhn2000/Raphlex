@@ -181,6 +181,9 @@ class NasEpisode {
       );
 }
 
+/// Liegt neben einem Video eine Datei `<Videoname><Endung>`, ist es noch nicht fertig geladen.
+const nasUnfinishedSuffix = '.unfertig';
+
 /// Ein Verzeichniseintrag, wie ihn der Scanner braucht.
 typedef NasFsEntry = ({String name, bool isDirectory});
 
@@ -402,6 +405,9 @@ class NasScanner {
     return null;
   }
 
+  static String _marked(String title, String dir, List<NasFsEntry> entries, String file) =>
+      _file(dir, entries, '$file$nasUnfinishedSuffix') == null ? title : '$title (unvollständig)';
+
   Future<NasMovie> _movie(String dir, List<NasFsEntry> entries, String file,
       {required bool single}) async {
     final base = _stripExt(file);
@@ -413,7 +419,7 @@ class NasScanner {
     final fromDir = single && dir.isNotEmpty ? cleanTitle(_base(dir)) : null;
     final guess = fromDir != null && fromDir.year != null && fromName.year == null ? fromDir : fromName;
     return NasMovie(
-      title: nfo?.text('title') ?? guess.title,
+      title: _marked(nfo?.text('title') ?? guess.title, dir, entries, file),
       path: _join(dir, file),
       year: nfo?.year ?? guess.year,
       plot: nfo?.text('plot') ?? nfo?.text('outline'),
@@ -453,7 +459,8 @@ class NasScanner {
       episodes.add(NasEpisode(
         season: epNfo?.integer('season') ?? season,
         episode: epNfo?.integer('episode') ?? number,
-        title: epNfo?.text('title') ?? (rest.isEmpty ? 'Folge $number' : rest),
+        title: _marked(
+            epNfo?.text('title') ?? (rest.isEmpty ? 'Folge $number' : rest), dir, dirEntries, file),
         path: path,
         plot: epNfo?.text('plot'),
         runtime: epNfo?.integer('runtime'),

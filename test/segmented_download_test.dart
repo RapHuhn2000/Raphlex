@@ -114,6 +114,41 @@ void main() {
     expect(engine.learnedLimit, 1);
   });
 
+  test('Fortsetzen hält sich an die erlaubte Zahl der Verbindungen', () async {
+    final dio = Dio();
+    final file = File('${dir.path}/out.bin');
+    final segments = [
+      DownloadSegment(0, 100000, 30000),
+      DownloadSegment(100000, 200000, 100000),
+      DownloadSegment(200000, 300000, 250000),
+    ];
+    // Was schon geladen war, steht in der Datei; der Rest ist leer.
+    final start = Uint8List(payload.length);
+    for (final s in segments) {
+      start.setRange(s.start, s.pos, payload, s.start);
+    }
+    await file.writeAsBytes(start);
+    final raf = await file.open(mode: FileMode.append);
+    final engine = SegmentedDownload(
+      dio: dio,
+      url: 'http://127.0.0.1:${server.port}/file.mkv',
+      total: payload.length,
+      cancel: CancelToken(),
+      segments: segments,
+      maxConnections: 1,
+      write: (offset, data) async {
+        await raf.setPosition(offset);
+        await raf.writeFrom(data);
+      },
+      tick: const Duration(milliseconds: 100),
+      blockSize: 16000,
+    );
+    await engine.run();
+    await raf.close();
+    expect(await file.readAsBytes(), payload);
+    expect(engine.peak, 1);
+  });
+
   test('Abschnitte lassen sich speichern und wieder lesen', () {
     final segs = [DownloadSegment(0, 100, 40), DownloadSegment(100, 300, 100)];
     final text = encodeSegments(segs);

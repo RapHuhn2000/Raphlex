@@ -8,6 +8,10 @@ Alle wichtigen Änderungen an Raphlex. Downloads gibt es unter
 ### Geändert
 - **Wiedergabe vom NAS:** Die App liest jetzt mehrere Stücke gleichzeitig voraus, statt auf jedes einzeln zu warten. Das betrifft die NAS-Bibliothek und Downloads, die auf dem NAS liegen.
 
+### Behoben
+- **Fortsetzen nach Abbruch:** Die App hält sich jetzt auch dabei an die eingestellte Zahl der Verbindungen.
+- **Unfertige Filme und Folgen** auf dem NAS stehen in der Mediathek als „(unvollständig)“ da, statt wie fertige auszusehen.
+
 ## [1.9.15] – 2026-12-20
 
 ### Geändert

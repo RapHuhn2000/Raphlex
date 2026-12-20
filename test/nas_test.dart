@@ -134,6 +134,18 @@ void main() {
     expect(roundTrip.toJson(), lib.toJson());
   });
 
+  test('Mediathek kennzeichnet Videos, die noch nicht fertig geladen sind', () async {
+    final lib = await NasScanner(_MapFs({
+      'Filme/Halb (2020)/Halb.mkv': '',
+      'Filme/Halb (2020)/Halb.mkv.unfertig': '',
+      'Filme/Ganz (2020)/Ganz.mkv': '',
+      'Serien/Dark/Staffel 1/Dark.S01E01.mkv': '',
+      'Serien/Dark/Staffel 1/Dark.S01E01.mkv.unfertig': '',
+    })).scan();
+    expect(lib.movies.map((m) => m.title), ['Ganz', 'Halb (unvollständig)']);
+    expect(lib.shows.single.episodes.single.title, 'Folge 1 (unvollständig)');
+  });
+
   // Ende-zu-Ende gegen einen echten SMB-Server, nur wenn einer konfiguriert ist:
   // NAS_TEST_HOST, NAS_TEST_SHARE, NAS_TEST_USER, NAS_TEST_PASSWORD, NAS_TEST_FILE.
   final env = Platform.environment;

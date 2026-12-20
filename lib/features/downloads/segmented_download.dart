@@ -125,10 +125,13 @@ class SegmentedDownload {
       _done.complete();
       return _done.future;
     }
-    _locked = math.min(maxConnections, learnedLimit ?? maxConnections) <= 1;
-    _target = open.length;
+    _locked = _limit <= 1;
+    // Beim Fortsetzen gibt es mehrere offene Abschnitte: nur so viele zugleich wie erlaubt,
+    // die übrigen kommen nacheinander dran.
+    final starting = open.take(_limit).toList();
+    _target = starting.length;
     var first = true;
-    for (final s in open) {
+    for (final s in starting) {
       _start(s, body: first ? firstBody : null);
       first = false;
     }
@@ -136,6 +139,8 @@ class SegmentedDownload {
     final timer = Timer.periodic(tick, (_) => _evaluate());
     return _done.future.whenComplete(timer.cancel);
   }
+
+  int get _limit => math.max(1, math.min(maxConnections, learnedLimit ?? maxConnections));
 
   Future<void> _write(int offset, Uint8List data) {
     // Alle Schreibvorgänge nacheinander, die NAS-Verbindung bekommt nie zwei gleichzeitig.
@@ -159,6 +164,13 @@ class SegmentedDownload {
     if (_stop) {
       if (_active == 0) _finish();
       return;
+    }
+    if (_active < _limit) {
+      final waiting = segments.where((s) => !s.isDone && !s.active).firstOrNull;
+      if (waiting != null) {
+        _start(waiting);
+        return;
+      }
     }
     if (_active > 0 && _active < _target) {
       // Ein Abschnitt ist fertig: den größten verbleibenden teilen, damit die Leitung ausgelastet bleibt.
