@@ -3,6 +3,11 @@
 Alle wichtigen Änderungen an Raphlex. Downloads gibt es unter
 [Releases](https://github.com/RapHuhn2000/Raphlex/releases).
 
+## [1.9.13] – 2026-12-20
+
+### Behoben
+- **Fire TV / Android TV:** Die Zurück-Taste sprang oft zur Startseite statt eine Seite zurück. Die App wertete den Tastendruck zusätzlich zum System aus. Jetzt zählt auf Android nur noch das System.
+
 ## [1.9.12] – 2026-12-18
 
 ### Neu

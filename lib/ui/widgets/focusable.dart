@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -153,8 +154,11 @@ class _ContextMenuIntent extends Intent {
   const _ContextMenuIntent();
 }
 
-/// Kehrt bei Zurück/Escape/Backspace zur vorherigen Seite zurück
-/// (Fernbedienungs-"Zurück" wird von Flutter bereits als Pop gemeldet).
+/// Kehrt bei Zurück/Escape zur vorherigen Seite zurück.
+///
+/// Auf Android meldet das System die Zurück-Taste der Fernbedienung selbst als „eine Seite
+/// zurück“. Reagiert die App zusätzlich auf das Tastenereignis, geht es zwei Seiten zurück
+/// (oft bis zur Startseite). Deshalb wird die Taste dort nicht noch einmal ausgewertet.
 class BackKeyScope extends StatelessWidget {
   const BackKeyScope({super.key, required this.child, this.onBack});
 
@@ -163,14 +167,12 @@ class BackKeyScope extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    void back() => onBack != null ? onBack!() : Navigator.maybePop(context);
     return CallbackShortcuts(
       bindings: {
-        // Ohne Wiederholungen: Wird die Taste an der Fernbedienung etwas länger gedrückt,
-        // meldet das Gerät mehrere Tastenereignisse und die App ging gleich mehrere Seiten zurück.
-        const SingleActivator(LogicalKeyboardKey.escape, includeRepeats: false): () =>
-            onBack != null ? onBack!() : Navigator.maybePop(context),
-        const SingleActivator(LogicalKeyboardKey.goBack, includeRepeats: false): () =>
-            onBack != null ? onBack!() : Navigator.maybePop(context),
+        const SingleActivator(LogicalKeyboardKey.escape, includeRepeats: false): back,
+        if (defaultTargetPlatform != TargetPlatform.android)
+          const SingleActivator(LogicalKeyboardKey.goBack, includeRepeats: false): back,
       },
       child: child,
     );
