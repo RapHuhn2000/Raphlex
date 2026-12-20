@@ -359,9 +359,9 @@ class SettingsSectionScreen extends ConsumerWidget {
                               icon: Icons.speed_rounded,
                               title: 'Verbindungen pro NAS-Download',
                               subtitle: n == 1
-                                  ? 'Eine Verbindung (wie früher)'
+                                  ? 'Eine Verbindung (empfohlen, sicher für den Anbieter)'
                                   : 'Bis zu $n gleichzeitig. Die App probiert aus, wie viele der '
-                                      'Anbieter zulässt, und bleibt sonst bei weniger.',
+                                      'Anbieter zulässt. Manche Anbieter sperren dafür deine Internetadresse.',
                               onPressed: () => dl.setConnections(n >= 4 ? 1 : n + 1),
                             );
                           }),
