@@ -3,6 +3,12 @@
 Alle wichtigen Änderungen an Raphlex. Downloads gibt es unter
 [Releases](https://github.com/RapHuhn2000/Raphlex/releases).
 
+## [1.9.14] – 2026-12-20
+
+### Geändert
+- **Schonender für den Anbieter:** Dateigrößen fragt die App jetzt einzeln und mit Abstand ab, merkt sie sich und wiederholt nichts. Lehnt der Anbieter ab (401, 403, 429), ist 10 Minuten Ruhe, und Downloads versuchen es nicht von selbst erneut.
+- **NAS-Downloads:** Standard ist wieder **eine Verbindung**. Wer in den Einstellungen selbst eine andere Zahl gewählt hat, behält sie; bei Problemen dort auf 1 stellen.
+
 ## [1.9.13] – 2026-12-20
 
 ### Behoben

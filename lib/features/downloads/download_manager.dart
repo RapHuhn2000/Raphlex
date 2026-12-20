@@ -228,7 +228,46 @@ Future<bool> isWritableDirectory(String dir) async {
 }
 
 /// Dateigröße laut Server, null wenn er sie nicht nennt. Holt nur das erste Byte.
-Future<int?> fetchFileSize(String url) async {
+/// Antworten, bei denen weitere Anfragen die Sperre nur verlängern würden.
+bool isRefusal(int? status) => status == 401 || status == 403 || status == 429;
+
+/// Schickt Größen-Abfragen einzeln und mit Abstand zum Anbieter. Lehnt er ab, ist für eine
+/// Weile Ruhe, damit die App nicht gesperrt wird.
+class SizeGate {
+  SizeGate({this.spacing = const Duration(milliseconds: 800), this.cooldown = const Duration(minutes: 10)});
+
+  final Duration spacing;
+  final Duration cooldown;
+  Future<void> _tail = Future<void>.value();
+  DateTime? _last;
+  DateTime? _blockedUntil;
+
+  bool get blocked => _blockedUntil != null && DateTime.now().isBefore(_blockedUntil!);
+
+  void refused() => _blockedUntil = DateTime.now().add(cooldown);
+
+  /// Führt [request] aus, sobald es an der Reihe ist. [wanted] wird erst dann gefragt: Was
+  /// inzwischen niemand mehr sehen will (weitergescrollt), wird gar nicht erst abgefragt.
+  Future<int?> run(Future<int?> Function() request, {bool Function()? wanted}) {
+    final result = _tail.then((_) async {
+      if (blocked || !(wanted?.call() ?? true)) return null;
+      final last = _last;
+      if (last != null) {
+        final wait = spacing - DateTime.now().difference(last);
+        if (wait > Duration.zero) await Future<void>.delayed(wait);
+      }
+      try {
+        return await request();
+      } finally {
+        _last = DateTime.now();
+      }
+    });
+    _tail = result.then((_) {}, onError: (_) {});
+    return result;
+  }
+}
+
+Future<int?> fetchFileSize(String url, {void Function()? onRefused}) async {
   final dio = Dio(BaseOptions(
     headers: {'User-Agent': XtreamClient.userAgent},
     connectTimeout: const Duration(seconds: 15),
@@ -243,6 +282,9 @@ Future<int?> fetchFileSize(String url) async {
         ? int.tryParse(resp.headers.value('content-range')?.split('/').last ?? '')
         : int.tryParse(resp.headers.value(Headers.contentLengthHeader) ?? '');
     return size != null && size > 0 ? size : null;
+  } on DioException catch (e) {
+    if (isRefusal(e.response?.statusCode)) onRefused?.call();
+    return null;
   } catch (_) {
     return null;
   } finally {
@@ -272,7 +314,7 @@ class DownloadController extends Notifier<List<DownloadTask>> {
 
   /// Wie viele Verbindungen pro Datei höchstens gleichzeitig laden dürfen (1 = wie früher).
   int get connections =>
-      (ref.read(sharedPreferencesProvider).getInt(kConnections) ?? 3).clamp(1, 4);
+      (ref.read(sharedPreferencesProvider).getInt(kConnections) ?? 1).clamp(1, 4);
 
   Future<void> setConnections(int value) async {
     await ref.read(sharedPreferencesProvider).setInt(kConnections, value.clamp(1, 4));
@@ -912,7 +954,8 @@ class DownloadController extends Notifier<List<DownloadTask>> {
                   ? 'Server-Fehler ${e.response!.statusCode}'
                   : 'Netzwerkfehler')
               : nasErrorText(e)));
-      if (e is DioException || e is SocketException || e is HttpException) {
+      final refused = e is DioException && isRefusal(e.response?.statusCode);
+      if (!refused && (e is DioException || e is SocketException || e is HttpException)) {
         _scheduleAutoRetry(task.key);
       }
     }
@@ -989,7 +1032,8 @@ class DownloadController extends Notifier<List<DownloadTask>> {
           error: () => e.response?.statusCode != null
               ? 'Server-Fehler ${e.response!.statusCode}'
               : 'Netzwerkfehler'));
-      _scheduleAutoRetry(task.key);
+      // Bei einer Ablehnung nicht von selbst weiterprobieren.
+      if (!isRefusal(e.response?.statusCode)) _scheduleAutoRetry(task.key);
     } catch (e) {
       final cur = _byKey(task.key);
       if (cur == null) return;
@@ -1007,19 +1051,24 @@ final downloadsPruneProvider = FutureProvider<void>((ref) async {
 final downloadsProvider =
     NotifierProvider<DownloadController, List<DownloadTask>>(DownloadController.new);
 
+final sizeGateProvider = Provider<SizeGate>((ref) => SizeGate());
+
+/// Schon bekannte Größen (Adresse → Bytes), damit nichts zweimal gefragt wird.
+final _knownSizesProvider = Provider<Map<String, int>>((ref) => {});
+
 final fileSizeProvider = FutureProvider.autoDispose.family<int?, String>((ref, url) async {
+  final known = ref.watch(_knownSizesProvider);
+  if (known[url] != null) return known[url];
   // Nicht nebenher fragen, während geladen wird: viele Anbieter erlauben nur eine Verbindung.
   // Mit watch statt read: Sobald die Downloads durch sind, wird die Größe nachgeholt.
   final busy = ref.watch(downloadsProvider.select((l) => l.any((t) => t.isActive)));
   if (busy) return null;
-  final link = ref.keepAlive();
-  var size = await fetchFileSize(url);
-  if (size == null) {
-    // Ein Fehlversuch (z. B. kurzer Netzaussetzer am Fernseher): einmal wiederholen.
-    await Future<void>.delayed(const Duration(seconds: 2));
-    size = await fetchFileSize(url);
-  }
-  if (size == null) link.close();
+  final gate = ref.watch(sizeGateProvider);
+  final size = await gate.run(
+    () => fetchFileSize(url, onRefused: gate.refused),
+    wanted: () => ref.mounted,
+  );
+  if (size != null) known[url] = size;
   return size;
 });
 

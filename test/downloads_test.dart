@@ -125,4 +125,23 @@ void main() {
     expect(path, startsWith(custom));
     expect(await ctl.setCustomDirectory('/proc/raphlex-nicht-beschreibbar'), isFalse);
   });
+
+  test('Größen-Abfragen laufen nacheinander und stoppen nach einer Ablehnung', () async {
+    final gate = SizeGate(spacing: Duration.zero);
+    var running = 0, most = 0, asked = 0;
+    Future<int?> request(bool refuse) => gate.run(() async {
+          asked++;
+          running++;
+          if (running > most) most = running;
+          await Future<void>.delayed(const Duration(milliseconds: 5));
+          running--;
+          if (refuse) gate.refused();
+          return refuse ? null : 1;
+        });
+    expect(await Future.wait([request(false), request(true), request(false), request(false)]),
+        [1, null, null, null]);
+    expect(most, 1);
+    expect(asked, 2);
+    expect(gate.blocked, isTrue);
+  });
 }
